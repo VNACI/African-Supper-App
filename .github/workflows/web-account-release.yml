@@ -1,7 +1,7 @@
-name: Build Echo website sign-in fix
+name: Build Echo web release
 on:
   push:
-    branches: [fix/web-account-connection]
+    branches: [fix/web-account-connection, fix/web-echo-card-text]
 permissions:
   contents: read
 jobs:
@@ -24,6 +24,7 @@ jobs:
       - run: flutter create --no-pub --platforms=web --project-name=sankofa_connect .
       - run: python -m pip install Pillow==11.1.0 && python ../tools/android_brand.py --platform web
       - run: flutter build web --release --base-href=/app/ --web-renderer html --pwa-strategy=none --dart-define=API_BASE_URL=https://sankofa-connect-api.onrender.com/api/v1/
+      - run: flutter test --platform chrome --web-renderer html test/web_echo_card_pixels_test.dart
       - uses: actions/upload-artifact@v4
         with:
           name: echo-web-auth-release
