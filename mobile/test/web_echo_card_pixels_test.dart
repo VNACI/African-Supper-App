@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
@@ -25,7 +26,13 @@ Future<Uint8List> bodyPixels(Uint8List png) async {
 }
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
+  // Supply a local logo fixture through the same asset channel as production.
+  binding.defaultBinaryMessenger.setMockMessageHandler('flutter/assets',
+      (message) async {
+    return ByteData.sublistView(base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aCfkAAAAASUVORK5CYII='));
+  });
   const author = {'username': 'cardtest', 'alias': 'Echo writer'};
   Future<List<Uint8List>> cards(String body, EchoCardDesign design,
           {EchoCardFont font = EchoCardFont.clean,
