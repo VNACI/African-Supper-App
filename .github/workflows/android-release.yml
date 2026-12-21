@@ -17,7 +17,8 @@ on:
 permissions:
   contents: write
 env:
-  API_BASE_URL: https://sankofa-connect-api.onrender.com/api/v1/
+  # Keep the current API until the Oracle endpoint is configured.
+  API_BASE_URL: ${{ vars.ECHO_API_BASE_URL || 'https://sankofa-connect-api.onrender.com/api/v1/' }}
 jobs:
   release:
     outputs:
