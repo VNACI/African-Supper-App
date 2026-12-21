@@ -10,9 +10,10 @@ on:
         type: boolean
         default: false
 env:
-  API_BASE_URL: https://sankofa-connect-api.onrender.com/api/v1/
+  # Keep the existing API endpoint until the Oracle endpoint is configured.
+  API_BASE_URL: ${{ vars.ECHO_API_BASE_URL || 'https://sankofa-connect-api.onrender.com/api/v1/' }}
 permissions:
-  contents: read
+  contents: write
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -42,7 +43,23 @@ jobs:
           "$RUNNER_TEMP/echo-web-brand/bin/pip" install Pillow==11.1.0
           "$RUNNER_TEMP/echo-web-brand/bin/python" ../tools/android_brand.py --platform web
       - name: Compile web client (server URL is configured for deployment)
-        run: flutter build web --release --pwa-strategy=none --dart-define=API_BASE_URL="$API_BASE_URL"
+        run: flutter build web --release --base-href=/app/ --pwa-strategy=none --dart-define=API_BASE_URL="$API_BASE_URL"
+      - name: Publish the current Flutter client into the existing Echo website
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          rsync -a --delete build/web/ ../web/public/app/
+          if [ -f ../web/public/app/main.dart.js ]; then gzip -kf ../web/public/app/main.dart.js; fi
+          if [ -f ../web/public/app/assets/NOTICES ]; then gzip -kf ../web/public/app/assets/NOTICES; fi
+          git -C .. config user.name 'github-actions[bot]'
+          git -C .. config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C .. add web/public/app
+          if git -C .. diff --cached --quiet; then
+            echo 'The deployed PWA bundle is already current.'
+          else
+            git -C .. commit -m 'Publish latest Echo Flutter PWA bundle [skip ci]'
+            git -C .. push
+          fi
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch' && inputs.upload_artifacts
         with:
