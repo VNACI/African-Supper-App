@@ -8,6 +8,12 @@ on:
       - tools/echo_brand.py
       - .github/workflows/android-release.yml
   workflow_dispatch:
+    inputs:
+      verify_connectivity:
+        description: Run signed APK install and slow-network connectivity test in Android emulator
+        required: false
+        default: true
+        type: boolean
 permissions:
   contents: write
 env:
@@ -95,7 +101,6 @@ jobs:
           flutter build apk --release --build-number="$((GITHUB_RUN_NUMBER + 100))" --dart-define=API_BASE_URL="$API_BASE_URL"
           tools="$ANDROID_HOME/build-tools/35.0.0"
           apk=build/app/outputs/flutter-apk/app-release.apk
-          # zipalign must run before the final signature is applied.
           aligned="$RUNNER_TEMP/sankofa-aligned.apk"
           "$tools/zipalign" -f -P 16 4 "$apk" "$aligned"
           "$tools/apksigner" sign \
@@ -135,12 +140,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="android-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Echo signed test build ${GITHUB_RUN_NUMBER}" --notes "Signed release APK for device testing. Backend deployment and two-phone acceptance tests are not confirmed by this build. First installation over a debug-signed build requires uninstalling that build; this removes local app data."
+          tag="android-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Echo signed test build $GITHUB_RUN_NUMBER" --notes "Signed release APK for device testing. Backend deployment and two-phone acceptance tests are not confirmed by this build. First installation over a debug-signed build requires uninstalling that build; this removes local app data."
           gh release upload "$tag" --repo "$GITHUB_REPOSITORY" build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/SHA256SUMS build/app/outputs/flutter-apk/signature.txt
           echo "apk_digest=$(cut -d' ' -f1 build/app/outputs/flutter-apk/SHA256SUMS)" >> "$GITHUB_OUTPUT"
   verify-connectivity:
-    if: contains(github.event.head_commit.message, '[verify-android-connectivity]')
+    if: contains(github.event.head_commit.message, '[verify-android-connectivity]') || (github.event_name == 'workflow_dispatch' && inputs.verify_connectivity)
     needs: release
     uses: ./.github/workflows/verify-signed-connectivity.yml
     with:

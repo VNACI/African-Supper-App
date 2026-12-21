@@ -16,3 +16,6 @@ exclude = ["migrations", "venv", ".venv"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]
 ignore = ["E501"]  # line length enforced by black instead
+
+[tool.ruff.lint.isort]
+known-third-party = ["playwright"]
