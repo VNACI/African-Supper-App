@@ -147,8 +147,5 @@ class EchoTextScaler extends TextScaler {
       systemScaler.scale(fontSize * preferenceScale);
 
   @override
-  double get textScaleFactor => systemScaler.textScaleFactor * preferenceScale;
-
-  @override
   int compareTo(TextScaler other) => scale(14).compareTo(other.scale(14));
 }
