@@ -1,10 +1,10 @@
 """Browser regression against the published Echo Flutter bundle using a disposable account."""
 
-from playwright.sync_api import sync_playwright
-
 import re
 import secrets
 import uuid
+
+from playwright.sync_api import sync_playwright
 
 
 SITE = "https://echo-app-guide.lunarguide1.chatgpt.site"
