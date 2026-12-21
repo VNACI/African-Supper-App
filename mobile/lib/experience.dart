@@ -142,6 +142,11 @@ class EchoTextScaler extends TextScaler {
   final TextScaler systemScaler;
   final double preferenceScale;
 
+  // Flutter 3.24.5 still requires this legacy getter on TextScaler.
+  // Keep it as a concrete member without @override: newer SDK analyzer
+  // metadata does not expose it as an overridable member.
+  double get textScaleFactor => systemScaler.textScaleFactor * preferenceScale;
+
   @override
   double scale(double fontSize) =>
       systemScaler.scale(fontSize * preferenceScale);
