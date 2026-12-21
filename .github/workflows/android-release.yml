@@ -1,7 +1,7 @@
 name: Signed Android test release
 on:
   push:
-    branches: [feat/chat-video-experience, feat/connected-frontend]
+    branches: [main, feat/chat-video-experience, feat/connected-frontend]
     paths:
       - mobile/**
       - tools/android_brand.py
@@ -22,6 +22,7 @@ jobs:
   release:
     outputs:
       apk_digest: ${{ steps.candidate.outputs.apk_digest }}
+      release_tag: ${{ steps.candidate.outputs.release_tag }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     defaults:
@@ -141,12 +142,26 @@ jobs:
         run: |
           set -euo pipefail
           tag="android-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Echo signed test build $GITHUB_RUN_NUMBER" --notes "Signed release APK for device testing. Backend deployment and two-phone acceptance tests are not confirmed by this build. First installation over a debug-signed build requires uninstalling that build; this removes local app data."
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Echo Android build $((GITHUB_RUN_NUMBER + 100))" --notes "Signed Android build. Automated emulator installation and slow-network checks must pass before publication. Physical-device acceptance remains separate. First installation over a debug-signed build requires uninstalling that build; this removes local app data."
           gh release upload "$tag" --repo "$GITHUB_REPOSITORY" build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/SHA256SUMS build/app/outputs/flutter-apk/signature.txt
           echo "apk_digest=$(cut -d' ' -f1 build/app/outputs/flutter-apk/SHA256SUMS)" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
   verify-connectivity:
-    if: contains(github.event.head_commit.message, '[verify-android-connectivity]') || (github.event_name == 'workflow_dispatch' && inputs.verify_connectivity)
+    if: github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[verify-android-connectivity]') || (github.event_name == 'workflow_dispatch' && inputs.verify_connectivity)
     needs: release
     uses: ./.github/workflows/verify-signed-connectivity.yml
     with:
       digest: ${{ needs.release.outputs.apk_digest }}
+
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.verify-connectivity.result == 'success'
+    needs: [release, verify-connectivity]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish only the emulator-verified signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release.outputs.release_tag }}
+        run: gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
