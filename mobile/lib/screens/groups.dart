@@ -46,6 +46,20 @@ ChatPage groupChat(SankofaApi api, Json group) => ChatPage(
       person: {...group, 'display_name': group['name']},
     );
 
+IconData groupTemplateIcon(String templateId) => switch (templateId) {
+      'religious' || 'church' => Icons.volunteer_activism_outlined,
+      'academic' => Icons.school_outlined,
+      'osusu' => Icons.savings_outlined,
+      'business' => Icons.business_center_outlined,
+      'family' => Icons.family_restroom_outlined,
+      'community' => Icons.groups_2_outlined,
+      'association' => Icons.account_balance_outlined,
+      'project' => Icons.assignment_outlined,
+      'sports' => Icons.sports_soccer_outlined,
+      'events' => Icons.event_outlined,
+      _ => Icons.groups_outlined,
+    };
+
 Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
   final response = obj(await api.request('groups/templates/'));
   final templates = (response['results'] as List? ?? [])
@@ -87,7 +101,7 @@ Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
                       leading: CircleAvatar(
                         backgroundColor:
                             Theme.of(context).colorScheme.primaryContainer,
-                        child: const Icon(Icons.groups_2_outlined),
+                        child: Icon(groupTemplateIcon('${item['id']}')),
                       ),
                       title: Text('${item['name'] ?? 'Group'}'),
                       subtitle: Text(
@@ -517,6 +531,11 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
     final visibleActions = actions.where((item) =>
         legacyDefaults || enabled.contains(item['key'])).toList();
     final memberCount = overview['member_count'] ?? 0;
+    final visibilityLabel = switch (group['visibility']) {
+      'public' => 'Public',
+      'invite_only' => 'Invite link only',
+      _ => 'Private',
+    };
     final announcement = obj(overview['pinned_announcement']);
     final event = obj(overview['upcoming_event']);
     final task = obj(overview['outstanding_task']);
@@ -578,7 +597,7 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
                               Text(templateName,
                                   style: Theme.of(context).textTheme.labelLarge),
                               const SizedBox(height: 4),
-                              Text('${group['visibility'] ?? 'private'} group · $memberCount members'),
+                              Text('$visibilityLabel group · $memberCount members'),
                             ],
                           ),
                         ),
@@ -614,6 +633,12 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
                       ),
                     )).toList(),
                   ),
+                  if ((overview['recent_message_count'] as num?)?.toInt() case final count?) 
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text('$count messages in the last 7 days',
+                          style: Theme.of(context).textTheme.bodySmall),
+                    ),
                   if (loading) ...[
                     const SizedBox(height: 14),
                     const LinearProgressIndicator(),
