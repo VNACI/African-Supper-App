@@ -446,3 +446,39 @@ class GroupWorkspaceTests(APITestCase):
             {"title": "Operations handbook", "external_link": "https://example.test/handbook"},
         )
         self.assertEqual(response.status_code, 201, response.data)
+
+    def test_poll_and_event_lists_return_only_the_requesting_members_own_state(self):
+        poll = self.client.post(
+            self.path + "polls/",
+            {"question": "Preferred meeting day?", "options": ["Monday", "Friday"]},
+        )
+        self.assertEqual(poll.status_code, 201, poll.data)
+        option_id = str(GroupPoll.objects.get(pk=poll.data["id"]).options.first().id)
+
+        event = self.client.post(
+            self.path + "events/",
+            {
+                "title": "Community planning",
+                "start_at": (timezone.now() + timedelta(days=2)).isoformat(),
+            },
+        )
+        self.assertEqual(event.status_code, 201, event.data)
+
+        self.client.force_authenticate(self.member)
+        vote = self.client.post(
+            self.path + f"polls/{poll.data['id']}/vote/",
+            {"option_ids": [option_id]},
+        )
+        self.assertEqual(vote.status_code, 200, vote.data)
+        attendance = self.client.post(
+            self.path + f"events/{event.data['id']}/attendance/",
+            {"status": "going"},
+        )
+        self.assertEqual(attendance.status_code, 200, attendance.data)
+
+        poll_list = self.client.get(self.path + "polls/")
+        self.assertTrue(poll_list.data["results"][0]["has_voted"])
+        self.assertEqual(poll_list.data["results"][0]["my_option_ids"], [option_id])
+
+        event_list = self.client.get(self.path + "events/")
+        self.assertEqual(event_list.data["results"][0]["my_status"], "going")
