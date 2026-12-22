@@ -86,7 +86,9 @@ class Command(BaseCommand):
                 self.stdout.write("No new stable Echo release.")
                 return
 
-            user_ids = User.objects.filter(is_active=True).values_list("id", flat=True).iterator(chunk_size=500)
+            user_ids = (
+                User.objects.filter(is_active=True).values_list("id", flat=True).iterator(chunk_size=500)
+            )
             batch = []
             for user_id in user_ids:
                 batch.append(
@@ -114,7 +116,9 @@ class Command(BaseCommand):
     @staticmethod
     def _save_batch(notifications, now):
         Notification.objects.bulk_create(notifications, batch_size=500)
-        if not getattr(settings, "PUSH_NOTIFICATIONS_ENABLED", getattr(settings, "REMINDER_PUSH_ENABLED", False)):
+        if not getattr(
+            settings, "PUSH_NOTIFICATIONS_ENABLED", getattr(settings, "REMINDER_PUSH_ENABLED", False)
+        ):
             return
         ids_by_user = {item.user_id: item.pk for item in notifications}
         devices = Device.objects.filter(

@@ -10,7 +10,13 @@ from rest_framework.test import APITestCase
 from apps.authentication.models import Device
 from apps.groups.models import Group, GroupMessage, Membership
 from apps.messaging.models import Conversation, DeletedForUser, Message
-from apps.notifications.models import AppReleaseState, Notification, NotificationPushDelivery, PushDelivery, Reminder
+from apps.notifications.models import (
+    AppReleaseState,
+    Notification,
+    NotificationPushDelivery,
+    PushDelivery,
+    Reminder,
+)
 
 
 class ReminderTests(APITestCase):
