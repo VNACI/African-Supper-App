@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../api.dart';
+import '../connection_route.dart';
 import '../language.dart';
 import '../ui.dart';
 import 'chat.dart';
@@ -224,6 +226,13 @@ class _InboxState extends State<NotificationsPage> {
   }
 
   Future<void> openDestination(Json item, Json target) async {
+    if (item['kind'] == 'app_update') {
+      await launchUrl(
+        EchoConnectionRoute.website.replace(path: '/', query: null, fragment: 'download'),
+        mode: LaunchMode.externalApplication,
+      );
+      return;
+    }
     final id = target['id'] as String?;
     final type = target['type'];
     Widget? page;
@@ -307,6 +316,7 @@ class _InboxState extends State<NotificationsPage> {
         'group_library' => Icons.library_books_outlined,
         'group_member' || 'group_invitation' => Icons.group_add_outlined,
         'reminder' => Icons.alarm_outlined,
+        'app_update' => Icons.system_update_alt_outlined,
         'birthday' || 'group_birthday' => Icons.cake_outlined,
         'birthday_gift' => Icons.redeem_outlined,
         'story_reaction' => Icons.favorite_outline,
