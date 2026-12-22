@@ -49,7 +49,9 @@ class Command(BaseCommand):
     help = "Deliver generic FCM alerts for new Echo inbox notifications."
 
     def handle(self, *args, **options):
-        if not getattr(settings, "PUSH_NOTIFICATIONS_ENABLED", getattr(settings, "REMINDER_PUSH_ENABLED", False)):
+        if not getattr(
+            settings, "PUSH_NOTIFICATIONS_ENABLED", getattr(settings, "REMINDER_PUSH_ENABLED", False)
+        ):
             self.stdout.write("Echo notification push disabled")
             return
 
@@ -88,7 +90,7 @@ class Command(BaseCommand):
                         device.save(update_fields=["push_token"])
                         item.delete()
                         continue
-                    item.next_attempt_at = timezone.now() + timedelta(minutes=2 ** item.attempts)
+                    item.next_attempt_at = timezone.now() + timedelta(minutes=2**item.attempts)
                 else:
                     item.sent_at = timezone.now()
                 item.save(update_fields=["attempts", "next_attempt_at", "sent_at"])

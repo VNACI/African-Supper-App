@@ -613,13 +613,15 @@ class MessagingConsumerTests(TransactionTestCase):
         self.assertEqual((await comm1.receive_json_from())["type"], "group.voice.participant")
         self.assertEqual((await comm2.receive_json_from())["type"], "group.voice.joined")
 
-        await comm1.send_json_to({
-            "action": "group_voice_signal",
-            "room_id": str(self.room.id),
-            "target_user_id": str(self.u2.id),
-            "signal_type": "offer",
-            "signal": {"sdp": "test-offer", "type": "offer"},
-        })
+        await comm1.send_json_to(
+            {
+                "action": "group_voice_signal",
+                "room_id": str(self.room.id),
+                "target_user_id": str(self.u2.id),
+                "signal_type": "offer",
+                "signal": {"sdp": "test-offer", "type": "offer"},
+            }
+        )
         signal = await comm2.receive_json_from(timeout=5)
         self.assertEqual(signal["type"], "group.voice.signal")
         self.assertEqual(signal["payload"]["sender_id"], str(self.u1.id))
@@ -648,13 +650,15 @@ class MessagingConsumerTests(TransactionTestCase):
         await member.connect()
         await member.send_json_to({"action": "join_group_voice_room", "room_id": str(self.room.id)})
         await member.receive_json_from()
-        await member.send_json_to({
-            "action": "group_voice_signal",
-            "room_id": str(self.room.id),
-            "target_user_id": str(outsider.id),
-            "signal_type": "offer",
-            "signal": {"sdp": "test-offer", "type": "offer"},
-        })
+        await member.send_json_to(
+            {
+                "action": "group_voice_signal",
+                "room_id": str(self.room.id),
+                "target_user_id": str(outsider.id),
+                "signal_type": "offer",
+                "signal": {"sdp": "test-offer", "type": "offer"},
+            }
+        )
         rejected_signal = await member.receive_json_from(timeout=5)
         self.assertEqual(rejected_signal["type"], "chat.error")
         await member.disconnect()

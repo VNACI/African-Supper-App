@@ -25,7 +25,9 @@ def notify_inbox(sender, instance, created=False, raw=False, **kwargs):
         from django.conf import settings
         from django.db import transaction
 
-        if not getattr(settings, "PUSH_NOTIFICATIONS_ENABLED", getattr(settings, "REMINDER_PUSH_ENABLED", False)):
+        if not getattr(
+            settings, "PUSH_NOTIFICATIONS_ENABLED", getattr(settings, "REMINDER_PUSH_ENABLED", False)
+        ):
             return
 
         notification_id = instance.pk

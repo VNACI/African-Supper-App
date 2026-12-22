@@ -180,10 +180,12 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
                 "sender_channel": self.channel_name,
             },
         )
-        await self.send_json({
-            "type": "group.voice.joined",
-            "payload": {"room_id": str(room_id), "group_id": str(group_id)},
-        })
+        await self.send_json(
+            {
+                "type": "group.voice.joined",
+                "payload": {"room_id": str(room_id), "group_id": str(group_id)},
+            }
+        )
 
     async def _handle_leave_group_voice_room(self, content):
         room_id = str(content.get("room_id") or "")
@@ -207,9 +209,9 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
 
         from apps.groups.models import GroupVoiceParticipant
 
-        GroupVoiceParticipant.objects.filter(
-            room_id=room_id, user=self.user, left_at__isnull=True
-        ).update(left_at=timezone.now(), updated_at=timezone.now())
+        GroupVoiceParticipant.objects.filter(room_id=room_id, user=self.user, left_at__isnull=True).update(
+            left_at=timezone.now(), updated_at=timezone.now()
+        )
 
     async def _handle_group_voice_signal(self, content):
         room_id = str(content.get("room_id") or "")
@@ -262,9 +264,7 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
             enabled = set(room.group.enabled_sections)
             if not template or not enabled.intersection({"audio_rooms", "voice_discussions"}):
                 raise PermissionError("Voice rooms are not enabled for this group.")
-        if not GroupVoiceParticipant.objects.filter(
-            room=room, user=self.user, left_at__isnull=True
-        ).exists():
+        if not GroupVoiceParticipant.objects.filter(room=room, user=self.user, left_at__isnull=True).exists():
             raise PermissionError("Join the voice room before connecting.")
         return room.group_id
 
@@ -278,9 +278,12 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
             target_id = UUID(target_user_id)
         except (TypeError, ValueError):
             return False
-        return GroupVoiceParticipant.objects.filter(
-            room_id=room_id, user_id=target_id, left_at__isnull=True
-        ).exists() and target_id != self.user.id
+        return (
+            GroupVoiceParticipant.objects.filter(
+                room_id=room_id, user_id=target_id, left_at__isnull=True
+            ).exists()
+            and target_id != self.user.id
+        )
 
     async def group_voice_signal(self, event):
         if await self._session_valid() and event.get("sender_channel") != self.channel_name:

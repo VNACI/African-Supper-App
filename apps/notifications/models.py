@@ -109,7 +109,5 @@ class NotificationPushDelivery(BaseModel):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(
-                fields=["notification", "device"], name="unique_notification_push"
-            )
+            models.UniqueConstraint(fields=["notification", "device"], name="unique_notification_push")
         ]

@@ -1468,30 +1468,38 @@ class GroupViewSet(OwnedViewSet):
     def introductions(self, request, pk=None):
         group = self.get_object()
         if request.method == "GET":
-            rows = group.introductions.filter(user__is_active=True).select_related("user__profile").order_by(
-                "-updated_at"
+            rows = (
+                group.introductions.filter(user__is_active=True)
+                .select_related("user__profile")
+                .order_by("-updated_at")
             )
-            return self.get_paginated_response([
-                {
-                    **creator_data(row.user, request),
-                    "id": str(row.id),
-                    "headline": row.headline,
-                    "introduction": row.introduction,
-                    "interests": row.interests,
-                    "updated_at": row.updated_at,
-                    "is_mine": row.user_id == request.user.id,
-                }
-                for row in self.paginate_queryset(rows)
-            ])
+            return self.get_paginated_response(
+                [
+                    {
+                        **creator_data(row.user, request),
+                        "id": str(row.id),
+                        "headline": row.headline,
+                        "introduction": row.introduction,
+                        "interests": row.interests,
+                        "updated_at": row.updated_at,
+                        "is_mine": row.user_id == request.user.id,
+                    }
+                    for row in self.paginate_queryset(rows)
+                ]
+            )
         headline = serializers.CharField(max_length=100, required=False, allow_blank=True).run_validation(
             request.data.get("headline", "")
         )
-        introduction = serializers.CharField(max_length=1000).run_validation(
-            request.data.get("introduction", "")
-        ).strip()
-        interests = serializers.CharField(max_length=500, required=False, allow_blank=True).run_validation(
-            request.data.get("interests", "")
-        ).strip()
+        introduction = (
+            serializers.CharField(max_length=1000)
+            .run_validation(request.data.get("introduction", ""))
+            .strip()
+        )
+        interests = (
+            serializers.CharField(max_length=500, required=False, allow_blank=True)
+            .run_validation(request.data.get("interests", ""))
+            .strip()
+        )
         if not introduction:
             raise ValidationError({"introduction": "Write a short introduction before saving."})
         row, created = GroupIntroduction.objects.update_or_create(
@@ -1517,17 +1525,21 @@ class GroupViewSet(OwnedViewSet):
         self.require_template_feature(group, "audio_rooms")
         if request.method == "GET":
             rooms = group.voice_rooms.filter(status=GroupVoiceRoom.Status.ACTIVE).select_related("creator")
-            return Response({"results": [
+            return Response(
                 {
-                    "id": str(room.id),
-                    "title": room.title,
-                    "creator_id": str(room.creator_id),
-                    "started_at": room.started_at,
-                    "max_participants": room.max_participants,
-                    "participant_count": room.participants.filter(left_at__isnull=True).count(),
+                    "results": [
+                        {
+                            "id": str(room.id),
+                            "title": room.title,
+                            "creator_id": str(room.creator_id),
+                            "started_at": room.started_at,
+                            "max_participants": room.max_participants,
+                            "participant_count": room.participants.filter(left_at__isnull=True).count(),
+                        }
+                        for room in rooms
+                    ]
                 }
-                for room in rooms
-            ]})
+            )
         self.require_admin(group)
         title = serializers.CharField(max_length=160).run_validation(request.data.get("title")).strip()
         if not title:
@@ -1576,12 +1588,14 @@ class GroupViewSet(OwnedViewSet):
             participant_ids = list(
                 room.participants.filter(left_at__isnull=True).values_list("user_id", flat=True)
             )
-            return Response({
-                "joined": True,
-                "room_id": str(room.id),
-                "participant_count": len(participant_ids),
-                "participant_ids": [str(user_id) for user_id in participant_ids],
-            })
+            return Response(
+                {
+                    "joined": True,
+                    "room_id": str(room.id),
+                    "participant_count": len(participant_ids),
+                    "participant_ids": [str(user_id) for user_id in participant_ids],
+                }
+            )
         if active.count() >= room.max_participants:
             raise ValidationError("This voice room is full.")
         if participant:
@@ -1594,12 +1608,14 @@ class GroupViewSet(OwnedViewSet):
         participant_ids = list(
             room.participants.filter(left_at__isnull=True).values_list("user_id", flat=True)
         )
-        return Response({
-            "joined": True,
-            "room_id": str(room.id),
-            "participant_count": len(participant_ids),
-            "participant_ids": [str(user_id) for user_id in participant_ids],
-        })
+        return Response(
+            {
+                "joined": True,
+                "room_id": str(room.id),
+                "participant_count": len(participant_ids),
+                "participant_ids": [str(user_id) for user_id in participant_ids],
+            }
+        )
 
     @action(
         detail=True,
@@ -2713,7 +2729,9 @@ class ReminderViewSet(OwnedViewSet):
 
         from apps.authentication.models import Device
 
-        enabled = getattr(settings, "PUSH_NOTIFICATIONS_ENABLED", getattr(settings, "REMINDER_PUSH_ENABLED", False))
+        enabled = getattr(
+            settings, "PUSH_NOTIFICATIONS_ENABLED", getattr(settings, "REMINDER_PUSH_ENABLED", False)
+        )
         if request.method == "GET":
             return Response({"available": enabled})
         session_id = request.auth.get("session_id") if request.auth else None

@@ -42,7 +42,8 @@ def latest_stable_release():
         build = int(match.group(1))
         asset = next(
             (
-                item for item in release.get("assets", [])
+                item
+                for item in release.get("assets", [])
                 if item.get("name") == "app-release.apk"
                 and isinstance(item.get("digest"), str)
                 and re.fullmatch(r"sha256:[a-f0-9]{64}", item["digest"])
@@ -88,7 +89,9 @@ class Command(BaseCommand):
         total = 0
         now = timezone.now()
         with transaction.atomic():
-            user_ids = User.objects.filter(is_active=True).values_list("id", flat=True).iterator(chunk_size=500)
+            user_ids = (
+                User.objects.filter(is_active=True).values_list("id", flat=True).iterator(chunk_size=500)
+            )
             batch = []
             for user_id in user_ids:
                 batch.append(

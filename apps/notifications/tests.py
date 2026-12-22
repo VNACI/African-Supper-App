@@ -93,7 +93,11 @@ class ReminderTests(APITestCase):
         )
         with self.captureOnCommitCallbacks(execute=True):
             Notification.objects.create(
-                user=self.a, kind="chat", text="You have a new message.", target_type="chat", target_id=self.chat.id
+                user=self.a,
+                kind="chat",
+                text="You have a new message.",
+                target_type="chat",
+                target_id=self.chat.id,
             )
         delivery = NotificationPushDelivery.objects.get()
         self.assertEqual(delivery.device.user, self.a)
