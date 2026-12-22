@@ -213,9 +213,7 @@ class GroupWorkspaceTests(APITestCase):
             ).exists()
         )
         announcement_id = created.data["id"]
-        acknowledged = self.client.post(
-            self.path + f"announcements/{announcement_id}/acknowledge/"
-        )
+        acknowledged = self.client.post(self.path + f"announcements/{announcement_id}/acknowledge/")
         self.assertEqual(acknowledged.status_code, 201)
         self.assertTrue(acknowledged.data["acknowledged"])
 
@@ -283,7 +281,7 @@ class GroupWorkspaceTests(APITestCase):
             self.path + "events/",
             {
                 "title": "Community cleanup",
-                "start_at": "2026-12-20T09:00:00Z",
+                "start_at": (timezone.now() + timedelta(days=1)).isoformat(),
                 "location": "Freetown",
             },
         )

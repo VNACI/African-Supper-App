@@ -1,5 +1,5 @@
-const repository = 'https://api.github.com/repos/VNACI/sankofa-connect-downloads';
-const releasesBase = 'https://github.com/VNACI/sankofa-connect-downloads/releases';
+const repository = 'https://api.github.com/repos/VNACI/African-Supper-App';
+const releasesBase = 'https://github.com/VNACI/African-Supper-App/releases';
 export const releasesEndpoint = `${repository}/releases?per_page=100`;
 
 export function verifiedReleases(releases) {
@@ -7,12 +7,12 @@ export function verifiedReleases(releases) {
   const builds = new Map();
   for (const release of releases) {
     if (!release || release.draft !== false) continue;
-    const match = /^android-build-(\d{1,8})$/.exec(release.tag_name ?? '');
+    const match = /^Echo Android build (\d{1,8})$/i.exec(release.name ?? '');
     if (!match) continue;
     const build = Number(match[1]);
     const asset = Array.isArray(release.assets) ? release.assets.find(candidate =>
       candidate?.state === 'uploaded' &&
-      (candidate.name === `Echo-Android-${build}.apk` || candidate.name === 'Sankofa-Connect.apk')
+      (candidate.name === 'app-release.apk' || candidate.name === `Echo-Android-${build}.apk` || candidate.name === 'Sankofa-Connect.apk')
     ) : null;
     if (!asset || builds.has(build)) continue;
     const url = `${releasesBase}/download/${release.tag_name}/${asset.name}`;

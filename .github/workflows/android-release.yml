@@ -1,7 +1,7 @@
 name: Signed Android test release
 on:
   push:
-    branches: [feat/chat-video-experience, feat/connected-frontend]
+    branches: [main, feat/chat-video-experience, feat/connected-frontend]
     paths:
       - mobile/**
       - tools/android_brand.py
@@ -17,11 +17,13 @@ on:
 permissions:
   contents: write
 env:
-  API_BASE_URL: https://sankofa-connect-api.onrender.com/api/v1/
+  # Keep the current API until the Oracle endpoint is configured.
+  API_BASE_URL: ${{ vars.ECHO_API_BASE_URL || 'https://sankofa-connect-api.onrender.com/api/v1/' }}
 jobs:
   release:
     outputs:
       apk_digest: ${{ steps.candidate.outputs.apk_digest }}
+      release_tag: ${{ steps.candidate.outputs.release_tag }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     defaults:
@@ -38,6 +40,9 @@ jobs:
           flutter-version: '3.24.5'
           channel: stable
           cache: true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - run: flutter create --platforms=android --org=org.sankofa --project-name=sankofa_connect .
       - name: Configure Android network permission and disable backup
         run: |
@@ -98,7 +103,15 @@ jobs:
           s = s.replace('    buildTypes {', '    signingConfigs {\n        release {\n            storeFile = file(System.getenv("SANKOFA_KEYSTORE"))\n            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")\n            keyAlias = "sankofa-release"\n            keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")\n        }\n    }\n    buildTypes {')
           p.write_text(s.replace('signingConfig = signingConfigs.debug', 'signingConfig = signingConfigs.release'))
           PYSIGN
-          flutter build apk --release --build-number="$((GITHUB_RUN_NUMBER + 100))" --dart-define=API_BASE_URL="$API_BASE_URL"
+          built=false
+          for attempt in 1 2 3; do
+            if flutter build apk --release --build-number="$((GITHUB_RUN_NUMBER + 100))" --dart-define=API_BASE_URL="$API_BASE_URL"; then
+              built=true
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 30)); fi
+          done
+          test "$built" = true
           tools="$ANDROID_HOME/build-tools/35.0.0"
           apk=build/app/outputs/flutter-apk/app-release.apk
           aligned="$RUNNER_TEMP/sankofa-aligned.apk"
@@ -141,12 +154,26 @@ jobs:
         run: |
           set -euo pipefail
           tag="android-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Echo signed test build $GITHUB_RUN_NUMBER" --notes "Signed release APK for device testing. Backend deployment and two-phone acceptance tests are not confirmed by this build. First installation over a debug-signed build requires uninstalling that build; this removes local app data."
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Echo Android build $((GITHUB_RUN_NUMBER + 100))" --notes "Signed Android build. Automated emulator installation and slow-network checks must pass before publication. Physical-device acceptance remains separate. First installation over a debug-signed build requires uninstalling that build; this removes local app data."
           gh release upload "$tag" --repo "$GITHUB_REPOSITORY" build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/SHA256SUMS build/app/outputs/flutter-apk/signature.txt
           echo "apk_digest=$(cut -d' ' -f1 build/app/outputs/flutter-apk/SHA256SUMS)" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
   verify-connectivity:
-    if: contains(github.event.head_commit.message, '[verify-android-connectivity]') || (github.event_name == 'workflow_dispatch' && inputs.verify_connectivity)
+    if: github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[verify-android-connectivity]') || (github.event_name == 'workflow_dispatch' && inputs.verify_connectivity)
     needs: release
     uses: ./.github/workflows/verify-signed-connectivity.yml
     with:
       digest: ${{ needs.release.outputs.apk_digest }}
+
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.verify-connectivity.result == 'success'
+    needs: [release, verify-connectivity]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish only the emulator-verified signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release.outputs.release_tag }}
+        run: gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false

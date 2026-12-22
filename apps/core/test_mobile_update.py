@@ -136,7 +136,12 @@ class MobileUpdateTests(APITestCase):
         self.client.force_authenticate(self.owner)
         posted = self.post(group + "messages/", {"body": "Alert"}).data
         self.client.force_authenticate(self.member)
-        item = Notification.objects.get(user=self.member)
+        item = Notification.objects.get(
+            user=self.member,
+            kind="group_chat",
+            target_type="group_message",
+            target_id=posted["id"],
+        )
         self.assertEqual(
             self.get(f"notifications/{item.pk}/destination/").data["target"]["message_id"], posted["id"]
         )

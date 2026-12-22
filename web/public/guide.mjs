@@ -60,6 +60,16 @@ export const topics = [
   step('Retry a saved session','If reopening Echo shows a connection problem before sign-in finishes, reconnect and use Retry. If you are told the session ended, use your existing sign-in details.','Starting Echo',['Restoring your session','Connection unavailable','Retry'],2),
   step('Use saved media','Open You → Chat downloads for a previously downloaded copy. Wait for the network to return for new content or unfinished uploads. Check the result after reconnecting before sending again.','Chat downloads',['Pictures','Videos','Voice notes'])
  ]},
+ {id:'language', icon:'🌍', name:'Language & translation', intro:'Choose the language used by the app and translate chat text on supported phones.', steps:[
+  step('Choose your app language','Open You → Language. Select English, French or your phone language. The choice is saved for this device.','Language',['English','Français','Use phone language'],0),
+  step('Translate a chat message','In a direct or group chat, long-press a text message and choose Translate when the option is available. The original message stays visible.','Chat message',['Original message','Translate','Translated text'],1),
+  step('Know how translation works','The first translation may download a language model. On supported Android and iOS devices, translation runs on the device; the message text is not sent to a translation service.','Translation',['Download language model','Translate on device','Keep original visible'],1)
+ ]},
+ {id:'birthday', icon:'🎂', name:'Birthdays & gifts', intro:'Set a private birthday reminder and, where enabled, send a coin gift from your Echo Wallet.', steps:[
+  step('Add your birthday','Open You → Birthday and choose your month and day. Echo stores the occasion without requiring you to share your birth year.','Birthday',['Choose month','Choose day','Save birthday'],2),
+  step('Control group sharing','Birthday group sharing is off by default. If you enable it, the occasion can be shared with accepted members of your groups on the day.','Birthday settings',['Private by default','Share with groups','Turn sharing off'],0),
+  step('Review a coin gift','Before confirming a gift, check the coin tier and exact currency price. The sender pays from their Echo Wallet; the 70/20/10 allocation is applied by the service when gifts are enabled.','Birthday gift',['Coin tier and price','Review wallet balance','Confirm gift'],1)
+ ]},
  {id:'availability', icon:'ℹ️', name:'Feature availability', intro:'Understand which tools depend on app version, permissions and live services.', steps:[
   step('Check your build','Use You → About Echo and compare your build with the Downloads section above. Microphone, contact access and notifications depend on device permission and the app build.','About Echo',['App version','Terms','Privacy']),
   step('Check service-dependent features','Scheduled reminders, push, OTP and email recovery need configured providers or jobs. Live payments, creator payouts, identity verification and media calling are gated. Treat any release-specific availability as pending until confirmed.','Wallet & calls',['Gift catalogue','Call history','Provider availability'],2)

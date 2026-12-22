@@ -1,5 +1,7 @@
 """Browser regression against the published Echo Flutter bundle using a disposable account."""
 
+# ruff: noqa: I001
+
 import re
 import secrets
 import uuid
@@ -95,9 +97,7 @@ with sync_playwright() as playwright:
         button("Sign in").wait_for(timeout=120_000)
         enter_credentials()
         button("Sign in").click()
-        page.get_by_text(re.compile(r"^You\\s+Tab 5 of 5$")).last.wait_for(
-            timeout=120_000
-        )
+        page.get_by_text(re.compile(r"^You\\s+Tab 5 of 5$")).last.wait_for(timeout=120_000)
         assert owner_id == state.get("uid")
         assert state["last_action"].endswith("/login/")
         print(
