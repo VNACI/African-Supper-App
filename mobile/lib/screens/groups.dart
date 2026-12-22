@@ -567,8 +567,11 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
                   icon: const Icon(Icons.chat_bubble_outline),
                   label: const Text('SEE GROUP CHAT'),
                   onPressed: () {
-                    Navigator.of(context).pop();
-                    go(context, groupChat(widget.api, group));
+                    final navigator = Navigator.of(context);
+                    navigator.pop();
+                    navigator.push(MaterialPageRoute<void>(
+                      builder: (_) => groupChat(widget.api, group),
+                    ));
                   },
                 ),
               ),
