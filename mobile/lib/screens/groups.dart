@@ -15,6 +15,7 @@ import 'chat.dart';
 import 'group_invitations.dart';
 import 'people.dart';
 import 'organizer.dart';
+import 'group_voice_room.dart';
 
 final _inviteId = RegExp(
     r'^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$',
@@ -1035,6 +1036,16 @@ class _GroupDetailsState extends State<GroupDetails> {
                   label: 'Introductions',
                   onTap: () => go(c, GroupIntroductionsPage(api: widget.api, group: group)),
                 ),
+                if (enabledSections.contains('audio_rooms') ||
+                    enabledSections.contains('voice_discussions'))
+                  _workspaceAction(
+                    icon: Icons.mic_none,
+                    label: 'Voice rooms',
+                    onTap: () => go(
+                      c,
+                      GroupVoiceRoomsPage(api: widget.api, group: group),
+                    ),
+                  ),
                 if (legacyDefaults || enabledSections.contains('announcements'))
                   _workspaceAction(
                     icon: Icons.campaign_outlined,
