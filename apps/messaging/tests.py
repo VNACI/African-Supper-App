@@ -14,13 +14,13 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from django.utils import timezone
 from PIL import Image
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from apps.profiles.models import BlockedUser, PrivacyLevel
-from django.utils import timezone
 from apps.groups.models import Group, GroupVoiceParticipant, GroupVoiceRoom, Membership
+from apps.profiles.models import BlockedUser, PrivacyLevel
 
 from .models import Conversation, Message, MessageReaction, MessageStatus
 
