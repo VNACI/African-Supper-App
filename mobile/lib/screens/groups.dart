@@ -47,16 +47,16 @@ ChatPage groupChat(SankofaApi api, Json group) => ChatPage(
     );
 
 IconData groupTemplateIcon(String templateId) => switch (templateId) {
-      'religious' || 'church' => Icons.volunteer_activism_outlined,
-      'academic' => Icons.school_outlined,
-      'osusu' => Icons.savings_outlined,
-      'business' => Icons.business_center_outlined,
-      'family' => Icons.family_restroom_outlined,
-      'community' => Icons.groups_2_outlined,
-      'association' => Icons.account_balance_outlined,
-      'project' => Icons.assignment_outlined,
-      'sports' => Icons.sports_soccer_outlined,
-      'events' => Icons.event_outlined,
+      'religious' || 'church' => Icons.volunteer_activism,
+      'academic' => Icons.school,
+      'osusu' => Icons.savings,
+      'business' => Icons.business_center,
+      'family' => Icons.family_restroom,
+      'community' => Icons.groups,
+      'association' => Icons.account_balance,
+      'project' => Icons.assignment,
+      'sports' => Icons.sports_soccer,
+      'events' => Icons.event,
       _ => Icons.groups_outlined,
     };
 
@@ -525,7 +525,7 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
       {'key': 'announcements', 'label': 'Announcements', 'icon': Icons.campaign_outlined, 'title': 'Noticeboard', 'path': 'announcements/'},
       {'key': 'tasks', 'label': 'Tasks', 'icon': Icons.task_alt_outlined, 'title': 'Tasks', 'path': 'tasks/?mine=true'},
       {'key': 'polls', 'label': 'Polls', 'icon': Icons.poll_outlined, 'title': 'Polls', 'path': 'polls/'},
-      {'key': 'events', 'label': 'Events', 'icon': Icons.event_outlined, 'title': 'Events', 'path': 'events/'},
+      {'key': 'events', 'label': 'Events', 'icon': Icons.event, 'title': 'Events', 'path': 'events/'},
       {'key': 'library', 'label': 'Documents', 'icon': Icons.library_books_outlined, 'title': 'Library', 'path': 'library/'},
     ];
     final visibleActions = actions.where((item) =>
@@ -663,7 +663,7 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
                     if (event.isNotEmpty)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.event_outlined),
+                        leading: const Icon(Icons.event),
                         title: Text('${event['title'] ?? 'Upcoming event'}'),
                         subtitle: Text('${event['location'] ?? ''} · ${dateLabel(event['start_at'])}'),
                       ),
@@ -911,7 +911,7 @@ class _GroupDetailsState extends State<GroupDetails> {
                   ),
                 ),
                 _workspaceAction(
-                  icon: Icons.event_outlined,
+                  icon: Icons.event,
                   label: 'Events',
                   onTap: () => openWorkspace(
                     'Events',
@@ -1166,7 +1166,7 @@ class _GroupWorkspacePage extends StatelessWidget {
                   'Noticeboard' => Icons.campaign_outlined,
                   'Tasks' => Icons.task_alt_outlined,
                   'Polls' => Icons.poll_outlined,
-                  'Events' => Icons.event_outlined,
+                  'Events' => Icons.event,
                   'Library' => Icons.library_books_outlined,
                   _ => Icons.folder_outlined,
                 },
