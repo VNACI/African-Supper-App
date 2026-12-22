@@ -343,3 +343,48 @@ class GroupWorkspaceTests(APITestCase):
         self.assertEqual(accepted.status_code, 200)
         item.refresh_from_db()
         self.assertIsNotNone(item.read_at)
+
+
+    def test_ten_group_templates_are_discoverable_and_apply_safe_defaults(self):
+        response = self.client.get("/api/v1/groups/templates/")
+        self.assertEqual(response.status_code, 200)
+        templates = response.data["results"]
+        self.assertEqual(len(templates), 10)
+        self.assertEqual(
+            {item["id"] for item in templates},
+            {
+                "religious",
+                "academic",
+                "osusu",
+                "business",
+                "family",
+                "community",
+                "association",
+                "project",
+                "sports",
+                "events",
+            },
+        )
+
+        created = self.client.post(
+            "/api/v1/groups/",
+            {
+                "name": "Osusu Circle",
+                "description": "Monthly savings group",
+                "group_type": "osusu",
+                "visibility": "private",
+            },
+        )
+        self.assertEqual(created.status_code, 201, created.data)
+        self.assertIn("contributions", created.data["enabled_sections"])
+        self.assertEqual(created.data["template_config"]["id"], "osusu")
+
+        invalid = self.client.post(
+            "/api/v1/groups/",
+            {
+                "name": "Invalid workspace",
+                "group_type": "academic",
+                "enabled_sections": ["private_wallet_debit"],
+            },
+        )
+        self.assertEqual(invalid.status_code, 400)
