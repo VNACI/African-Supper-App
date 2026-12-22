@@ -1439,7 +1439,15 @@ class GroupViewSet(OwnedViewSet):
             rows = (
                 group.announcements.filter(is_deleted=False)
                 .select_related("author")
-                .annotate(acknowledged_count=Count("acknowledgements", distinct=True))
+                .annotate(
+                    acknowledged_count=Count("acknowledgements", distinct=True),
+                    acknowledged_by_me=Exists(
+                        AnnouncementAcknowledgement.objects.filter(
+                            announcement_id=OuterRef("pk"),
+                            member=request.user,
+                        )
+                    ),
+                )
             )
             expires = request.query_params.get("include_expired")
             if expires != "true":
@@ -1457,6 +1465,7 @@ class GroupViewSet(OwnedViewSet):
                     "author": creator_data(row.author, request),
                     "created_at": row.created_at,
                     "acknowledged_count": row.acknowledged_count,
+                    "acknowledged_by_me": row.acknowledged_by_me,
                 }
                 for row in page
             ]
