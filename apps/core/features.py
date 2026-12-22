@@ -1101,6 +1101,7 @@ class GroupViewSet(OwnedViewSet):
             raise PermissionDenied("This group template is unavailable.")
         aliases = {
             "tasks": ("tasks", "assignments"),
+            "audio_rooms": ("audio_rooms", "voice_discussions"),
             "events": ("events", "event_schedule"),
             "library": ("library", "documents"),
             "polls": ("polls", "team_polls"),
