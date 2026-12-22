@@ -30,7 +30,7 @@ Run migrations, then schedule these commands against the same production databas
 python manage.py deliver_reminders
 python manage.py send_reminder_push
 python manage.py send_notification_push
-python manage.py notify_app_updates  # every 5 minutes
+python manage.py notify_app_updates  # every 5 minutes; baseline defaults to build 120
 ```
 
 In-app delivery is available without Firebase. To enable Android push:
