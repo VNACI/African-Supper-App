@@ -6,7 +6,6 @@ separate group engine or change existing memberships and conversations.
 
 from copy import deepcopy
 
-
 GROUP_TEMPLATE_REGISTRY = {
     "religious": {
         "name": "Religious Groups",
