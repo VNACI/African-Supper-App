@@ -1583,7 +1583,15 @@ class GroupViewSet(OwnedViewSet):
             participant.save(update_fields=["joined_at", "left_at", "is_muted", "updated_at"])
         else:
             GroupVoiceParticipant.objects.create(room=room, user=request.user, joined_at=timezone.now())
-        return Response({"joined": True, "room_id": str(room.id), "participant_count": active.count() + 1})
+        participant_ids = list(
+            room.participants.filter(left_at__isnull=True).values_list("user_id", flat=True)
+        )
+        return Response({
+            "joined": True,
+            "room_id": str(room.id),
+            "participant_count": len(participant_ids),
+            "participant_ids": [str(user_id) for user_id in participant_ids],
+        })
 
     @action(
         detail=True,
