@@ -49,7 +49,11 @@ from apps.groups.models import (
     GroupTaskAssignment,
     Membership,
 )
-from apps.groups.template_registry import get_group_template, public_group_templates
+from apps.groups.template_registry import (
+    LEGACY_TEMPLATE_ALIASES,
+    get_group_template,
+    public_group_templates,
+)
 from apps.marketplace.models import Listing
 from apps.marketplace.reputation import check_posting, reputation
 from apps.moderation.cases import capture_evidence
@@ -922,7 +926,8 @@ class GroupSerializer(OwnedSerializer):
         template = get_group_template(group.group_type)
         if template is None:
             return None
-        template["enabled_features"] = group.enabled_sections or template["enabled_features"]
+        if group.enabled_sections or group.group_type not in LEGACY_TEMPLATE_ALIASES:
+            template["enabled_features"] = group.enabled_sections
         return template
 
     def validate(self, data):
@@ -1085,8 +1090,6 @@ class GroupViewSet(OwnedViewSet):
             raise PermissionDenied("Only group admins can do this.")
 
     def require_template_permission(self, group, feature):
-        from apps.groups.template_registry import LEGACY_TEMPLATE_ALIASES
-
         if group.group_type in LEGACY_TEMPLATE_ALIASES:
             self.require_admin(group)
             return
