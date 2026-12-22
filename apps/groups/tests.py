@@ -217,7 +217,7 @@ class GroupWorkspaceTests(APITestCase):
         self.assertEqual(acknowledged.status_code, 201)
         self.assertTrue(acknowledged.data["acknowledged"])
 
-    def test_member_cannot_create_tasks_but_can_vote_once(self):
+    def test_member_can_create_template_polls_but_cannot_create_tasks(self):
         self.client.force_authenticate(self.member)
         self.assertEqual(
             self.client.post(
@@ -226,13 +226,11 @@ class GroupWorkspaceTests(APITestCase):
             ).status_code,
             403,
         )
-        self.assertEqual(
-            self.client.post(
-                self.path + "polls/",
-                {"question": "Unauthorized poll", "options": ["Yes", "No"]},
-            ).status_code,
-            403,
+        member_poll = self.client.post(
+            self.path + "polls/",
+            {"question": "Community priority?", "options": ["Health", "Education"]},
         )
+        self.assertEqual(member_poll.status_code, 201, member_poll.data)
         self.client.force_authenticate(self.owner)
         poll = self.client.post(
             self.path + "polls/",
@@ -392,8 +390,14 @@ class GroupWorkspaceTests(APITestCase):
 
     def test_template_poll_permissions_preserve_legacy_group_rules(self):
         self.client.force_authenticate(self.member)
+        legacy_group = Group.objects.create(
+            owner=self.owner,
+            name="Legacy group",
+            group_type="general",
+        )
+        Membership.objects.create(group=legacy_group, user=self.member, accepted=True)
         legacy_poll = self.client.post(
-            self.path + "polls/",
+            f"/api/v1/groups/{legacy_group.id}/polls/",
             {"question": "Legacy poll?", "options": ["Yes", "No"]},
         )
         self.assertEqual(legacy_poll.status_code, 403)
