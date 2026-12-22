@@ -3,6 +3,7 @@ import re
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.management.base import BaseCommand, CommandError
@@ -112,6 +113,8 @@ class Command(BaseCommand):
     @staticmethod
     def _save_batch(notifications, now):
         Notification.objects.bulk_create(notifications, batch_size=500)
+        if not getattr(settings, "PUSH_NOTIFICATIONS_ENABLED", getattr(settings, "REMINDER_PUSH_ENABLED", False)):
+            return
         ids_by_user = {item.user_id: item.pk for item in notifications}
         devices = Device.objects.filter(
             user_id__in=ids_by_user,
