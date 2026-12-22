@@ -1469,6 +1469,20 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
         tile: (item, _) {
           final itemTitle = '${item['title'] ?? item['question'] ?? 'Group item'}';
           final description = '${item['description'] ?? item['body'] ?? item['location'] ?? ''}';
+          final pollResults = widget.title == 'Polls'
+              ? (item['options'] as List? ?? [])
+                  .map((value) {
+                    final option = obj(value);
+                    return '${option['label']}: ${option['votes'] ?? 0}';
+                  })
+                  .join(' · ')
+              : '';
+          final details = [
+            description,
+            if (pollResults.isNotEmpty) pollResults,
+            if (widget.title == 'Polls')
+              '${item['participation'] ?? 0} participating',
+          ].where((value) => value.isNotEmpty).join('\n');
           Widget? trailing;
           if (widget.title == 'Noticeboard' &&
               item['acknowledged_by_me'] != true) {
@@ -1510,7 +1524,7 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
             child: ListTile(
               leading: Icon(workspaceIcon),
               title: Text(itemTitle),
-              subtitle: description.isEmpty ? null : Text(description),
+              subtitle: details.isEmpty ? null : Text(details),
               trailing: trailing,
             ),
           );
