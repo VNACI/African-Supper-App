@@ -901,7 +901,7 @@ class _GroupDetailsState extends State<GroupDetails> {
                     '${path}announcements/',
                   ),
                 ),
-                if (legacyDefaults || enabledSections.contains('tasks'))
+                if (legacyDefaults || enabledSections.contains('tasks') || enabledSections.contains('assignments'))
                   _workspaceAction(
                     icon: Icons.task_alt_outlined,
                   label: 'Tasks',
@@ -910,7 +910,7 @@ class _GroupDetailsState extends State<GroupDetails> {
                     '${path}tasks/',
                   ),
                 ),
-                if (legacyDefaults || enabledSections.contains('polls'))
+                if (legacyDefaults || enabledSections.contains('polls') || enabledSections.contains('team_polls'))
                   _workspaceAction(
                     icon: Icons.poll_outlined,
                   label: 'Polls',
@@ -919,7 +919,7 @@ class _GroupDetailsState extends State<GroupDetails> {
                     '${path}polls/',
                   ),
                 ),
-                if (legacyDefaults || enabledSections.contains('events'))
+                if (legacyDefaults || enabledSections.contains('events') || enabledSections.contains('event_schedule'))
                   _workspaceAction(
                     icon: Icons.event,
                   label: 'Events',
@@ -928,7 +928,7 @@ class _GroupDetailsState extends State<GroupDetails> {
                     '${path}events/',
                   ),
                 ),
-                if (legacyDefaults || enabledSections.contains('library'))
+                if (legacyDefaults || enabledSections.contains('library') || enabledSections.contains('documents'))
                   _workspaceAction(
                     icon: Icons.library_books_outlined,
                   label: 'Library',
