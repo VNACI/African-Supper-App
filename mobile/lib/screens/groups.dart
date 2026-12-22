@@ -531,6 +531,7 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
     final visibleActions = actions.where((item) =>
         legacyDefaults || enabled.contains(item['key'])).toList();
     final memberCount = overview['member_count'] ?? 0;
+    final recentMessages = (overview['recent_message_count'] as num?)?.toInt();
     final visibilityLabel = switch (group['visibility']) {
       'public' => 'Public',
       'invite_only' => 'Invite link only',
@@ -633,10 +634,10 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
                       ),
                     )).toList(),
                   ),
-                  if ((overview['recent_message_count'] as num?)?.toInt() case final count?) 
+                  if (recentMessages != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
-                      child: Text('$count messages in the last 7 days',
+                      child: Text('$recentMessages messages in the last 7 days',
                           style: Theme.of(context).textTheme.bodySmall),
                     ),
                   if (loading) ...[
