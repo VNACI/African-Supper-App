@@ -907,7 +907,7 @@ class _GroupDetailsState extends State<GroupDetails> {
                   label: 'Tasks',
                   onTap: () => openWorkspace(
                     'Tasks',
-                    '${path}tasks/?mine=true',
+                    '${path}tasks/',
                   ),
                 ),
                 if (legacyDefaults || enabledSections.contains('polls'))
