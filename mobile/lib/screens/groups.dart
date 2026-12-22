@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -435,6 +437,8 @@ class GroupIntroductionSheet extends StatefulWidget {
 
 class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
   Json overview = {};
+  List<Json> admins = [];
+  Future<Uint8List>? coverBytes;
   bool loading = true;
   String? loadError;
 
@@ -446,11 +450,23 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
 
   Future<void> loadOverview() async {
     try {
-      final data = obj(await widget.api.request(
-        'groups/${widget.group['id']}/overview/',
-      ));
+      final responses = await Future.wait([
+        widget.api.request('groups/${widget.group['id']}/overview/'),
+        widget.api.request('groups/${widget.group['id']}/members/'),
+      ]);
+      final data = obj(responses[0]);
+      final memberRows = (obj(responses[1])['results'] as List? ?? [])
+          .map((item) => obj(item))
+          .toList();
+      final group = obj(data['group']);
+      final coverUrl = group['cover_url'] as String?;
       if (mounted) setState(() {
         overview = data;
+        admins = memberRows
+            .where((member) =>
+                member['role'] == 'owner' || member['role'] == 'admin')
+            .toList();
+        coverBytes = coverUrl == null ? null : widget.api.download(coverUrl);
         loading = false;
         loadError = null;
       });
@@ -514,6 +530,30 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 children: [
+                  if (coverBytes != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: FutureBuilder<Uint8List>(
+                          future: coverBytes,
+                          builder: (context, snapshot) => snapshot.hasData
+                              ? Image.memory(
+                                  snapshot.data!,
+                                  height: 116,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 900,
+                                )
+                              : Container(
+                                  height: 72,
+                                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  alignment: Alignment.center,
+                                  child: const Icon(Icons.image_outlined),
+                                ),
+                        ),
+                      ),
+                    ),
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
@@ -549,6 +589,14 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
                     Padding(
                       padding: const EdgeInsets.only(top: 14),
                       child: Text('${group['description']}'),
+                    ),
+                  if (admins.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(
+                        'Administrators: ${admins.map(personName).join(', ')}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ),
                   const SizedBox(height: 18),
                   Text('Your group workspace',
