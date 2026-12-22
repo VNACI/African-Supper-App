@@ -1922,7 +1922,7 @@ class GroupViewSet(OwnedViewSet):
                 for row in page
             ]
             return self.get_paginated_response(data)
-        self.require_admin(group)
+        self.require_template_permission(group, "library")
         title = serializers.CharField(max_length=200).run_validation(request.data.get("title"))
         if not request.data.get("external_link") and not request.FILES.get("file"):
             raise ValidationError({"file": "Upload a file or provide an external link."})
