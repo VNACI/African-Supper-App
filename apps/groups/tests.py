@@ -376,6 +376,7 @@ class GroupWorkspaceTests(APITestCase):
         )
         self.assertEqual(created.status_code, 201, created.data)
         self.assertIn("contributions", created.data["enabled_sections"])
+        self.assertIn("polls", created.data["enabled_sections"])
         self.assertEqual(created.data["template_config"]["id"], "osusu")
 
         invalid = self.client.post(
@@ -387,3 +388,24 @@ class GroupWorkspaceTests(APITestCase):
             },
         )
         self.assertEqual(invalid.status_code, 400)
+
+
+    def test_template_poll_permissions_preserve_legacy_group_rules(self):
+        self.client.force_authenticate(self.member)
+        legacy_poll = self.client.post(
+            self.path + "polls/",
+            {"question": "Legacy poll?", "options": ["Yes", "No"]},
+        )
+        self.assertEqual(legacy_poll.status_code, 403)
+
+        study_group = Group.objects.create(
+            owner=self.owner,
+            name="Study Circle",
+            group_type="academic",
+        )
+        Membership.objects.create(group=study_group, user=self.member, accepted=True)
+        poll = self.client.post(
+            f"/api/v1/groups/{study_group.id}/polls/",
+            {"question": "Which topic next?", "options": ["Python", "Django"]},
+        )
+        self.assertEqual(poll.status_code, 201, poll.data)
