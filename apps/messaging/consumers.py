@@ -73,6 +73,14 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
         for conversation_id in list(getattr(self, "joined_conversations", set())):
             await self.channel_layer.group_discard(f"conversation.{conversation_id}", self.channel_name)
         for room_id in list(getattr(self, "joined_voice_rooms", set())):
+            await self.channel_layer.group_send(
+                f"group_voice_room.{room_id}",
+                {
+                    "type": "group.voice.participant",
+                    "payload": {"room_id": room_id, "user_id": str(user.id), "state": "left"},
+                    "sender_channel": self.channel_name,
+                },
+            )
             await self.channel_layer.group_discard(f"group_voice_room.{room_id}", self.channel_name)
             await self._mark_voice_participant_left(room_id)
         await self.broadcast_presence_to_partners(False)
