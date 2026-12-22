@@ -21,6 +21,7 @@ from apps.groups.models import (
 )
 from apps.notifications.models import Notification
 from apps.profiles.models import BlockedUser, FamilyLink
+from apps.social.models import Post
 
 User = get_user_model()
 
@@ -540,4 +541,28 @@ class GroupWorkspaceTests(APITestCase):
         self.assertEqual(left.status_code, 200, left.data)
         self.assertTrue(left.data["room_ended"])
         self.assertEqual(self.client.get(self.path + "voice-rooms/").data["results"], [])
+
+    def test_group_message_publishing_requires_original_author_and_sets_audience(self):
+        self.client.force_authenticate(self.member)
+        message = self.client.post(
+            self.path + "messages/",
+            {"body": "Our group is organizing a free community class."},
+        )
+        self.assertEqual(message.status_code, 201, message.data)
+        published = self.client.post(
+            self.path + "publish-message/",
+            {"message_id": message.data["id"], "audience": "followers"},
+        )
+        self.assertEqual(published.status_code, 201, published.data)
+        post = Post.objects.get(pk=published.data["id"])
+        self.assertEqual(post.author, self.member)
+        self.assertEqual(post.audience, "followers")
+        self.assertIn("Shared from Community workspace", post.body)
+
+        self.client.force_authenticate(self.owner)
+        denied = self.client.post(
+            self.path + "publish-message/",
+            {"message_id": message.data["id"], "audience": "public"},
+        )
+        self.assertEqual(denied.status_code, 404)
 
