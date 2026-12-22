@@ -19,6 +19,8 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from apps.profiles.models import BlockedUser, PrivacyLevel
+from django.utils import timezone
+from apps.groups.models import Group, GroupVoiceParticipant, GroupVoiceRoom, Membership
 
 from .models import Conversation, Message, MessageReaction, MessageStatus
 
@@ -497,6 +499,22 @@ class MessagingConsumerTests(TransactionTestCase):
         self.u1 = _make_user("+23276300050")
         self.u2 = _make_user("+23276300051")
         self.conv = Conversation.get_or_create_direct(self.u1.id, self.u2.id)
+        self.group = Group.objects.create(
+            owner=self.u1,
+            name="Voice test group",
+            group_type="community",
+            enabled_sections=["audio_rooms"],
+        )
+        Membership.objects.create(group=self.group, user=self.u1, accepted=True)
+        Membership.objects.create(group=self.group, user=self.u2, accepted=True)
+        self.room = GroupVoiceRoom.objects.create(
+            group=self.group,
+            creator=self.u1,
+            title="Test room",
+            started_at=timezone.now(),
+        )
+        GroupVoiceParticipant.objects.create(room=self.room, user=self.u1, joined_at=timezone.now())
+        GroupVoiceParticipant.objects.create(room=self.room, user=self.u2, joined_at=timezone.now())
 
     def tearDown(self):
         cache.clear()
@@ -581,6 +599,66 @@ class MessagingConsumerTests(TransactionTestCase):
         self.assertEqual(event["type"], "chat.error")
         await communicator.disconnect()
 
+    async def test_group_voice_signals_are_targeted_and_disconnect_cleans_presence(self):
+        token1 = await self._token(self.u1)
+        token2 = await self._token(self.u2)
+        comm1 = WebsocketCommunicator(application, _ws_path(token1))
+        comm2 = WebsocketCommunicator(application, _ws_path(token2))
+        await comm1.connect()
+        await comm2.connect()
+
+        await comm1.send_json_to({"action": "join_group_voice_room", "room_id": str(self.room.id)})
+        self.assertEqual((await comm1.receive_json_from())["type"], "group.voice.joined")
+        await comm2.send_json_to({"action": "join_group_voice_room", "room_id": str(self.room.id)})
+        self.assertEqual((await comm1.receive_json_from())["type"], "group.voice.participant")
+        self.assertEqual((await comm2.receive_json_from())["type"], "group.voice.joined")
+
+        await comm1.send_json_to({
+            "action": "group_voice_signal",
+            "room_id": str(self.room.id),
+            "target_user_id": str(self.u2.id),
+            "signal_type": "offer",
+            "signal": {"sdp": "test-offer", "type": "offer"},
+        })
+        signal = await comm2.receive_json_from(timeout=5)
+        self.assertEqual(signal["type"], "group.voice.signal")
+        self.assertEqual(signal["payload"]["sender_id"], str(self.u1.id))
+        self.assertTrue(await comm1.receive_nothing(timeout=0.2))
+
+        await comm1.disconnect()
+        departed = await comm2.receive_json_from(timeout=5)
+        self.assertEqual(departed["type"], "group.voice.participant")
+        self.assertEqual(departed["payload"]["state"], "left")
+        left_at = await self._participant_left_at(self.room.id, self.u1.id)
+        self.assertIsNotNone(left_at)
+        await comm2.disconnect()
+
+    async def test_group_voice_room_rejects_non_members_and_invalid_signal_targets(self):
+        outsider = await self._make_user_async("+23276300053")
+        outsider_token = await self._token(outsider)
+        stranger = WebsocketCommunicator(application, _ws_path(outsider_token))
+        await stranger.connect()
+        await stranger.send_json_to({"action": "join_group_voice_room", "room_id": str(self.room.id)})
+        rejected = await stranger.receive_json_from(timeout=5)
+        self.assertEqual(rejected["type"], "chat.error")
+        await stranger.disconnect()
+
+        token = await self._token(self.u1)
+        member = WebsocketCommunicator(application, _ws_path(token))
+        await member.connect()
+        await member.send_json_to({"action": "join_group_voice_room", "room_id": str(self.room.id)})
+        await member.receive_json_from()
+        await member.send_json_to({
+            "action": "group_voice_signal",
+            "room_id": str(self.room.id),
+            "target_user_id": str(outsider.id),
+            "signal_type": "offer",
+            "signal": {"sdp": "test-offer", "type": "offer"},
+        })
+        rejected_signal = await member.receive_json_from(timeout=5)
+        self.assertEqual(rejected_signal["type"], "chat.error")
+        await member.disconnect()
+
     # -- async DB helpers ---------------------------------------------------
     from channels.db import database_sync_to_async as _dsta
 
@@ -601,6 +679,15 @@ class MessagingConsumerTests(TransactionTestCase):
         from channels.db import database_sync_to_async
 
         return await database_sync_to_async(Message.objects.count)()
+
+    @staticmethod
+    async def _participant_left_at(room_id, user_id):
+        from channels.db import database_sync_to_async
+        from apps.groups.models import GroupVoiceParticipant
+
+        return await database_sync_to_async(
+            lambda: GroupVoiceParticipant.objects.get(room_id=room_id, user_id=user_id).left_at
+        )()
 
 
 class PrivateMediaFlowTests(MessagingTestCase):
