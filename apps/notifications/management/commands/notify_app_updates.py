@@ -5,13 +5,12 @@ from urllib.request import Request, urlopen
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.cache import cache
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
 from apps.authentication.models import Device
-from apps.notifications.models import Notification, NotificationPushDelivery
+from apps.notifications.models import AppReleaseState, Notification, NotificationPushDelivery
 
 
 RELEASES_URL = "https://api.github.com/repos/VNACI/African-Supper-App/releases?per_page=100"
@@ -50,7 +49,8 @@ def latest_stable_release():
                 and item.get("state") == "uploaded"
                 and isinstance(item.get("size"), int)
                 and item["size"] > 0
-                and item.get("browser_download_url", "").startswith(
+                and isinstance(item.get("browser_download_url"), str)
+                and item["browser_download_url"].startswith(
                     f"https://github.com/VNACI/African-Supper-App/releases/download/{release.get('tag_name')}/"
                 )
             ),
@@ -71,27 +71,22 @@ class Command(BaseCommand):
             return
 
         build, tag, _url = latest
-        current = cache.get(CACHE_KEY)
-        if current is None:
-            cache.set(CACHE_KEY, build, timeout=None)
-            self.stdout.write(f"Initialized release baseline at build {build}.")
-            return
-        if build <= int(current):
-            self.stdout.write("No new stable Echo release.")
-            return
-
         message = f"Echo Android build {build} is available. Open this notification to visit the official download page."
-        if Notification.objects.filter(kind="app_update", text=message).exists():
-            cache.set(CACHE_KEY, build, timeout=None)
-            return
-
         User = get_user_model()
         total = 0
         now = timezone.now()
+
         with transaction.atomic():
-            user_ids = (
-                User.objects.filter(is_active=True).values_list("id", flat=True).iterator(chunk_size=500)
-            )
+            state = AppReleaseState.objects.select_for_update().filter(key="stable_android").first()
+            if state is None:
+                AppReleaseState.objects.create(key="stable_android", build=build, tag=tag or "")
+                self.stdout.write(f"Initialized release baseline at build {build}.")
+                return
+            if build <= state.build:
+                self.stdout.write("No new stable Echo release.")
+                return
+
+            user_ids = User.objects.filter(is_active=True).values_list("id", flat=True).iterator(chunk_size=500)
             batch = []
             for user_id in user_ids:
                 batch.append(
@@ -109,7 +104,10 @@ class Command(BaseCommand):
             if batch:
                 self._save_batch(batch, now)
                 total += len(batch)
-            cache.set(CACHE_KEY, build, timeout=None)
+
+            state.build = build
+            state.tag = tag or ""
+            state.save(update_fields=["build", "tag", "updated_at"])
 
         self.stdout.write(f"Queued build {build} update notices for {total} Echo accounts.")
 
