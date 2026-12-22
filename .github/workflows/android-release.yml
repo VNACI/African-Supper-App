@@ -57,16 +57,16 @@ jobs:
             echo "Firebase native configuration is not present; device push remains unavailable in this candidate."
             exit 0
           fi
-          printf '%s' "$FIREBASE_ANDROID_JSON_BASE64" | base64 --decode > mobile/android/app/google-services.json
+          printf '%s' "$FIREBASE_ANDROID_JSON_BASE64" | base64 --decode > android/app/google-services.json
           python3 - <<'PY'
           from pathlib import Path
-          settings = Path('mobile/android/settings.gradle')
+          settings = Path('android/settings.gradle')
           text = settings.read_text()
           plugin = '    id "com.google.gms.google-services" version "4.4.2" apply false'
           if plugin not in text:
               text = text.replace('    id "org.jetbrains.kotlin.android"', plugin + '\n    id "org.jetbrains.kotlin.android"')
           settings.write_text(text)
-          app = Path('mobile/android/app/build.gradle')
+          app = Path('android/app/build.gradle')
           text = app.read_text()
           if 'id "com.google.gms.google-services"' not in text:
               text = text.replace('    id "dev.flutter.flutter-gradle-plugin"', '    id "dev.flutter.flutter-gradle-plugin"\n    id "com.google.gms.google-services"')
