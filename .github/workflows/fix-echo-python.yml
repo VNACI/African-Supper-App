@@ -1,0 +1,39 @@
+name: Temporary Echo Python import fixer
+on:
+  push:
+    branches: [fix/echo-notifications-and-release]
+    paths:
+      - '**.py'
+      - '.github/workflows/fix-echo-python.yml'
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/echo-notifications-and-release
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements-dev.txt
+      - name: Fix imports and formatting
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          files=$(git diff --name-only --diff-filter=ACMRT origin/main...HEAD -- '*.py')
+          if [ -n "$files" ]; then
+            printf '%s\n' "$files" | xargs ruff check --fix
+            printf '%s\n' "$files" | xargs black
+          fi
+      - name: Commit fixes
+        run: |
+          if git diff --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -u
+          git commit -m 'Fix Echo backend import ordering'
+          git pull --rebase origin fix/echo-notifications-and-release
+          git push origin fix/echo-notifications-and-release
