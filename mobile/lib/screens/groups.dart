@@ -1400,7 +1400,21 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
 
   Future<void> respondToEvent(Json event, String status) async {
     await attempt(context, () async {
-      await widget.api.request('${endpoint}${event['id']}/attendance/', method: 'POST', data: {'status': status});
+      await widget.api.request(
+        '${endpoint}${event['id']}/attendance/',
+        method: 'POST',
+        data: {'status': status},
+      );
+      await list.currentState?.reload();
+    });
+  }
+
+  Future<void> acknowledge(Json announcement) async {
+    await attempt(context, () async {
+      await widget.api.request(
+        '${endpoint}${announcement['id']}/acknowledge/',
+        method: 'POST',
+      );
       await list.currentState?.reload();
     });
   }
@@ -1425,7 +1439,13 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
           final itemTitle = '${item['title'] ?? item['question'] ?? 'Group item'}';
           final description = '${item['description'] ?? item['body'] ?? item['location'] ?? ''}';
           Widget? trailing;
-          if (widget.title == 'Polls') {
+          if (widget.title == 'Noticeboard' &&
+              item['acknowledged_by_me'] != true) {
+            trailing = TextButton(
+              onPressed: () => acknowledge(item),
+              child: const Text('Acknowledge'),
+            );
+          } else if (widget.title == 'Polls') {
             trailing = item['has_voted'] == true
                 ? const Chip(label: Text('Voted'))
                 : IconButton(tooltip: 'Vote', onPressed: () => vote(item), icon: const Icon(Icons.how_to_vote_outlined));
