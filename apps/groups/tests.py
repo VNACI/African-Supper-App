@@ -417,3 +417,32 @@ class GroupWorkspaceTests(APITestCase):
             {"title": "Study notes", "external_link": "https://example.test/notes"},
         )
         self.assertEqual(library_file.status_code, 201, library_file.data)
+
+    def test_disabled_workspace_sections_are_blocked_at_api_boundary(self):
+        self.group.enabled_sections = ["announcements"]
+        self.group.save(update_fields=["enabled_sections", "updated_at"])
+
+        self.assertEqual(self.client.get(self.path + "tasks/").status_code, 403)
+        self.assertEqual(self.client.get(self.path + "polls/").status_code, 403)
+        self.assertEqual(self.client.get(self.path + "events/").status_code, 403)
+        self.assertEqual(self.client.get(self.path + "library/").status_code, 403)
+
+        announcement = self.client.post(
+            self.path + "announcements/",
+            {"title": "Enabled notice", "body": "This section remains available."},
+        )
+        self.assertEqual(announcement.status_code, 201, announcement.data)
+
+    def test_business_documents_section_maps_to_shared_group_library(self):
+        business = Group.objects.create(
+            owner=self.owner,
+            name="Operations team",
+            group_type="business",
+            enabled_sections=["documents"],
+        )
+        Membership.objects.create(group=business, user=self.owner, accepted=True)
+        response = self.client.post(
+            f"/api/v1/groups/{business.id}/library/",
+            {"title": "Operations handbook", "external_link": "https://example.test/handbook"},
+        )
+        self.assertEqual(response.status_code, 201, response.data)
