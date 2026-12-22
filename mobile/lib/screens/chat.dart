@@ -795,7 +795,11 @@ class _ChatState extends State<ChatPage> with WidgetsBindingObserver {
         await widget.api.request(
           'groups/${widget.id}/publish-message/',
           method: 'POST',
-          data: {'message_id': m['id'], 'audience': 'followers'},
+          data: {
+            'message_id': m['id'],
+            'audience': 'followers',
+            'publish_key': newUploadId(),
+          },
         );
         if (mounted) notice(context, 'Message published to Community.');
       });
