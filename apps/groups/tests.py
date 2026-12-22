@@ -283,7 +283,7 @@ class GroupWorkspaceTests(APITestCase):
             self.path + "events/",
             {
                 "title": "Community cleanup",
-                "start_at": "2026-12-20T09:00:00Z",
+                "start_at": (timezone.now() + timedelta(days=1)).isoformat(),
                 "location": "Freetown",
             },
         )
