@@ -26,7 +26,10 @@ class Command(BaseCommand):
                 Notification.objects.create(
                     user=r.user, kind="reminder", text=r.title, target_type="reminder", target_id=r.pk
                 )
-                if getattr(settings, "REMINDER_PUSH_ENABLED", False) and not getattr(settings, "PUSH_NOTIFICATIONS_ENABLED", False):
+                if (
+                    getattr(settings, "REMINDER_PUSH_ENABLED", False)
+                    and not getattr(settings, "PUSH_NOTIFICATIONS_ENABLED", False)
+                ):
                     for device in Device.objects.filter(user=r.user, is_revoked=False).exclude(push_token=""):
                         PushDelivery.objects.get_or_create(
                             reminder=r,
