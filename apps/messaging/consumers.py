@@ -74,6 +74,7 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
             await self.channel_layer.group_discard(f"conversation.{conversation_id}", self.channel_name)
         for room_id in list(getattr(self, "joined_voice_rooms", set())):
             await self.channel_layer.group_discard(f"group_voice_room.{room_id}", self.channel_name)
+            await self._mark_voice_participant_left(room_id)
         await self.broadcast_presence_to_partners(False)
 
     async def receive_json(self, content, **kwargs):
@@ -189,7 +190,17 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
             },
         )
         await self.channel_layer.group_discard(f"group_voice_room.{room_id}", self.channel_name)
+        await self._mark_voice_participant_left(room_id)
         self.joined_voice_rooms.discard(room_id)
+
+    @database_sync_to_async
+    def _mark_voice_participant_left(self, room_id):
+        from django.utils import timezone
+        from apps.groups.models import GroupVoiceParticipant
+
+        GroupVoiceParticipant.objects.filter(
+            room_id=room_id, user=self.user, left_at__isnull=True
+        ).update(left_at=timezone.now(), updated_at=timezone.now())
 
     async def _handle_group_voice_signal(self, content):
         room_id = str(content.get("room_id") or "")
