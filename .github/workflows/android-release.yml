@@ -19,6 +19,10 @@ permissions:
 env:
   # Keep the current API until the Oracle endpoint is configured.
   API_BASE_URL: ${{ vars.ECHO_API_BASE_URL || 'https://sankofa-connect-api.onrender.com/api/v1/' }}
+  FIREBASE_API_KEY: ${{ vars.ECHO_FIREBASE_API_KEY || '' }}
+  FIREBASE_APP_ID: ${{ vars.ECHO_FIREBASE_APP_ID || '' }}
+  FIREBASE_SENDER_ID: ${{ vars.ECHO_FIREBASE_SENDER_ID || '' }}
+  FIREBASE_PROJECT_ID: ${{ vars.ECHO_FIREBASE_PROJECT_ID || '' }}
 jobs:
   release:
     outputs:
@@ -105,7 +109,12 @@ jobs:
           PYSIGN
           built=false
           for attempt in 1 2 3; do
-            if flutter build apk --release --build-number="$((GITHUB_RUN_NUMBER + 100))" --dart-define=API_BASE_URL="$API_BASE_URL"; then
+            if flutter build apk --release --build-number="$((GITHUB_RUN_NUMBER + 100))" \\
+              --dart-define=API_BASE_URL="$API_BASE_URL" \\
+              --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY" \\
+              --dart-define=FIREBASE_APP_ID="$FIREBASE_APP_ID" \\
+              --dart-define=FIREBASE_SENDER_ID="$FIREBASE_SENDER_ID" \\
+              --dart-define=FIREBASE_PROJECT_ID="$FIREBASE_PROJECT_ID"; then
               built=true
               break
             fi
