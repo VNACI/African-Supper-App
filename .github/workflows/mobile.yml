@@ -82,6 +82,9 @@ jobs:
           flutter-version: '3.24.5'
           channel: stable
           cache: true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: \${{ github.event_name == 'pull_request' }}
       - run: flutter create --platforms=android --org=org.sankofa --project-name=sankofa_connect .
       - name: Configure Android network permission and disable backup
         run: |
@@ -112,7 +115,16 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/sankofa-brand"
           "$RUNNER_TEMP/sankofa-brand/bin/pip" install Pillow==11.1.0
           "$RUNNER_TEMP/sankofa-brand/bin/python" ../tools/android_brand.py
-      - run: flutter build apk --debug --dart-define=API_BASE_URL="$API_BASE_URL"
+      - name: Build Android debug APK with dependency-download retries
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if flutter build apk --debug --dart-define=API_BASE_URL="$API_BASE_URL"; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep $((attempt * 30))
+          done
       - name: Verify packaged Android launcher artwork
         run: |
           apk=build/app/outputs/flutter-apk/app-debug.apk
