@@ -40,6 +40,9 @@ jobs:
           flutter-version: '3.24.5'
           channel: stable
           cache: true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: \${{ github.event_name == 'pull_request' }}
       - run: flutter create --platforms=android --org=org.sankofa --project-name=sankofa_connect .
       - name: Configure Android network permission and disable backup
         run: |
@@ -100,7 +103,15 @@ jobs:
           s = s.replace('    buildTypes {', '    signingConfigs {\n        release {\n            storeFile = file(System.getenv("SANKOFA_KEYSTORE"))\n            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")\n            keyAlias = "sankofa-release"\n            keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")\n        }\n    }\n    buildTypes {')
           p.write_text(s.replace('signingConfig = signingConfigs.debug', 'signingConfig = signingConfigs.release'))
           PYSIGN
-          flutter build apk --release --build-number="$((GITHUB_RUN_NUMBER + 100))" --dart-define=API_BASE_URL="$API_BASE_URL"
+          built=false
+          for attempt in 1 2 3; do
+            if flutter build apk --release --build-number="$((GITHUB_RUN_NUMBER + 100))" --dart-define=API_BASE_URL="$API_BASE_URL"; then
+              built=true
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 30)); fi
+          done
+          test "$built" = true
           tools="$ANDROID_HOME/build-tools/35.0.0"
           apk=build/app/outputs/flutter-apk/app-release.apk
           aligned="$RUNNER_TEMP/sankofa-aligned.apk"
