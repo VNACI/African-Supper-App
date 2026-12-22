@@ -335,12 +335,14 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
         final answer = await peer.createAnswer({'offerToReceiveAudio': 1, 'offerToReceiveVideo': 0});
         await peer.setLocalDescription(answer);
         sendSignal(senderId, 'answer', {'sdp': answer.sdp, 'type': answer.type});
+        break;
       case 'answer':
         await peer.setRemoteDescription(RTCSessionDescription(
           signal['sdp'] as String?,
           signal['type'] as String?,
         ));
         await flushCandidates(senderId, peer);
+        break;
       case 'ice_candidate':
         final candidate = RTCIceCandidate(
           signal['candidate'] as String?,
@@ -352,6 +354,7 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
         } else {
           await peer.addCandidate(candidate);
         }
+        break;
     }
   }
 
