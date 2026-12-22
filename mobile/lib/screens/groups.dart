@@ -831,7 +831,10 @@ class _GroupDetailsState extends State<GroupDetails> {
   Widget build(BuildContext c) {
     final templateConfig = obj(group['template_config']);
     final optionalFeatures =
-        (templateConfig['optional_features'] as List? ?? []).cast<String>();
+        (templateConfig['optional_features'] as List? ?? [])
+            .where((feature) => feature == 'polls')
+            .cast<String>()
+            .toList();
     final enabledSections =
         (group['enabled_sections'] as List? ?? []).cast<String>().toSet();
     return Frame(
