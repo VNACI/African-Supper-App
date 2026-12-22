@@ -1436,8 +1436,10 @@ class GroupViewSet(OwnedViewSet):
         group = self.get_object()
         self.require_template_feature(group, "announcements")
         if request.method == "GET":
-            rows = group.announcements.filter(is_deleted=False).select_related("author").annotate(
-                acknowledged_count=Count("acknowledgements", distinct=True)
+            rows = (
+                group.announcements.filter(is_deleted=False)
+                .select_related("author")
+                .annotate(acknowledged_count=Count("acknowledgements", distinct=True))
             )
             expires = request.query_params.get("include_expired")
             if expires != "true":
