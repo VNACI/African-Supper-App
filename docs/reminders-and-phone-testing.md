@@ -41,7 +41,9 @@ In-app delivery is available without Firebase. To enable Android push:
 3. Enable the project's FCM HTTP v1 service and set `PUSH_NOTIFICATIONS_ENABLED=true` (or keep the legacy `REMINDER_PUSH_ENABLED=true` flag for reminder-only rollout).
 4. Configure repository Actions variables `ECHO_FIREBASE_API_KEY`, `ECHO_FIREBASE_APP_ID`,
    `ECHO_FIREBASE_SENDER_ID` and `ECHO_FIREBASE_PROJECT_ID` for the registered Android app.
-   The signed Android release workflow passes these values as build-time defines. Missing
+   Also store the base64-encoded matching `google-services.json` as the Actions secret
+   `ECHO_FIREBASE_ANDROID_JSON_BASE64`. The signed Android workflow installs the native
+   Firebase configuration and passes the client values as build-time defines. Missing
    values leave device push unavailable in that build; they must never be replaced with
    service-account credentials.
 5. The Android manifest must include INTERNET and POST_NOTIFICATIONS permissions,
