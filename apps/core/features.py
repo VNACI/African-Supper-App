@@ -906,6 +906,10 @@ class GroupSerializer(OwnedSerializer):
     avatar_url = serializers.SerializerMethodField()
     cover_url = serializers.SerializerMethodField()
     muted = serializers.BooleanField(source="viewer_muted", read_only=True, default=False)
+    enabled_sections = serializers.ListField(
+        child=serializers.CharField(max_length=48),
+        required=False,
+    )
     template_config = serializers.SerializerMethodField()
 
     def get_role(self, group):
@@ -922,6 +926,23 @@ class GroupSerializer(OwnedSerializer):
             group.enabled_sections or template["enabled_features"]
         )
         return template
+
+    def validate(self, data):
+        data = super().validate(data)
+        if self.instance and data.get("group_type", self.instance.group_type) != self.instance.group_type:
+            raise ValidationError({"group_type": "A group's template cannot be changed after creation."})
+        return data
+
+    def validate_enabled_sections(self, value):
+        template_id = self.initial_data.get(
+            "group_type",
+            self.instance.group_type if self.instance else "general",
+        )
+        template = get_group_template(template_id)
+        allowed = set(template["sections"]) if template else set()
+        if not set(value).issubset(allowed):
+            raise ValidationError("Choose sections supported by this group template.")
+        return value
 
     def get_avatar_url(self, group):
         if group.avatar:
