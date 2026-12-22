@@ -10,7 +10,7 @@ from rest_framework.test import APITestCase
 from apps.authentication.models import Device
 from apps.groups.models import Group, GroupMessage, Membership
 from apps.messaging.models import Conversation, DeletedForUser, Message
-from apps.notifications.models import Notification, NotificationPushDelivery, PushDelivery, Reminder
+from apps.notifications.models import AppReleaseState, Notification, NotificationPushDelivery, PushDelivery, Reminder
 
 
 class ReminderTests(APITestCase):
@@ -85,6 +85,24 @@ class ReminderTests(APITestCase):
             format="json",
         )
         self.assertIsNone(response.data["completed_at"])
+
+    @override_settings(PUSH_NOTIFICATIONS_ENABLED=True)
+    @patch(
+        "apps.notifications.management.commands.notify_app_updates.latest_stable_release",
+        return_value=(120, "android-test-120", "https://example.invalid/release"),
+    )
+    def test_release_monitor_notifies_after_a_new_stable_build(self, _release):
+        Device.objects.create(
+            user=self.a, device_id="release-device", platform="android", push_token="registered-token"
+        )
+        call_command("notify_app_updates", verbosity=0)
+        self.assertEqual(AppReleaseState.objects.get(key="stable_android").build, 120)
+        _release.return_value = (121, "android-test-121", "https://example.invalid/release")
+        call_command("notify_app_updates", verbosity=0)
+        notice = Notification.objects.get(kind="app_update")
+        self.assertIn("build 121", notice.text)
+        self.assertEqual(NotificationPushDelivery.objects.filter(notification=notice).count(), 1)
+        self.assertEqual(AppReleaseState.objects.get(key="stable_android").build, 121)
 
     @override_settings(PUSH_NOTIFICATIONS_ENABLED=True)
     def test_new_inbox_notifications_queue_generic_device_push(self):
