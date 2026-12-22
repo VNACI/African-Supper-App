@@ -922,9 +922,7 @@ class GroupSerializer(OwnedSerializer):
         template = get_group_template(group.group_type)
         if template is None:
             return None
-        template["enabled_features"] = (
-            group.enabled_sections or template["enabled_features"]
-        )
+        template["enabled_features"] = group.enabled_sections or template["enabled_features"]
         return template
 
     def validate(self, data):
@@ -1102,9 +1100,7 @@ class GroupViewSet(OwnedViewSet):
         allowed_sections = set(template["sections"]) if template else set()
         if requested_sections and not set(requested_sections).issubset(allowed_sections):
             raise ValidationError({"enabled_sections": "Choose sections supported by this group template."})
-        enabled_sections = requested_sections or (
-            template["enabled_features"] if template else []
-        )
+        enabled_sections = requested_sections or (template["enabled_features"] if template else [])
         group = serializer.save(
             owner=self.request.user,
             enabled_sections=enabled_sections,
@@ -1490,9 +1486,7 @@ class GroupViewSet(OwnedViewSet):
     def acknowledge_announcement(self, request, pk=None, announcement_id=None):
         group = self.get_object()
         row = get_object_or_404(group.announcements, pk=announcement_id, is_deleted=False)
-        _, created = AnnouncementAcknowledgement.objects.get_or_create(
-            announcement=row, member=request.user
-        )
+        _, created = AnnouncementAcknowledgement.objects.get_or_create(announcement=row, member=request.user)
         count = row.acknowledgements.count()
         return Response({"acknowledged": True, "acknowledged_count": count}, status=201 if created else 200)
 
@@ -1530,10 +1524,7 @@ class GroupViewSet(OwnedViewSet):
                         "start_at": row.start_at,
                         "due_at": row.due_at,
                         "creator": creator_data(row.creator, request),
-                        "assignees": [
-                            str(item.member_id)
-                            for item in row.assignments.all()
-                        ],
+                        "assignees": [str(item.member_id) for item in row.assignments.all()],
                     }
                 )
             return self.get_paginated_response(data)
@@ -1561,7 +1552,9 @@ class GroupViewSet(OwnedViewSet):
         if isinstance(assignee_ids, str):
             assignee_ids = [assignee_ids]
         valid_ids = set(
-            group.memberships.filter(accepted=True, user_id__in=assignee_ids).values_list("user_id", flat=True)
+            group.memberships.filter(accepted=True, user_id__in=assignee_ids).values_list(
+                "user_id", flat=True
+            )
         )
         for member_id in valid_ids:
             GroupTaskAssignment.objects.create(task=row, member_id=member_id)
@@ -1587,7 +1580,12 @@ class GroupViewSet(OwnedViewSet):
         metadata_fields = ("title", "description", "priority", "start_at", "due_at")
         has_metadata_update = any(field in request.data for field in metadata_fields)
         if "status" in request.data:
-            if not (row.creator_id == request.user.id or assignment or group.owner_id == request.user.id or group.viewer_is_admin):
+            if not (
+                row.creator_id == request.user.id
+                or assignment
+                or group.owner_id == request.user.id
+                or group.viewer_is_admin
+            ):
                 raise PermissionDenied("Only an assignee or group administrator can change this task.")
             status_value = serializers.ChoiceField(choices=GroupTask.Status.values).run_validation(
                 request.data["status"]
@@ -1605,17 +1603,15 @@ class GroupViewSet(OwnedViewSet):
                 recipients=affected,
             )
         if has_metadata_update and not (
-            group.owner_id == request.user.id
-            or group.viewer_is_admin
-            or row.creator_id == request.user.id
+            group.owner_id == request.user.id or group.viewer_is_admin or row.creator_id == request.user.id
         ):
             raise PermissionDenied("Only the task creator or group administrator can update this task.")
         for field in metadata_fields:
             if field in request.data:
                 if field == "priority":
-                    value = serializers.ChoiceField(
-                        choices=GroupTask.Priority.values
-                    ).run_validation(request.data[field])
+                    value = serializers.ChoiceField(choices=GroupTask.Priority.values).run_validation(
+                        request.data[field]
+                    )
                 elif field in ("start_at", "due_at"):
                     value = serializers.DateTimeField(
                         required=False,
@@ -1688,9 +1684,7 @@ class GroupViewSet(OwnedViewSet):
             description = "" if isinstance(option, str) else option.get("description", "")
             if not label:
                 raise ValidationError({"options": "Each poll option needs a label."})
-            GroupPollOption.objects.create(
-                poll=row, label=label, description=description, position=position
-            )
+            GroupPollOption.objects.create(poll=row, label=label, description=description, position=position)
         notify_group_activity(
             group,
             request.user,
@@ -1868,9 +1862,9 @@ class GroupViewSet(OwnedViewSet):
             raise ValidationError("This event has ended.")
         if not row.attendance_enabled:
             raise ValidationError("Attendance is disabled for this event.")
-        status_value = serializers.ChoiceField(
-            choices=GroupEventAttendance.Status.values
-        ).run_validation(request.data.get("status"))
+        status_value = serializers.ChoiceField(choices=GroupEventAttendance.Status.values).run_validation(
+            request.data.get("status")
+        )
         prior = GroupEventAttendance.objects.filter(event=row, member=request.user).first()
         attendance, _ = GroupEventAttendance.objects.update_or_create(
             event=row,
