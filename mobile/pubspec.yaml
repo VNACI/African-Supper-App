@@ -30,6 +30,7 @@ dependencies:
   image_picker: 1.1.2
   video_player: 2.9.2
   app_links: 6.3.2
+  url_launcher: 6.3.1
   file_selector: 1.0.3
   flutter_file_dialog: 3.0.2
   flutter_contacts: 1.1.9+2
