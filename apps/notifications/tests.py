@@ -10,7 +10,7 @@ from rest_framework.test import APITestCase
 from apps.authentication.models import Device
 from apps.groups.models import Group, GroupMessage, Membership
 from apps.messaging.models import Conversation, DeletedForUser, Message
-from apps.notifications.models import Notification, PushDelivery, Reminder
+from apps.notifications.models import Notification, NotificationPushDelivery, PushDelivery, Reminder
 
 
 class ReminderTests(APITestCase):
@@ -85,6 +85,20 @@ class ReminderTests(APITestCase):
             format="json",
         )
         self.assertIsNone(response.data["completed_at"])
+
+    @override_settings(PUSH_NOTIFICATIONS_ENABLED=True)
+    def test_new_inbox_notifications_queue_generic_device_push(self):
+        Device.objects.create(
+            user=self.a, device_id="notification-device", platform="android", push_token="registered-token"
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            Notification.objects.create(
+                user=self.a, kind="chat", text="You have a new message.", target_type="chat", target_id=self.chat.id
+            )
+        delivery = NotificationPushDelivery.objects.get()
+        self.assertEqual(delivery.device.user, self.a)
+        self.assertEqual(delivery.notification.kind, "chat")
+        self.assertIsNone(delivery.sent_at)
 
     @override_settings(REMINDER_PUSH_ENABLED=True)
     def test_delivery_idempotency_and_revocation(self):
