@@ -213,9 +213,7 @@ class GroupWorkspaceTests(APITestCase):
             ).exists()
         )
         announcement_id = created.data["id"]
-        acknowledged = self.client.post(
-            self.path + f"announcements/{announcement_id}/acknowledge/"
-        )
+        acknowledged = self.client.post(self.path + f"announcements/{announcement_id}/acknowledge/")
         self.assertEqual(acknowledged.status_code, 201)
         self.assertTrue(acknowledged.data["acknowledged"])
 
