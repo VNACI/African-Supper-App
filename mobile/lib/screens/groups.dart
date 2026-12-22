@@ -181,8 +181,8 @@ Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
     if (addArtwork != true || !context.mounted) continue;
     final file = await ImagePicker().pickImage(
       source: ImageSource.gallery,
-      maxWidth: artwork['path'] == 'cover' ? 1600 : 720,
-      maxHeight: artwork['path'] == 'cover' ? 900 : 720,
+      maxWidth: artwork['path'] == 'cover' ? 1600.0 : 720.0,
+      maxHeight: artwork['path'] == 'cover' ? 900.0 : 720.0,
       imageQuality: 82,
     );
     if (file == null || !context.mounted) continue;
