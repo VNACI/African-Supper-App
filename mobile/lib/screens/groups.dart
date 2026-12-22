@@ -797,7 +797,10 @@ class _GroupIntroductionsPageState extends State<GroupIntroductionsPage> {
                   FilledButton.icon(
                     onPressed: saving
                         ? null
-                        : () => introduce(rows.where((row) => row['is_mine'] == true).firstOrNull),
+                        : () {
+                            final mine = rows.where((row) => row['is_mine'] == true);
+                            introduce(mine.isEmpty ? null : mine.first);
+                          },
                     icon: const Icon(Icons.person_add_alt_1),
                     label: Text(rows.any((row) => row['is_mine'] == true)
                         ? 'Edit my introduction'
