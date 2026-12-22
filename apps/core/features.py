@@ -1532,8 +1532,8 @@ class GroupViewSet(OwnedViewSet):
         title = serializers.CharField(max_length=160).run_validation(request.data.get("title")).strip()
         if not title:
             raise ValidationError({"title": "Enter a room title."})
-        capacity = serializers.IntegerField(min_value=2, max_value=8, required=False).run_validation(
-            request.data.get("max_participants", 8)
+        capacity = serializers.IntegerField(min_value=2, max_value=4, required=False).run_validation(
+            request.data.get("max_participants", 4)
         )
         room = GroupVoiceRoom.objects.create(
             group=group,
