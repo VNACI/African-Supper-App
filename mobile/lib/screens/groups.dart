@@ -110,7 +110,8 @@ Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
 
   final features =
       (selected['enabled_features'] as List? ?? []).join(', ');
-  return edit(
+  String? createdGroupId;
+  final created = await edit(
     context,
     title: 'Create ${selected['name'] ?? 'group'}',
     description:
@@ -122,7 +123,6 @@ Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
       const Field('visibility', 'Who can find this group?', options: {
         'private': 'Private · invitation only',
         'invite_only': 'Invite link only',
-        'public': 'Public',
       }),
       const Field('admins_only_posting', 'Who can post?', options: {
         'false': 'All members',
@@ -130,13 +130,63 @@ Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
       }),
     ],
     save: (data) async {
-      await api.request('groups/', method: 'POST', data: {
+      final group = obj(await api.request('groups/', method: 'POST', data: {
         ...data,
         'group_type': selected['id'],
         'admins_only_posting': data['admins_only_posting'] == 'true',
-      });
+      }));
+      createdGroupId = group['id'] as String?;
     },
   );
+  if (!created || createdGroupId == null || !context.mounted) return created;
+
+  for (final artwork in [
+    {'label': 'group logo', 'path': 'avatar', 'limit': 5},
+    {'label': 'group cover', 'path': 'cover', 'limit': 8},
+  ]) {
+    final addArtwork = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Add a ${artwork['label']}?'),
+        content: const Text(
+            'You can add this now or skip it and update the group later.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Skip'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Choose image'),
+          ),
+        ],
+      ),
+    );
+    if (addArtwork != true || !context.mounted) continue;
+    final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: artwork['path'] == 'cover' ? 1600 : 720,
+      maxHeight: artwork['path'] == 'cover' ? 900 : 720,
+      imageQuality: 82,
+    );
+    if (file == null || !context.mounted) continue;
+    if (await file.length() > (artwork['limit'] as int) * 1024 * 1024) {
+      notice(context, 'Choose a ${artwork['label']} under ${artwork['limit']} MB.');
+      continue;
+    }
+    try {
+      await api.upload(
+        'groups/$createdGroupId/${artwork['path']}/',
+        await file.readAsBytes(),
+        'group-${artwork['path']}',
+        'application/octet-stream',
+        field: artwork['path'] as String,
+      );
+    } on ApiException catch (error) {
+      if (context.mounted) notice(context, error);
+    }
+  }
+  return true;
 }
 
 class JoinGroupPage extends StatefulWidget {
