@@ -37,7 +37,7 @@ def notify_inbox(sender, instance, created=False, raw=False, **kwargs):
             from django.utils import timezone
 
             from apps.authentication.models import Device
-            from .models import NotificationPushDelivery
+            from apps.notifications.models import NotificationPushDelivery
 
             now = timezone.now()
             devices = Device.objects.filter(user_id=user_id, is_revoked=False).exclude(push_token="")
