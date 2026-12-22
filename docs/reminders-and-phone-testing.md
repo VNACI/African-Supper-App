@@ -39,8 +39,11 @@ In-app delivery is available without Firebase. To enable Android push:
 2. Set `GOOGLE_APPLICATION_CREDENTIALS` to a server-only service-account credential
    file with permission to send FCM messages. Never commit the file or put it in Flutter.
 3. Enable the project's FCM HTTP v1 service and set `PUSH_NOTIFICATIONS_ENABLED=true` (or keep the legacy `REMINDER_PUSH_ENABLED=true` flag for reminder-only rollout).
-4. Build Android with `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_SENDER_ID`,
-   and `FIREBASE_PROJECT_ID` as dart-defines for the registered Android app.
+4. Configure repository Actions variables `ECHO_FIREBASE_API_KEY`, `ECHO_FIREBASE_APP_ID`,
+   `ECHO_FIREBASE_SENDER_ID` and `ECHO_FIREBASE_PROJECT_ID` for the registered Android app.
+   The signed Android release workflow passes these values as build-time defines. Missing
+   values leave device push unavailable in that build; they must never be replaced with
+   service-account credentials.
 5. The Android manifest must include INTERNET and POST_NOTIFICATIONS permissions,
    and `firebase_messaging_auto_init_enabled=false` plus
    `firebase_analytics_collection_enabled=false` metadata under application.
