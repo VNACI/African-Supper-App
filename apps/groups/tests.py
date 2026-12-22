@@ -179,6 +179,15 @@ class GroupWorkspaceTests(APITestCase):
             name="Community workspace",
             description="A shared collaboration space",
             group_type="community",
+            enabled_sections=[
+                "announcements",
+                "projects",
+                "volunteers",
+                "events",
+                "tasks",
+                "polls",
+                "library",
+            ],
         )
         Membership.objects.create(group=self.group, user=self.owner, accepted=True)
         Membership.objects.create(group=self.group, user=self.member, accepted=True)
@@ -216,6 +225,8 @@ class GroupWorkspaceTests(APITestCase):
         acknowledged = self.client.post(self.path + f"announcements/{announcement_id}/acknowledge/")
         self.assertEqual(acknowledged.status_code, 201)
         self.assertTrue(acknowledged.data["acknowledged"])
+        listing = self.client.get(self.path + "announcements/")
+        self.assertTrue(listing.data["results"][0]["acknowledged_by_me"])
 
     def test_member_can_create_template_polls_but_cannot_create_tasks(self):
         self.client.force_authenticate(self.member)
@@ -405,6 +416,7 @@ class GroupWorkspaceTests(APITestCase):
             owner=self.owner,
             name="Study Circle",
             group_type="academic",
+            enabled_sections=["library", "assignments", "research", "polls", "tasks"],
         )
         Membership.objects.create(group=study_group, user=self.member, accepted=True)
         poll = self.client.post(
@@ -417,3 +429,71 @@ class GroupWorkspaceTests(APITestCase):
             {"title": "Study notes", "external_link": "https://example.test/notes"},
         )
         self.assertEqual(library_file.status_code, 201, library_file.data)
+
+    def test_disabled_workspace_sections_are_blocked_at_api_boundary(self):
+        self.group.enabled_sections = []
+        self.group.save(update_fields=["enabled_sections", "updated_at"])
+        self.assertEqual(self.client.get(self.path + "announcements/").status_code, 403)
+
+        self.group.enabled_sections = ["announcements"]
+        self.group.save(update_fields=["enabled_sections", "updated_at"])
+        self.assertEqual(self.client.get(self.path + "tasks/").status_code, 403)
+        self.assertEqual(self.client.get(self.path + "polls/").status_code, 403)
+        self.assertEqual(self.client.get(self.path + "events/").status_code, 403)
+        self.assertEqual(self.client.get(self.path + "library/").status_code, 403)
+
+        announcement = self.client.post(
+            self.path + "announcements/",
+            {"title": "Enabled notice", "body": "This section remains available."},
+        )
+        self.assertEqual(announcement.status_code, 201, announcement.data)
+
+    def test_business_documents_section_maps_to_shared_group_library(self):
+        business = Group.objects.create(
+            owner=self.owner,
+            name="Operations team",
+            group_type="business",
+            enabled_sections=["documents"],
+        )
+        Membership.objects.create(group=business, user=self.owner, accepted=True)
+        response = self.client.post(
+            f"/api/v1/groups/{business.id}/library/",
+            {"title": "Operations handbook", "external_link": "https://example.test/handbook"},
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+
+    def test_poll_and_event_lists_return_only_the_requesting_members_own_state(self):
+        poll = self.client.post(
+            self.path + "polls/",
+            {"question": "Preferred meeting day?", "options": ["Monday", "Friday"]},
+        )
+        self.assertEqual(poll.status_code, 201, poll.data)
+        option_id = str(GroupPoll.objects.get(pk=poll.data["id"]).options.first().id)
+
+        event = self.client.post(
+            self.path + "events/",
+            {
+                "title": "Community planning",
+                "start_at": (timezone.now() + timedelta(days=2)).isoformat(),
+            },
+        )
+        self.assertEqual(event.status_code, 201, event.data)
+
+        self.client.force_authenticate(self.member)
+        vote = self.client.post(
+            self.path + f"polls/{poll.data['id']}/vote/",
+            {"option_ids": [option_id]},
+        )
+        self.assertEqual(vote.status_code, 200, vote.data)
+        attendance = self.client.post(
+            self.path + f"events/{event.data['id']}/attendance/",
+            {"status": "going"},
+        )
+        self.assertEqual(attendance.status_code, 200, attendance.data)
+
+        poll_list = self.client.get(self.path + "polls/")
+        self.assertTrue(poll_list.data["results"][0]["has_voted"])
+        self.assertEqual(poll_list.data["results"][0]["my_option_ids"], [option_id])
+
+        event_list = self.client.get(self.path + "events/")
+        self.assertEqual(event_list.data["results"][0]["my_status"], "going")
