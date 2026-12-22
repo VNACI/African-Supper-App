@@ -76,7 +76,9 @@ class GroupAnnouncement(BaseModel):
 
     class Meta:
         ordering = ["-pinned", "-created_at"]
-        indexes = [models.Index(fields=["group", "is_deleted", "expires_at"], name="group_announce_active_idx")]
+        indexes = [
+            models.Index(fields=["group", "is_deleted", "expires_at"], name="group_announce_active_idx")
+        ]
 
 
 class AnnouncementAcknowledgement(BaseModel):
