@@ -210,6 +210,11 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
             raise PermissionError("Join this voice room before sending a signal.")
         if signal_type not in {"offer", "answer", "ice_candidate"}:
             raise PermissionError("Unsupported voice signal.")
+        target_user_id = content.get("target_user_id")
+        if not isinstance(target_user_id, str) or not await self._voice_signal_target_allowed(
+            room_id, target_user_id
+        ):
+            raise PermissionError("Voice signal target is not an active room participant.")
         if not isinstance(signal, dict) or len(str(signal)) > 24000:
             raise PermissionError("Invalid voice signal.")
         await self.channel_layer.group_send(
@@ -219,6 +224,7 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
                 "payload": {
                     "room_id": room_id,
                     "sender_id": str(self.user.id),
+                    "target_user_id": target_user_id,
                     "signal_type": signal_type,
                     "signal": signal,
                 },
@@ -253,11 +259,25 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
             raise PermissionError("Join the voice room before connecting.")
         return room.group_id
 
+    @database_sync_to_async
+    def _voice_signal_target_allowed(self, room_id, target_user_id):
+        from apps.groups.models import GroupVoiceParticipant
+        from uuid import UUID
+
+        try:
+            target_id = UUID(target_user_id)
+        except (TypeError, ValueError):
+            return False
+        return GroupVoiceParticipant.objects.filter(
+            room_id=room_id, user_id=target_id, left_at__isnull=True
+        ).exists() and target_id != self.user.id
+
     async def group_voice_signal(self, event):
         if await self._session_valid() and event.get("sender_channel") != self.channel_name:
-            room_id = str(event.get("payload", {}).get("room_id") or "")
-            if room_id in self.joined_voice_rooms:
-                await self.send_json({"type": "group.voice.signal", "payload": event["payload"]})
+            payload = event.get("payload", {})
+            room_id = str(payload.get("room_id") or "")
+            if room_id in self.joined_voice_rooms and payload.get("target_user_id") == str(self.user.id):
+                await self.send_json({"type": "group.voice.signal", "payload": payload})
 
     async def group_voice_participant(self, event):
         if await self._session_valid() and event.get("sender_channel") != self.channel_name:
