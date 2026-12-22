@@ -9,9 +9,7 @@ from copy import deepcopy
 GROUP_TEMPLATE_REGISTRY = {
     "religious": {
         "name": "Religious Groups",
-        "description": (
-            "A shared space for churches, mosques, ministries, fellowships and prayer groups."
-        ),
+        "description": ("A shared space for churches, mosques, ministries, fellowships and prayer groups."),
         "icon": "church",
         "sections": [
             "announcements",
@@ -309,9 +307,10 @@ LEGACY_TEMPLATE_ALIASES = {
     "general": "community",
 }
 
-GROUP_TYPE_CHOICES = [
-    (key, value["name"]) for key, value in GROUP_TEMPLATE_REGISTRY.items()
-] + [("church", "Church / Religious (legacy)"), ("general", "General (legacy)")]
+GROUP_TYPE_CHOICES = [(key, value["name"]) for key, value in GROUP_TEMPLATE_REGISTRY.items()] + [
+    ("church", "Church / Religious (legacy)"),
+    ("general", "General (legacy)"),
+]
 
 
 def get_group_template(template_id):
