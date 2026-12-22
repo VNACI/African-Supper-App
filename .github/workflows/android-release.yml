@@ -48,6 +48,30 @@ jobs:
         with:
           cache-read-only: false
       - run: flutter create --platforms=android --org=org.sankofa --project-name=sankofa_connect .
+      - name: Configure Firebase native messaging for background delivery
+        env:
+          FIREBASE_ANDROID_JSON_BASE64: ${{ secrets.ECHO_FIREBASE_ANDROID_JSON_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${FIREBASE_ANDROID_JSON_BASE64:-}" ]; then
+            echo "Firebase native configuration is not present; device push remains unavailable in this candidate."
+            exit 0
+          fi
+          printf '%s' "$FIREBASE_ANDROID_JSON_BASE64" | base64 --decode > mobile/android/app/google-services.json
+          python3 - <<'PY'
+          from pathlib import Path
+          settings = Path('mobile/android/settings.gradle')
+          text = settings.read_text()
+          plugin = '    id "com.google.gms.google-services" version "4.4.2" apply false'
+          if plugin not in text:
+              text = text.replace('    id "org.jetbrains.kotlin.android"', plugin + '\\n    id "org.jetbrains.kotlin.android"')
+          settings.write_text(text)
+          app = Path('mobile/android/app/build.gradle')
+          text = app.read_text()
+          if 'id "com.google.gms.google-services"' not in text:
+              text = text.replace('    id "dev.flutter.flutter-gradle-plugin"', '    id "dev.flutter.flutter-gradle-plugin"\\n    id "com.google.gms.google-services"')
+          app.write_text(text)
+          PY
       - name: Configure Android network permission and disable backup
         run: |
           python3 - <<'PY'
