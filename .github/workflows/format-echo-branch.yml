@@ -32,3 +32,4 @@ jobs:
           git add -u
           git commit -m 'Format Echo backend changes'
           git push origin fix/echo-notifications-and-release
+
