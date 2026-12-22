@@ -34,6 +34,7 @@ from apps.groups.messages import (
     notify_group_members,
     visible_group_messages,
 )
+from apps.groups.template_registry import get_group_template, public_group_templates
 from apps.groups.models import (
     AnnouncementAcknowledgement,
     Group,
@@ -905,12 +906,22 @@ class GroupSerializer(OwnedSerializer):
     avatar_url = serializers.SerializerMethodField()
     cover_url = serializers.SerializerMethodField()
     muted = serializers.BooleanField(source="viewer_muted", read_only=True, default=False)
+    template_config = serializers.SerializerMethodField()
 
     def get_role(self, group):
         user = self.context["request"].user
         if group.owner_id == user.id:
             return "owner"
         return "admin" if group.viewer_is_admin else "member"
+
+    def get_template_config(self, group):
+        template = get_group_template(group.group_type)
+        if template is None:
+            return None
+        template["enabled_features"] = (
+            group.enabled_sections or template["enabled_features"]
+        )
+        return template
 
     def get_avatar_url(self, group):
         if group.avatar:
@@ -940,6 +951,7 @@ class GroupSerializer(OwnedSerializer):
             "admins_only_posting",
             "muted",
             "group_type",
+            "template_config",
             "visibility",
             "rules",
             "enabled_sections",
@@ -981,6 +993,10 @@ class GroupListSerializer(GroupSerializer):
 
 class GroupViewSet(OwnedViewSet):
     serializer_class = GroupSerializer
+
+    @action(detail=False, methods=["get"], url_path="templates")
+    def templates(self, request):
+        return Response({"results": public_group_templates()})
 
     def get_queryset(self):
         if not family_allows(self.request.user.id, "groups_allowed"):
@@ -1059,7 +1075,19 @@ class GroupViewSet(OwnedViewSet):
     def perform_create(self, serializer):
         if not family_allows(self.request.user.id, "groups_allowed"):
             raise PermissionDenied("Group access is restricted by your family settings.")
-        group = serializer.save(owner=self.request.user)
+        template_id = serializer.validated_data.get("group_type", "general")
+        template = get_group_template(template_id)
+        requested_sections = serializer.validated_data.get("enabled_sections") or []
+        allowed_sections = set(template["sections"]) if template else set()
+        if requested_sections and not set(requested_sections).issubset(allowed_sections):
+            raise ValidationError({"enabled_sections": "Choose sections supported by this group template."})
+        enabled_sections = requested_sections or (
+            template["enabled_features"] if template else []
+        )
+        group = serializer.save(
+            owner=self.request.user,
+            enabled_sections=enabled_sections,
+        )
         Membership.objects.create(group=group, user=self.request.user, accepted=True)
 
     @action(detail=True, methods=["get"])
