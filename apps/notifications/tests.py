@@ -105,7 +105,7 @@ class ReminderTests(APITestCase):
         self.assertEqual(AppReleaseState.objects.get(key="stable_android").build, 120)
         _release.return_value = (121, "android-test-121", "https://example.invalid/release")
         call_command("notify_app_updates", verbosity=0)
-        notice = Notification.objects.get(kind="app_update")
+        notice = Notification.objects.get(kind="app_update", user=self.a)
         self.assertIn("build 121", notice.text)
         self.assertEqual(NotificationPushDelivery.objects.filter(notification=notice).count(), 1)
         self.assertEqual(AppReleaseState.objects.get(key="stable_android").build, 121)
