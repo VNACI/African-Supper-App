@@ -1,7 +1,7 @@
 name: Flutter
 on:
   push:
-    branches: [main]
+    branches: [main, fix/echo-notifications-and-release]
   pull_request:
   workflow_dispatch:
     inputs:
