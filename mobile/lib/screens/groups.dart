@@ -1183,7 +1183,9 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
     final startAt = TextEditingController(
       text: DateTime.now().add(const Duration(days: 1)).toUtc().toIso8601String(),
     );
+    final pollEndsAt = TextEditingController();
     var pollMode = 'single';
+    var pollAnonymous = false;
     final selectedAssignees = <String>{};
     List<Json> members = [];
     final isPoll = widget.title == 'Polls';
@@ -1272,6 +1274,21 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
                     ],
                     onChanged: (value) => refreshDialog(() => pollMode = value ?? 'single'),
                   ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: pollAnonymous,
+                    title: const Text('Anonymous voting'),
+                    onChanged: (value) => refreshDialog(
+                      () => pollAnonymous = value ?? false,
+                    ),
+                  ),
+                  TextField(
+                    controller: pollEndsAt,
+                    decoration: const InputDecoration(
+                      labelText: 'Deadline (ISO format, optional)',
+                      helperText: 'Example: 2027-01-15T10:00:00Z',
+                    ),
+                  ),
                 ],
                 if (isEvent) ...[
                   TextField(
@@ -1313,7 +1330,20 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
           notice(context, 'A poll needs at least two options.');
           return;
         }
-        data = {'question': name, 'description': details.text.trim(), 'options': values, 'mode': pollMode};
+        final deadlineText = pollEndsAt.text.trim();
+        final deadline = deadlineText.isEmpty ? null : DateTime.tryParse(deadlineText);
+        if (deadlineText.isNotEmpty && deadline == null) {
+          notice(context, 'Enter a valid poll deadline.');
+          return;
+        }
+        data = {
+          'question': name,
+          'description': details.text.trim(),
+          'options': values,
+          'mode': pollMode,
+          'anonymous': pollAnonymous,
+          if (deadline != null) 'ends_at': deadline.toUtc().toIso8601String(),
+        };
       } else if (isEvent) {
         final parsed = DateTime.tryParse(startAt.text.trim());
         if (parsed == null) {
@@ -1350,6 +1380,7 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
       options.dispose();
       location.dispose();
       startAt.dispose();
+      pollEndsAt.dispose();
       if (mounted && saving) setState(() => saving = false);
     }
   }
