@@ -520,7 +520,8 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
       _ => 'Echo Group',
     }}';
     final enabled = (group['enabled_sections'] as List? ?? []).cast<String>();
-    final legacyDefaults = enabled.isEmpty;
+    final legacyDefaults = enabled.isEmpty &&
+        ['church', 'general'].contains(group['group_type']);
     final actions = <Map<String, dynamic>>[
       {'key': 'announcements', 'label': 'Announcements', 'icon': Icons.campaign_outlined, 'title': 'Noticeboard', 'path': 'announcements/'},
       {'key': 'tasks', 'label': 'Tasks', 'icon': Icons.task_alt_outlined, 'title': 'Tasks', 'path': 'tasks/?mine=true'},
