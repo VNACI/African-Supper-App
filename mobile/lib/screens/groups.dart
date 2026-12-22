@@ -1147,47 +1147,279 @@ class _GroupSectionTitle extends StatelessWidget {
       );
 }
 
-class _GroupWorkspacePage extends StatelessWidget {
-  const _GroupWorkspacePage({
-    required this.api,
-    required this.title,
-    required this.path,
-  });
-
+class _GroupWorkspacePage extends StatefulWidget {
+  const _GroupWorkspacePage({required this.api, required this.title, required this.path});
   final SankofaApi api;
-  final String title;
-  final String path;
-
+  final String title, path;
   @override
-  Widget build(BuildContext context) => Frame(
-        title: title,
-        child: PageList(
-          api: api,
-          path: path,
-          empty: 'Nothing here yet',
-          hint: 'Items shared with you in this group will appear here.',
-          tile: (item, _) {
-            final title =
-                '${item['title'] ?? item['question'] ?? 'Group item'}';
-            final description =
-                '${item['description'] ?? item['body'] ?? item['location'] ?? ''}';
-            return ListTile(
-              leading: Icon(
-                switch (this.title) {
-                  'Noticeboard' => Icons.campaign_outlined,
-                  'Tasks' => Icons.task_alt_outlined,
-                  'Polls' => Icons.poll_outlined,
-                  'Events' => Icons.event,
-                  'Library' => Icons.library_books_outlined,
-                  _ => Icons.folder_outlined,
-                },
-              ),
-              title: Text(title),
-              subtitle: description.isEmpty ? null : Text(description),
-            );
-          },
+  State<_GroupWorkspacePage> createState() => _GroupWorkspacePageState();
+}
+
+class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
+  final list = GlobalKey<PageListState>();
+  bool saving = false;
+  String get endpoint => widget.path.split('?').first;
+  IconData get workspaceIcon => switch (widget.title) {
+    'Noticeboard' => Icons.campaign_outlined,
+    'Tasks' => Icons.task_alt_outlined,
+    'Polls' => Icons.poll_outlined,
+    'Events' => Icons.event,
+    'Library' => Icons.library_books_outlined,
+    _ => Icons.folder_outlined,
+  };
+
+  Future<void> createItem() async {
+    if (saving) return;
+    final title = TextEditingController();
+    final details = TextEditingController();
+    final options = TextEditingController(text: 'Option 1\nOption 2');
+    final location = TextEditingController();
+    final startAt = TextEditingController(
+      text: DateTime.now().add(const Duration(days: 1)).toUtc().toIso8601String(),
+    );
+    var pollMode = 'single';
+    final isPoll = widget.title == 'Polls';
+    final isEvent = widget.title == 'Events';
+    final isLibrary = widget.title == 'Library';
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, refreshDialog) => AlertDialog(
+            title: Text(switch (widget.title) {
+              'Noticeboard' => 'New announcement',
+              'Tasks' => 'Create task',
+              'Polls' => 'Create poll',
+              'Events' => 'Create event',
+              'Library' => 'Add resource link',
+              _ => 'Create item',
+            }),
+            content: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextField(
+                  controller: title,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    labelText: isPoll ? 'Question' : isLibrary ? 'Resource title' : 'Title',
+                  ),
+                ),
+                if (!isPoll && !isLibrary)
+                  TextField(
+                    controller: details,
+                    maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'Description'),
+                  ),
+                if (isPoll) ...[
+                  TextField(
+                    controller: details,
+                    maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'Description (optional)'),
+                  ),
+                  TextField(
+                    controller: options,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      labelText: 'Options, one per line',
+                      helperText: 'At least two options are required.',
+                    ),
+                  ),
+                  DropdownButtonFormField<String>(
+                    value: pollMode,
+                    decoration: const InputDecoration(labelText: 'Voting type'),
+                    items: const [
+                      DropdownMenuItem(value: 'single', child: Text('Choose one')),
+                      DropdownMenuItem(value: 'multiple', child: Text('Choose multiple')),
+                    ],
+                    onChanged: (value) => refreshDialog(() => pollMode = value ?? 'single'),
+                  ),
+                ],
+                if (isEvent) ...[
+                  TextField(
+                    controller: startAt,
+                    decoration: const InputDecoration(
+                      labelText: 'Start date and time (ISO format)',
+                      helperText: 'Example: 2027-01-15T10:00:00Z',
+                    ),
+                  ),
+                  TextField(
+                    controller: location,
+                    decoration: const InputDecoration(labelText: 'Location'),
+                  ),
+                ],
+                if (isLibrary)
+                  TextField(
+                    controller: details,
+                    decoration: const InputDecoration(labelText: 'HTTPS resource link'),
+                  ),
+              ]),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Create')),
+            ],
+          ),
         ),
       );
+      if (confirmed != true || !mounted) return;
+      final name = title.text.trim();
+      if (name.isEmpty) {
+        notice(context, 'Enter a title first.');
+        return;
+      }
+      final Map<String, dynamic> data;
+      if (isPoll) {
+        final values = options.text.split('\n').map((v) => v.trim()).where((v) => v.isNotEmpty).toList();
+        if (values.length < 2) {
+          notice(context, 'A poll needs at least two options.');
+          return;
+        }
+        data = {'question': name, 'description': details.text.trim(), 'options': values, 'mode': pollMode};
+      } else if (isEvent) {
+        final parsed = DateTime.tryParse(startAt.text.trim());
+        if (parsed == null) {
+          notice(context, 'Enter a valid event date and time.');
+          return;
+        }
+        data = {'title': name, 'description': details.text.trim(), 'start_at': parsed.toUtc().toIso8601String(), 'location': location.text.trim()};
+      } else if (isLibrary) {
+        final uri = Uri.tryParse(details.text.trim());
+        if (uri == null || !['http', 'https'].contains(uri.scheme) || uri.host.isEmpty) {
+          notice(context, 'Enter a valid resource link.');
+          return;
+        }
+        data = {'title': name, 'external_link': uri.toString()};
+      } else {
+        data = {'title': name, if (widget.title == 'Noticeboard') 'body': details.text.trim(), if (widget.title == 'Tasks') 'description': details.text.trim()};
+      }
+      setState(() => saving = true);
+      await attempt(context, () async {
+        await widget.api.request(endpoint, method: 'POST', data: data);
+        await list.currentState?.reload();
+        if (mounted) notice(context, 'Published successfully.');
+      });
+    } finally {
+      title.dispose();
+      details.dispose();
+      options.dispose();
+      location.dispose();
+      startAt.dispose();
+      if (mounted && saving) setState(() => saving = false);
+    }
+  }
+
+  Future<void> vote(Json poll) async {
+    final values = (poll['options'] as List? ?? []).map((v) => obj(v)).toList();
+    final selected = <String>{};
+    final multiple = poll['mode'] == 'multiple';
+    final result = await showDialog<List<String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, refreshDialog) => AlertDialog(
+          title: Text('${poll['question']}'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: values.map((option) {
+            final id = '${option['id']}';
+            return CheckboxListTile(
+              value: selected.contains(id),
+              title: Text('${option['label']}'),
+              onChanged: (checked) => refreshDialog(() {
+                if (!multiple) selected.clear();
+                if (checked == true) { selected.add(id); } else { selected.remove(id); }
+              }),
+            );
+          }).toList()),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: selected.isEmpty ? null : () => Navigator.pop(dialogContext, selected.toList()),
+              child: const Text('Submit vote'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    await attempt(context, () async {
+      await widget.api.request('${endpoint}${poll['id']}/vote/', method: 'POST', data: {'option_ids': result});
+      await list.currentState?.reload();
+    });
+  }
+
+  Future<void> updateTask(Json task) async {
+    await attempt(context, () async {
+      await widget.api.request('${endpoint}${task['id']}/', method: 'PATCH', data: {'status': 'completed'});
+      await list.currentState?.reload();
+    });
+  }
+
+  Future<void> respondToEvent(Json event, String status) async {
+    await attempt(context, () async {
+      await widget.api.request('${endpoint}${event['id']}/attendance/', method: 'POST', data: {'status': status});
+      await list.currentState?.reload();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canCreate = ['Noticeboard', 'Tasks', 'Polls', 'Events', 'Library'].contains(widget.title);
+    return Frame(
+      title: widget.title,
+      fab: canCreate ? FloatingActionButton.extended(
+        onPressed: saving ? null : createItem,
+        icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add),
+        label: const Text('Add'),
+      ) : null,
+      child: PageList(
+        key: list,
+        api: widget.api,
+        path: widget.path,
+        empty: 'Nothing here yet',
+        hint: 'New items shared with this group will appear here.',
+        tile: (item, _) {
+          final itemTitle = '${item['title'] ?? item['question'] ?? 'Group item'}';
+          final description = '${item['description'] ?? item['body'] ?? item['location'] ?? ''}';
+          Widget? trailing;
+          if (widget.title == 'Polls') {
+            trailing = item['has_voted'] == true
+                ? const Chip(label: Text('Voted'))
+                : IconButton(tooltip: 'Vote', onPressed: () => vote(item), icon: const Icon(Icons.how_to_vote_outlined));
+          } else if (widget.title == 'Tasks' && item['status'] != 'completed') {
+            trailing = IconButton(tooltip: 'Mark complete', onPressed: () => updateTask(item), icon: const Icon(Icons.check_circle_outline));
+          } else if (widget.title == 'Events' && item['attendance_enabled'] == true) {
+            trailing = PopupMenuButton<String>(
+              tooltip: 'Respond to event',
+              onSelected: (value) => respondToEvent(item, value),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'going', child: Text('Going')),
+                PopupMenuItem(value: 'maybe', child: Text('Maybe')),
+                PopupMenuItem(value: 'not_going', child: Text('Not going')),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(item['my_status'] == null ? 'RSVP' : '${item['my_status']}'),
+              ),
+            );
+          } else if (widget.title == 'Library' && '${item['external_link'] ?? ''}'.isNotEmpty) {
+            trailing = IconButton(
+              tooltip: 'Copy resource link',
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: '${item['external_link']}'));
+                if (context.mounted) notice(context, 'Resource link copied.');
+              },
+              icon: const Icon(Icons.copy_outlined),
+            );
+          }
+          return Card(
+            child: ListTile(
+              leading: Icon(workspaceIcon),
+              title: Text(itemTitle),
+              subtitle: description.isEmpty ? null : Text(description),
+              trailing: trailing,
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
 
 class GroupLinkPage extends StatefulWidget {
