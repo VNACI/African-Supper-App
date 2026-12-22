@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 
 from apps.core.models import BaseModel
+from apps.groups.template_registry import GROUP_TYPE_CHOICES
 
 
 class Group(BaseModel):
@@ -13,16 +14,7 @@ class Group(BaseModel):
     cover = models.ImageField(upload_to="group-covers/", blank=True)
     group_type = models.CharField(
         max_length=32,
-        choices=[
-            ("family", "Family"),
-            ("academic", "Academic"),
-            ("church", "Church / Religious"),
-            ("business", "Business"),
-            ("association", "Association"),
-            ("community", "Community"),
-            ("project", "Project"),
-            ("general", "General"),
-        ],
+        choices=GROUP_TYPE_CHOICES,
         default="general",
     )
     visibility = models.CharField(
