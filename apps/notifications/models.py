@@ -111,3 +111,12 @@ class NotificationPushDelivery(BaseModel):
         constraints = [
             models.UniqueConstraint(fields=["notification", "device"], name="unique_notification_push")
         ]
+
+
+class AppReleaseState(models.Model):
+    """Persistent cursor for stable public app releases."""
+
+    key = models.CharField(max_length=32, primary_key=True)
+    build = models.PositiveIntegerField()
+    tag = models.CharField(max_length=100)
+    updated_at = models.DateTimeField(auto_now=True)
