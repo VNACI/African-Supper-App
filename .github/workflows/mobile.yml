@@ -84,7 +84,7 @@ jobs:
           cache: true
       - uses: gradle/actions/setup-gradle@v4
         with:
-          cache-read-only: ${{ github.event_name == 'pull_request' }}
+          cache-read-only: false
       - run: flutter create --platforms=android --org=org.sankofa --project-name=sankofa_connect .
       - name: Configure Android network permission and disable backup
         run: |
