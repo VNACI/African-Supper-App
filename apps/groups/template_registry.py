@@ -87,11 +87,13 @@ GROUP_TEMPLATE_REGISTRY = {
             "payment_confirmations",
             "financial_summaries",
             "history",
+            "polls",
         ],
         "optional_features": ["polls"],
         "permissions": {
             "financial_records": "authorized_members",
             "payment_confirmation": "verified_integrations_only",
+            "polls": "members",
         },
         "onboarding": ["group_name"],
         "introduction_sections": [
