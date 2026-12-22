@@ -322,6 +322,11 @@ class _InboxState extends State<NotificationsPage> {
   Widget build(BuildContext c) => Frame(
         title: 'Notifications',
         actions: [
+          IconButton(
+            tooltip: 'Enable Echo device notifications',
+            onPressed: () => attempt(c, () => ReminderPush.enable(c, api)),
+            icon: const Icon(Icons.notifications_active_outlined),
+          ),
           TextButton(
               onPressed: markingAll || opening.isNotEmpty ? null : markAll,
               child: const Text('Mark all read'))
