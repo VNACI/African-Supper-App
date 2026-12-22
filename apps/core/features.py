@@ -40,6 +40,7 @@ from apps.groups.models import (
     GroupAnnouncement,
     GroupEvent,
     GroupEventAttendance,
+    GroupIntroduction,
     GroupLibraryFile,
     GroupMessage,
     GroupPoll,
@@ -47,9 +48,8 @@ from apps.groups.models import (
     GroupPollVote,
     GroupTask,
     GroupTaskAssignment,
-    GroupIntroduction,
-    GroupVoiceRoom,
     GroupVoiceParticipant,
+    GroupVoiceRoom,
     Membership,
 )
 from apps.groups.template_registry import (
