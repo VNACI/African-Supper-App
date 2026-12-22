@@ -344,7 +344,6 @@ class GroupWorkspaceTests(APITestCase):
         item.refresh_from_db()
         self.assertIsNotNone(item.read_at)
 
-
     def test_ten_group_templates_are_discoverable_and_apply_safe_defaults(self):
         response = self.client.get("/api/v1/groups/templates/")
         self.assertEqual(response.status_code, 200)
