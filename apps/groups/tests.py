@@ -413,3 +413,8 @@ class GroupWorkspaceTests(APITestCase):
             {"question": "Which topic next?", "options": ["Python", "Django"]},
         )
         self.assertEqual(poll.status_code, 201, poll.data)
+        library_file = self.client.post(
+            f"/api/v1/groups/{study_group.id}/library/",
+            {"title": "Study notes", "external_link": "https://example.test/notes"},
+        )
+        self.assertEqual(library_file.status_code, 201, library_file.data)
