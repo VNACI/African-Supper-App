@@ -737,6 +737,26 @@ class _GroupDetailsState extends State<GroupDetails> {
     if (mounted) setState(() => savingPreferences = false);
   }
 
+  Future<void> updateWorkspaceFeature(String feature, bool enabled) async {
+    if (savingPreferences) return;
+    final sections = (group['enabled_sections'] as List? ?? []).cast<String>().toSet();
+    if (enabled) {
+      sections.add(feature);
+    } else {
+      sections.remove(feature);
+    }
+    setState(() => savingPreferences = true);
+    await attempt(context, () async {
+      final changed = obj(await widget.api.request(
+        path,
+        method: 'PATCH',
+        data: {'enabled_sections': sections.toList()},
+      ));
+      if (mounted) setState(() => group = {...group, ...changed});
+    });
+    if (mounted) setState(() => savingPreferences = false);
+  }
+
   Future<void> photo({bool remove = false}) async {
     if (savingPhoto) return;
     setState(() => savingPhoto = true);
@@ -808,7 +828,13 @@ class _GroupDetailsState extends State<GroupDetails> {
   }
 
   @override
-  Widget build(BuildContext c) => Frame(
+  Widget build(BuildContext c) {
+    final templateConfig = obj(group['template_config']);
+    final optionalFeatures =
+        (templateConfig['optional_features'] as List? ?? []).cast<String>();
+    final enabledSections =
+        (group['enabled_sections'] as List? ?? []).cast<String>().toSet();
+    return Frame(
         title: 'Group details',
         child: PageList(
           key: list,
@@ -951,6 +977,23 @@ class _GroupDetailsState extends State<GroupDetails> {
             ),
             if (admin) ...[
               const _GroupSectionTitle('Group permissions'),
+              if (optionalFeatures.isNotEmpty) ...[
+                const _GroupSectionTitle('Optional workspace sections'),
+                ...optionalFeatures.map((feature) => CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(feature
+                          .split('_')
+                          .map((part) => part.isEmpty
+                              ? part
+                              : '${part[0].toUpperCase()}${part.substring(1)}')
+                          .join(' ')),
+                      value: enabledSections.contains(feature),
+                      onChanged: savingPreferences
+                          ? null
+                          : (value) => updateWorkspaceFeature(
+                              feature, value == true),
+                    )),
+              ],
               SwitchListTile(
                 contentPadding: const EdgeInsets.symmetric(vertical: 2),
                 title: const Text('Only admins can send messages'),
@@ -1077,6 +1120,7 @@ class _GroupDetailsState extends State<GroupDetails> {
           },
         ),
       );
+  }
 }
 
 class _GroupSectionTitle extends StatelessWidget {
