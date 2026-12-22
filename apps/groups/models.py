@@ -285,7 +285,7 @@ class GroupVoiceRoom(BaseModel):
     creator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     title = models.CharField(max_length=160)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.ACTIVE)
-    max_participants = models.PositiveSmallIntegerField(default=8)
+    max_participants = models.PositiveSmallIntegerField(default=4)
     started_at = models.DateTimeField()
     ended_at = models.DateTimeField(null=True, blank=True)
 
