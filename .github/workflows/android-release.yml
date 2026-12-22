@@ -64,12 +64,12 @@ jobs:
           text = settings.read_text()
           plugin = '    id "com.google.gms.google-services" version "4.4.2" apply false'
           if plugin not in text:
-              text = text.replace('    id "org.jetbrains.kotlin.android"', plugin + '\\n    id "org.jetbrains.kotlin.android"')
+              text = text.replace('    id "org.jetbrains.kotlin.android"', plugin + '\n    id "org.jetbrains.kotlin.android"')
           settings.write_text(text)
           app = Path('mobile/android/app/build.gradle')
           text = app.read_text()
           if 'id "com.google.gms.google-services"' not in text:
-              text = text.replace('    id "dev.flutter.flutter-gradle-plugin"', '    id "dev.flutter.flutter-gradle-plugin"\\n    id "com.google.gms.google-services"')
+              text = text.replace('    id "dev.flutter.flutter-gradle-plugin"', '    id "dev.flutter.flutter-gradle-plugin"\n    id "com.google.gms.google-services"')
           app.write_text(text)
           PY
       - name: Configure Android network permission and disable backup
