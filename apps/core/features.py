@@ -34,7 +34,6 @@ from apps.groups.messages import (
     notify_group_members,
     visible_group_messages,
 )
-from apps.groups.template_registry import get_group_template, public_group_templates
 from apps.groups.models import (
     AnnouncementAcknowledgement,
     Group,
@@ -50,6 +49,7 @@ from apps.groups.models import (
     GroupTaskAssignment,
     Membership,
 )
+from apps.groups.template_registry import get_group_template, public_group_templates
 from apps.marketplace.models import Listing
 from apps.marketplace.reputation import check_posting, reputation
 from apps.moderation.cases import capture_evidence
