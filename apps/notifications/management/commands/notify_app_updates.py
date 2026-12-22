@@ -78,9 +78,11 @@ class Command(BaseCommand):
         with transaction.atomic():
             state = AppReleaseState.objects.select_for_update().filter(key="stable_android").first()
             if state is None:
-                AppReleaseState.objects.create(key="stable_android", build=build, tag=tag or "")
-                self.stdout.write(f"Initialized release baseline at build {build}.")
-                return
+                state = AppReleaseState.objects.create(
+                    key="stable_android",
+                    build=getattr(settings, "ECHO_RELEASE_BASELINE_BUILD", 120),
+                    tag="",
+                )
             if build <= state.build:
                 self.stdout.write("No new stable Echo release.")
                 return
