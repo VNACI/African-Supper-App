@@ -46,6 +46,7 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
 
         self.user = user
         self.joined_conversations: set[str] = set()
+        self.joined_voice_rooms: set[str] = set()
         await self.accept()
         self.auth_watchdog = asyncio.create_task(self._watch_session())
         await self.broadcast_presence_to_partners(True)
@@ -71,6 +72,8 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
             return
         for conversation_id in list(getattr(self, "joined_conversations", set())):
             await self.channel_layer.group_discard(f"conversation.{conversation_id}", self.channel_name)
+        for room_id in list(getattr(self, "joined_voice_rooms", set())):
+            await self.channel_layer.group_discard(f"group_voice_room.{room_id}", self.channel_name)
         await self.broadcast_presence_to_partners(False)
 
     async def receive_json(self, content, **kwargs):
@@ -90,6 +93,9 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
             "typing": self._handle_typing,
             "send_message": self._handle_send_message,
             "mark_read": self._handle_mark_read,
+            "join_group_voice_room": self._handle_join_group_voice_room,
+            "leave_group_voice_room": self._handle_leave_group_voice_room,
+            "group_voice_signal": self._handle_group_voice_signal,
         }.get(action)
         if handler is None:
             await self.send_json({"type": "chat.error", "payload": {"detail": f"Unknown action '{action}'."}})
@@ -151,6 +157,102 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
             f"conversation.{conversation_id}",
             {"type": "chat.message", "message_id": payload["id"]},
         )
+
+    async def _handle_join_group_voice_room(self, content):
+        room_id = content.get("room_id")
+        group_id = await self._ensure_group_voice_participant(room_id)
+        await self.channel_layer.group_add(f"group_voice_room.{room_id}", self.channel_name)
+        self.joined_voice_rooms.add(str(room_id))
+        await self.channel_layer.group_send(
+            f"group_voice_room.{room_id}",
+            {
+                "type": "group.voice.participant",
+                "payload": {"room_id": str(room_id), "user_id": str(self.user.id), "state": "joined"},
+                "sender_channel": self.channel_name,
+            },
+        )
+        await self.send_json({
+            "type": "group.voice.joined",
+            "payload": {"room_id": str(room_id), "group_id": str(group_id)},
+        })
+
+    async def _handle_leave_group_voice_room(self, content):
+        room_id = str(content.get("room_id") or "")
+        if room_id not in self.joined_voice_rooms:
+            return
+        await self.channel_layer.group_send(
+            f"group_voice_room.{room_id}",
+            {
+                "type": "group.voice.participant",
+                "payload": {"room_id": room_id, "user_id": str(self.user.id), "state": "left"},
+                "sender_channel": self.channel_name,
+            },
+        )
+        await self.channel_layer.group_discard(f"group_voice_room.{room_id}", self.channel_name)
+        self.joined_voice_rooms.discard(room_id)
+
+    async def _handle_group_voice_signal(self, content):
+        room_id = str(content.get("room_id") or "")
+        signal_type = content.get("signal_type")
+        signal = content.get("signal")
+        if room_id not in self.joined_voice_rooms:
+            raise PermissionError("Join this voice room before sending a signal.")
+        if signal_type not in {"offer", "answer", "ice_candidate"}:
+            raise PermissionError("Unsupported voice signal.")
+        if not isinstance(signal, dict) or len(str(signal)) > 24000:
+            raise PermissionError("Invalid voice signal.")
+        await self.channel_layer.group_send(
+            f"group_voice_room.{room_id}",
+            {
+                "type": "group.voice.signal",
+                "payload": {
+                    "room_id": room_id,
+                    "sender_id": str(self.user.id),
+                    "signal_type": signal_type,
+                    "signal": signal,
+                },
+                "sender_channel": self.channel_name,
+            },
+        )
+
+    async def _ensure_group_voice_participant(self, room_id):
+        return await self._voice_room_group_id(room_id)
+
+    @database_sync_to_async
+    def _voice_room_group_id(self, room_id):
+        from apps.groups.models import GroupVoiceParticipant, GroupVoiceRoom, Membership
+        from apps.groups.template_registry import get_group_template, LEGACY_TEMPLATE_ALIASES
+
+        try:
+            room = GroupVoiceRoom.objects.select_related("group").get(
+                pk=room_id, status=GroupVoiceRoom.Status.ACTIVE
+            )
+        except (GroupVoiceRoom.DoesNotExist, ValueError, TypeError):
+            raise PermissionError("Voice room is unavailable.")
+        if not Membership.objects.filter(group=room.group, user=self.user, accepted=True).exists():
+            raise PermissionError("You are not a member of this group.")
+        if room.group.group_type not in LEGACY_TEMPLATE_ALIASES:
+            template = get_group_template(room.group.group_type)
+            enabled = set(room.group.enabled_sections)
+            if not template or not enabled.intersection({"audio_rooms", "voice_discussions"}):
+                raise PermissionError("Voice rooms are not enabled for this group.")
+        if not GroupVoiceParticipant.objects.filter(
+            room=room, user=self.user, left_at__isnull=True
+        ).exists():
+            raise PermissionError("Join the voice room before connecting.")
+        return room.group_id
+
+    async def group_voice_signal(self, event):
+        if await self._session_valid() and event.get("sender_channel") != self.channel_name:
+            room_id = str(event.get("payload", {}).get("room_id") or "")
+            if room_id in self.joined_voice_rooms:
+                await self.send_json({"type": "group.voice.signal", "payload": event["payload"]})
+
+    async def group_voice_participant(self, event):
+        if await self._session_valid() and event.get("sender_channel") != self.channel_name:
+            room_id = str(event.get("payload", {}).get("room_id") or "")
+            if room_id in self.joined_voice_rooms:
+                await self.send_json({"type": "group.voice.participant", "payload": event["payload"]})
 
     async def _handle_mark_read(self, content):
         conversation_id = content.get("conversation_id")
