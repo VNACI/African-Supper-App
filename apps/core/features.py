@@ -1436,7 +1436,9 @@ class GroupViewSet(OwnedViewSet):
         group = self.get_object()
         self.require_template_feature(group, "announcements")
         if request.method == "GET":
-            rows = group.announcements.filter(is_deleted=False).select_related("author")
+            rows = group.announcements.filter(is_deleted=False).select_related("author").annotate(
+                acknowledged_count=Count("acknowledgements", distinct=True)
+            )
             expires = request.query_params.get("include_expired")
             if expires != "true":
                 rows = rows.filter(Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()))
@@ -1452,7 +1454,7 @@ class GroupViewSet(OwnedViewSet):
                     "comments_enabled": row.comments_enabled,
                     "author": creator_data(row.author, request),
                     "created_at": row.created_at,
-                    "acknowledged_count": row.acknowledgements.count(),
+                    "acknowledged_count": row.acknowledged_count,
                 }
                 for row in page
             ]
@@ -1682,15 +1684,17 @@ class GroupViewSet(OwnedViewSet):
             page = self.paginate_queryset(rows)
             data = []
             for row in page:
+                votes = list(row.votes.all())
                 options = [
                     {
                         "id": str(option.id),
                         "label": option.label,
                         "description": option.description,
-                        "votes": option.votes.count(),
+                        "votes": sum(vote.option_id == option.id for vote in votes),
                     }
                     for option in row.options.all()
                 ]
+                my_votes = [str(vote.option_id) for vote in votes if vote.voter_id == request.user.id]
                 data.append(
                     {
                         "id": str(row.id),
@@ -1700,8 +1704,10 @@ class GroupViewSet(OwnedViewSet):
                         "anonymous": row.anonymous,
                         "ends_at": row.ends_at,
                         "is_closed": row.is_closed,
+                        "has_voted": bool(my_votes),
+                        "my_option_ids": my_votes,
                         "options": options,
-                        "participation": len({vote.voter_id for vote in row.votes.all()}),
+                        "participation": len({vote.voter_id for vote in votes}),
                     }
                 )
             return self.get_paginated_response(data)
@@ -1780,26 +1786,32 @@ class GroupViewSet(OwnedViewSet):
             else:
                 rows = rows.filter(start_at__gte=timezone.now(), is_cancelled=False)
             page = self.paginate_queryset(rows)
-            data = [
-                {
-                    "id": str(row.id),
-                    "title": row.title,
-                    "description": row.description,
-                    "organizer": creator_data(row.organizer, request),
-                    "start_at": row.start_at,
-                    "end_at": row.end_at,
-                    "location": row.location,
-                    "meeting_link": row.meeting_link,
-                    "reminder_minutes": row.reminder_minutes,
-                    "attendance_enabled": row.attendance_enabled,
-                    "is_cancelled": row.is_cancelled,
-                    "attendance": {
-                        status: row.attendance.filter(status=status).count()
-                        for status in ("going", "not_going", "maybe")
-                    },
-                }
-                for row in page
-            ]
+            data = []
+            for row in page:
+                attendance_rows = list(row.attendance.all())
+                data.append(
+                    {
+                        "id": str(row.id),
+                        "title": row.title,
+                        "description": row.description,
+                        "organizer": creator_data(row.organizer, request),
+                        "start_at": row.start_at,
+                        "end_at": row.end_at,
+                        "location": row.location,
+                        "meeting_link": row.meeting_link,
+                        "reminder_minutes": row.reminder_minutes,
+                        "attendance_enabled": row.attendance_enabled,
+                        "is_cancelled": row.is_cancelled,
+                        "my_status": next(
+                            (item.status for item in attendance_rows if item.member_id == request.user.id),
+                            None,
+                        ),
+                        "attendance": {
+                            status: sum(item.status == status for item in attendance_rows)
+                            for status in ("going", "not_going", "maybe")
+                        },
+                    }
+                )
             return self.get_paginated_response(data)
         self.require_admin(group)
         title = serializers.CharField(max_length=200).run_validation(request.data.get("title"))
