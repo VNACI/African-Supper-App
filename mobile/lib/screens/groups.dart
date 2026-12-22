@@ -838,6 +838,8 @@ class _GroupDetailsState extends State<GroupDetails> {
             .toList();
     final enabledSections =
         (group['enabled_sections'] as List? ?? []).cast<String>().toSet();
+    final legacyDefaults = enabledSections.isEmpty &&
+        ['church', 'general'].contains(group['group_type']);
     return Frame(
         title: 'Group details',
         child: PageList(
@@ -890,40 +892,45 @@ class _GroupDetailsState extends State<GroupDetails> {
                   label: 'Chat',
                   onTap: () => go(c, groupChat(widget.api, group)),
                 ),
-                _workspaceAction(
-                  icon: Icons.campaign_outlined,
+                if (legacyDefaults || enabledSections.contains('announcements'))
+                  _workspaceAction(
+                    icon: Icons.campaign_outlined,
                   label: 'Noticeboard',
                   onTap: () => openWorkspace(
                     'Noticeboard',
                     '${path}announcements/',
                   ),
                 ),
-                _workspaceAction(
-                  icon: Icons.task_alt_outlined,
+                if (legacyDefaults || enabledSections.contains('tasks'))
+                  _workspaceAction(
+                    icon: Icons.task_alt_outlined,
                   label: 'Tasks',
                   onTap: () => openWorkspace(
                     'Tasks',
                     '${path}tasks/?mine=true',
                   ),
                 ),
-                _workspaceAction(
-                  icon: Icons.poll_outlined,
+                if (legacyDefaults || enabledSections.contains('polls'))
+                  _workspaceAction(
+                    icon: Icons.poll_outlined,
                   label: 'Polls',
                   onTap: () => openWorkspace(
                     'Polls',
                     '${path}polls/',
                   ),
                 ),
-                _workspaceAction(
-                  icon: Icons.event,
+                if (legacyDefaults || enabledSections.contains('events'))
+                  _workspaceAction(
+                    icon: Icons.event,
                   label: 'Events',
                   onTap: () => openWorkspace(
                     'Events',
                     '${path}events/',
                   ),
                 ),
-                _workspaceAction(
-                  icon: Icons.library_books_outlined,
+                if (legacyDefaults || enabledSections.contains('library'))
+                  _workspaceAction(
+                    icon: Icons.library_books_outlined,
                   label: 'Library',
                   onTap: () => openWorkspace(
                     'Library',
