@@ -1573,7 +1573,15 @@ class GroupViewSet(OwnedViewSet):
         active = room.participants.filter(left_at__isnull=True)
         participant = room.participants.filter(user=request.user).first()
         if participant and participant.left_at is None:
-            return Response({"joined": True, "room_id": str(room.id)})
+            participant_ids = list(
+                room.participants.filter(left_at__isnull=True).values_list("user_id", flat=True)
+            )
+            return Response({
+                "joined": True,
+                "room_id": str(room.id),
+                "participant_count": len(participant_ids),
+                "participant_ids": [str(user_id) for user_id in participant_ids],
+            })
         if active.count() >= room.max_participants:
             raise ValidationError("This voice room is full.")
         if participant:
