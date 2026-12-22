@@ -1084,6 +1084,17 @@ class GroupViewSet(OwnedViewSet):
         if group.owner_id != self.request.user.id and not group.viewer_is_admin:
             raise PermissionDenied("Only group admins can do this.")
 
+    def require_template_permission(self, group, feature):
+        from apps.groups.template_registry import LEGACY_TEMPLATE_ALIASES
+
+        if group.group_type in LEGACY_TEMPLATE_ALIASES:
+            self.require_admin(group)
+            return
+        template = get_group_template(group.group_type)
+        policy = (template or {}).get("permissions", {}).get(feature, "admins")
+        if policy != "members":
+            self.require_admin(group)
+
     def check_owner(self, group):
         if self.action in {"update", "partial_update"}:
             self.require_admin(group)
@@ -1658,7 +1669,7 @@ class GroupViewSet(OwnedViewSet):
                     }
                 )
             return self.get_paginated_response(data)
-        self.require_admin(group)
+        self.require_template_permission(group, "polls")
         question = serializers.CharField(max_length=300).run_validation(request.data.get("question"))
         option_values = request.data.get("options") or []
         if len(option_values) < 2:
