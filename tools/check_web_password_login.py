@@ -1,5 +1,7 @@
 """Browser regression against the published Echo Flutter bundle using a disposable account."""
 
+# ruff: noqa: I001
+
 import re
 import secrets
 import uuid
