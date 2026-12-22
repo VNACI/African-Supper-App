@@ -824,6 +824,7 @@ class _GroupDetailsState extends State<GroupDetails> {
         api: widget.api,
         title: label,
         path: path,
+        groupPath: this.path,
       ),
     );
   }
@@ -1148,9 +1149,14 @@ class _GroupSectionTitle extends StatelessWidget {
 }
 
 class _GroupWorkspacePage extends StatefulWidget {
-  const _GroupWorkspacePage({required this.api, required this.title, required this.path});
+  const _GroupWorkspacePage({
+    required this.api,
+    required this.title,
+    required this.path,
+    required this.groupPath,
+  });
   final SankofaApi api;
-  final String title, path;
+  final String title, path, groupPath;
   @override
   State<_GroupWorkspacePage> createState() => _GroupWorkspacePageState();
 }
@@ -1178,10 +1184,20 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
       text: DateTime.now().add(const Duration(days: 1)).toUtc().toIso8601String(),
     );
     var pollMode = 'single';
+    final selectedAssignees = <String>{};
+    List<Json> members = [];
     final isPoll = widget.title == 'Polls';
     final isEvent = widget.title == 'Events';
     final isLibrary = widget.title == 'Library';
     try {
+      if (widget.title == 'Tasks') {
+        try {
+          members = rows(await widget.api.request('${widget.groupPath}members/'));
+        } catch (error) {
+          if (mounted) notice(context, error);
+          return;
+        }
+      }
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
@@ -1209,6 +1225,30 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
                     maxLines: 3,
                     decoration: const InputDecoration(labelText: 'Description'),
                   ),
+                if (widget.title == 'Tasks' && members.isNotEmpty) ...[
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 12, bottom: 4),
+                      child: Text('Assign to members'),
+                    ),
+                  ),
+                  ...members.map((member) {
+                    final userId = '${member['user_id']}';
+                    return CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: selectedAssignees.contains(userId),
+                      title: Text(personName(member)),
+                      onChanged: (checked) => refreshDialog(() {
+                        if (checked == true) {
+                          selectedAssignees.add(userId);
+                        } else {
+                          selectedAssignees.remove(userId);
+                        }
+                      }),
+                    );
+                  }),
+                ],
                 if (isPoll) ...[
                   TextField(
                     controller: details,
@@ -1289,7 +1329,14 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
         }
         data = {'title': name, 'external_link': uri.toString()};
       } else {
-        data = {'title': name, if (widget.title == 'Noticeboard') 'body': details.text.trim(), if (widget.title == 'Tasks') 'description': details.text.trim()};
+        data = {
+          'title': name,
+          if (widget.title == 'Noticeboard') 'body': details.text.trim(),
+          if (widget.title == 'Tasks') ...{
+            'description': details.text.trim(),
+            'assignee_ids': selectedAssignees.toList(),
+          },
+        };
       }
       setState(() => saving = true);
       await attempt(context, () async {
