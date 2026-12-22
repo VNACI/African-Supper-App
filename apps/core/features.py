@@ -1434,6 +1434,36 @@ class GroupViewSet(OwnedViewSet):
             }
         )
 
+    @action(detail=True, methods=["post"], url_path="publish-message")
+    @transaction.atomic
+    def publish_message(self, request, pk=None):
+        """Publish only the requesting member's own text into their Community feed."""
+        group = self.get_object()
+        message_id = serializers.UUIDField().run_validation(request.data.get("message_id"))
+        message = get_object_or_404(
+            visible_group_messages(group, request.user).filter(author=request.user),
+            pk=message_id,
+        )
+        if message.voice_file or not message.body.strip():
+            raise ValidationError("Only your own text messages can be published to Community.")
+        audience = serializers.ChoiceField(
+            choices=["followers", "contacts", "public"], required=False
+        ).run_validation(request.data.get("audience", "followers"))
+        publish_key = request.data.get("publish_key")
+        if publish_key:
+            publish_key = serializers.UUIDField().run_validation(publish_key)
+            existing = Post.objects.filter(author=request.user, publish_key=publish_key).first()
+            if existing:
+                return Response(PostSerializer(existing, context=self.get_serializer_context()).data)
+        post = Post.objects.create(
+            author=request.user,
+            body=f"{message.body.strip()}\n\nShared from {group.name}",
+            audience=audience,
+            publish_key=publish_key or uuid4(),
+        )
+        record_active(request.user)
+        return Response(PostSerializer(post, context=self.get_serializer_context()).data, status=201)
+
     @action(detail=True, methods=["get", "post"], url_path="introductions")
     def introductions(self, request, pk=None):
         group = self.get_object()
