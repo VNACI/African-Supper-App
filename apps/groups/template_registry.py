@@ -163,6 +163,7 @@ GROUP_TEMPLATE_REGISTRY = {
             "fundraising",
             "tasks",
             "polls",
+            "library",
         ],
         "enabled_features": [
             "announcements",
@@ -171,11 +172,12 @@ GROUP_TEMPLATE_REGISTRY = {
             "events",
             "tasks",
             "polls",
+            "library",
         ],
         "optional_features": ["fundraising"],
         "permissions": {"announcements": "admins", "polls": "members"},
         "onboarding": ["group_name"],
-        "introduction_sections": ["announcements", "projects", "events", "tasks", "polls"],
+        "introduction_sections": ["announcements", "projects", "events", "tasks", "polls", "library"],
     },
     "association": {
         "name": "Association Groups",
