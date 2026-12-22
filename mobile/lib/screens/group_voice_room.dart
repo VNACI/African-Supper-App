@@ -260,6 +260,16 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
     }
   }
 
+  void sendSignal(String targetId, String signalType, Map<String, dynamic> signal) {
+    send({
+      'action': 'group_voice_signal',
+      'room_id': roomId,
+      'target_user_id': targetId,
+      'signal_type': signalType,
+      'signal': signal,
+    });
+  }
+
   void setStateIfMounted(VoidCallback callback) {
     if (mounted) setState(callback);
   }
@@ -274,12 +284,7 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
     }
     peer.onIceCandidate = (candidate) {
       if (candidate.candidate != null && candidate.candidate!.isNotEmpty) {
-        send({
-          'action': 'group_voice_signal',
-          'room_id': roomId,
-          'signal_type': 'ice_candidate',
-          'signal': candidate.toMap(),
-        });
+        sendSignal(userId, 'ice_candidate', candidate.toMap());
       }
     };
     peer.onConnectionState = (state) {
@@ -294,12 +299,7 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
     final peer = await peerFor(userId);
     final offer = await peer.createOffer({'offerToReceiveAudio': 1, 'offerToReceiveVideo': 0});
     await peer.setLocalDescription(offer);
-    send({
-      'action': 'group_voice_signal',
-      'room_id': roomId,
-      'signal_type': 'offer',
-      'signal': {'sdp': offer.sdp, 'type': offer.type},
-    });
+    sendSignal(userId, 'offer', {'sdp': offer.sdp, 'type': offer.type});
   }
 
   Future<void> handleEvent(Json event) async {
@@ -322,7 +322,7 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
     }
     if (type != 'group.voice.signal') return;
     final senderId = '${payload['sender_id'] ?? ''}';
-    if (senderId.isEmpty || senderId == myId) return;
+    if (senderId.isEmpty || senderId == myId || payload['target_user_id'] != myId) return;
     final signal = obj(payload['signal']);
     final peer = await peerFor(senderId);
     switch (payload['signal_type']) {
@@ -334,12 +334,7 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
         await flushCandidates(senderId, peer);
         final answer = await peer.createAnswer({'offerToReceiveAudio': 1, 'offerToReceiveVideo': 0});
         await peer.setLocalDescription(answer);
-        send({
-          'action': 'group_voice_signal',
-          'room_id': roomId,
-          'signal_type': 'answer',
-          'signal': {'sdp': answer.sdp, 'type': answer.type},
-        });
+        sendSignal(senderId, 'answer', {'sdp': answer.sdp, 'type': answer.type});
       case 'answer':
         await peer.setRemoteDescription(RTCSessionDescription(
           signal['sdp'] as String?,
@@ -395,6 +390,7 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
 
   @override
   void dispose() {
+    unawaited(leaveServer());
     unawaited(socketSubscription?.cancel());
     unawaited(socket?.sink.close());
     for (final peer in peers.values) {
