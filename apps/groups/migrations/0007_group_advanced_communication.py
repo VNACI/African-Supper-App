@@ -38,7 +38,7 @@ class Migration(migrations.Migration):
                 ("updated_at", models.DateTimeField(auto_now=True)),
                 ("title", models.CharField(max_length=160)),
                 ("status", models.CharField(max_length=12, choices=[("active", "Active"), ("ended", "Ended")], default="active")),
-                ("max_participants", models.PositiveSmallIntegerField(default=8)),
+                ("max_participants", models.PositiveSmallIntegerField(default=4)),
                 ("started_at", models.DateTimeField()),
                 ("ended_at", models.DateTimeField(null=True, blank=True)),
                 ("creator", models.ForeignKey(to=settings.AUTH_USER_MODEL, on_delete=django.db.models.deletion.CASCADE)),
