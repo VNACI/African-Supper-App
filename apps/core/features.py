@@ -1089,12 +1089,39 @@ class GroupViewSet(OwnedViewSet):
         if group.owner_id != self.request.user.id and not group.viewer_is_admin:
             raise PermissionDenied("Only group admins can do this.")
 
+    def require_template_feature(self, group, feature):
+        """Enforce the group's enabled workspace sections at the API boundary."""
+        if group.group_type in LEGACY_TEMPLATE_ALIASES:
+            return
+        template = get_group_template(group.group_type)
+        if not template:
+            raise PermissionDenied("This group template is unavailable.")
+        aliases = {
+            "tasks": ("tasks", "assignments"),
+            "events": ("events", "event_schedule"),
+            "library": ("library", "documents"),
+            "polls": ("polls", "team_polls"),
+        }
+        accepted = aliases.get(feature, (feature,))
+        enabled = set(group.enabled_sections or template.get("enabled_features", []))
+        if not enabled.intersection(accepted):
+            raise PermissionDenied("This workspace section is not enabled for this group.")
+
     def require_template_permission(self, group, feature):
+        self.require_template_feature(group, feature)
         if group.group_type in LEGACY_TEMPLATE_ALIASES:
             self.require_admin(group)
             return
         template = get_group_template(group.group_type)
-        policy = (template or {}).get("permissions", {}).get(feature, "admins")
+        policy_keys = {
+            "polls": ("polls", "team_polls"),
+            "library": ("library", "documents"),
+        }
+        policies = template.get("permissions", {})
+        policy = next(
+            (policies[key] for key in policy_keys.get(feature, (feature,)) if key in policies),
+            "admins",
+        )
         if policy != "members":
             self.require_admin(group)
 
@@ -1407,6 +1434,7 @@ class GroupViewSet(OwnedViewSet):
     @transaction.atomic
     def announcements(self, request, pk=None):
         group = self.get_object()
+        self.require_template_feature(group, "announcements")
         if request.method == "GET":
             rows = group.announcements.filter(is_deleted=False).select_related("author")
             expires = request.query_params.get("include_expired")
@@ -1474,6 +1502,7 @@ class GroupViewSet(OwnedViewSet):
     @transaction.atomic
     def announcement_detail(self, request, pk=None, announcement_id=None):
         group = self.get_object()
+        self.require_template_feature(group, "announcements")
         self.require_admin(group)
         row = get_object_or_404(group.announcements, pk=announcement_id, is_deleted=False)
         if request.method == "DELETE":
@@ -1499,6 +1528,7 @@ class GroupViewSet(OwnedViewSet):
     )
     def acknowledge_announcement(self, request, pk=None, announcement_id=None):
         group = self.get_object()
+        self.require_template_feature(group, "announcements")
         row = get_object_or_404(group.announcements, pk=announcement_id, is_deleted=False)
         _, created = AnnouncementAcknowledgement.objects.get_or_create(announcement=row, member=request.user)
         count = row.acknowledgements.count()
@@ -1508,6 +1538,7 @@ class GroupViewSet(OwnedViewSet):
     @transaction.atomic
     def tasks(self, request, pk=None):
         group = self.get_object()
+        self.require_template_feature(group, "tasks")
         if request.method == "GET":
             rows = group.tasks.select_related("creator").prefetch_related("assignments")
             mine = request.query_params.get("mine") == "true"
@@ -1589,6 +1620,7 @@ class GroupViewSet(OwnedViewSet):
     @transaction.atomic
     def task_detail(self, request, pk=None, task_id=None):
         group = self.get_object()
+        self.require_template_feature(group, "tasks")
         row = get_object_or_404(group.tasks, pk=task_id)
         assignment = row.assignments.filter(member=request.user).exists()
         metadata_fields = ("title", "description", "priority", "start_at", "due_at")
@@ -1644,6 +1676,7 @@ class GroupViewSet(OwnedViewSet):
     @transaction.atomic
     def polls(self, request, pk=None):
         group = self.get_object()
+        self.require_template_feature(group, "polls")
         if request.method == "GET":
             rows = group.polls.select_related("creator").prefetch_related("options", "votes")
             page = self.paginate_queryset(rows)
@@ -1715,6 +1748,7 @@ class GroupViewSet(OwnedViewSet):
     @transaction.atomic
     def poll_vote(self, request, pk=None, poll_id=None):
         group = self.get_object()
+        self.require_template_feature(group, "polls")
         row = get_object_or_404(group.polls.select_for_update(), pk=poll_id)
         if row.is_closed or (row.ends_at and row.ends_at <= timezone.now()):
             raise ValidationError("This poll is closed.")
@@ -1738,6 +1772,7 @@ class GroupViewSet(OwnedViewSet):
     @transaction.atomic
     def events(self, request, pk=None):
         group = self.get_object()
+        self.require_template_feature(group, "events")
         if request.method == "GET":
             rows = group.events.select_related("organizer").prefetch_related("attendance")
             if request.query_params.get("past") == "true":
@@ -1804,6 +1839,7 @@ class GroupViewSet(OwnedViewSet):
     @transaction.atomic
     def event_detail(self, request, pk=None, event_id=None):
         group = self.get_object()
+        self.require_template_feature(group, "events")
         self.require_admin(group)
         row = get_object_or_404(group.events, pk=event_id)
         if request.method == "DELETE":
@@ -1867,6 +1903,7 @@ class GroupViewSet(OwnedViewSet):
     @transaction.atomic
     def event_attendance(self, request, pk=None, event_id=None):
         group = self.get_object()
+        self.require_template_feature(group, "events")
         row = get_object_or_404(group.events, pk=event_id)
         if row.is_cancelled:
             raise ValidationError("This event has been cancelled.")
@@ -1899,6 +1936,7 @@ class GroupViewSet(OwnedViewSet):
     @transaction.atomic
     def library(self, request, pk=None):
         group = self.get_object()
+        self.require_template_feature(group, "library")
         if request.method == "GET":
             rows = group.library_files.filter(is_deleted=False).select_related("uploader", "folder")
             search = request.query_params.get("search", "").strip()
@@ -1971,6 +2009,7 @@ class GroupViewSet(OwnedViewSet):
     )
     def library_download(self, request, pk=None, library_id=None):
         group = self.get_object()
+        self.require_template_feature(group, "library")
         row = get_object_or_404(group.library_files, pk=library_id, is_deleted=False)
         if not row.file:
             raise ValidationError("This library resource is a link, not a downloadable file.")
@@ -1985,6 +2024,7 @@ class GroupViewSet(OwnedViewSet):
     @transaction.atomic
     def library_detail(self, request, pk=None, library_id=None):
         group = self.get_object()
+        self.require_template_feature(group, "library")
         self.require_admin(group)
         row = get_object_or_404(group.library_files, pk=library_id)
         if request.method == "DELETE":
