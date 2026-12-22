@@ -12,7 +12,6 @@ from django.utils import timezone
 from apps.authentication.models import Device
 from apps.notifications.models import AppReleaseState, Notification, NotificationPushDelivery
 
-
 RELEASES_URL = "https://api.github.com/repos/VNACI/African-Supper-App/releases?per_page=100"
 CACHE_KEY = "echo.latest_stable_android_release"
 
