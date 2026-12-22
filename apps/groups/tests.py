@@ -387,7 +387,6 @@ class GroupWorkspaceTests(APITestCase):
         )
         self.assertEqual(invalid.status_code, 400)
 
-
     def test_template_poll_permissions_preserve_legacy_group_rules(self):
         self.client.force_authenticate(self.member)
         legacy_group = Group.objects.create(
