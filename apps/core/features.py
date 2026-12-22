@@ -2713,7 +2713,7 @@ class ReminderViewSet(OwnedViewSet):
 
         from apps.authentication.models import Device
 
-        enabled = getattr(settings, "REMINDER_PUSH_ENABLED", False)
+        enabled = getattr(settings, "PUSH_NOTIFICATIONS_ENABLED", getattr(settings, "REMINDER_PUSH_ENABLED", False))
         if request.method == "GET":
             return Response({"available": enabled})
         session_id = request.auth.get("session_id") if request.auth else None
