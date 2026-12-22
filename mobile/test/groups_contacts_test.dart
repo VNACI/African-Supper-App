@@ -117,6 +117,7 @@ void main() {
           group: const {
             'id': 'group',
             'name': 'Community workspace',
+            'group_type': 'general',
             'owner': 'owner',
             'role': 'owner',
             'description': 'A shared community',

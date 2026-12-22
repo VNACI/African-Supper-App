@@ -49,6 +49,11 @@ from apps.groups.models import (
     GroupTaskAssignment,
     Membership,
 )
+from apps.groups.template_registry import (
+    LEGACY_TEMPLATE_ALIASES,
+    get_group_template,
+    public_group_templates,
+)
 from apps.marketplace.models import Listing
 from apps.marketplace.reputation import check_posting, reputation
 from apps.moderation.cases import capture_evidence
@@ -905,12 +910,42 @@ class GroupSerializer(OwnedSerializer):
     avatar_url = serializers.SerializerMethodField()
     cover_url = serializers.SerializerMethodField()
     muted = serializers.BooleanField(source="viewer_muted", read_only=True, default=False)
+    enabled_sections = serializers.ListField(
+        child=serializers.CharField(max_length=48),
+        required=False,
+    )
+    template_config = serializers.SerializerMethodField()
 
     def get_role(self, group):
         user = self.context["request"].user
         if group.owner_id == user.id:
             return "owner"
         return "admin" if group.viewer_is_admin else "member"
+
+    def get_template_config(self, group):
+        template = get_group_template(group.group_type)
+        if template is None:
+            return None
+        if group.enabled_sections or group.group_type not in LEGACY_TEMPLATE_ALIASES:
+            template["enabled_features"] = group.enabled_sections
+        return template
+
+    def validate(self, data):
+        data = super().validate(data)
+        if self.instance and data.get("group_type", self.instance.group_type) != self.instance.group_type:
+            raise ValidationError({"group_type": "A group's template cannot be changed after creation."})
+        return data
+
+    def validate_enabled_sections(self, value):
+        template_id = self.initial_data.get(
+            "group_type",
+            self.instance.group_type if self.instance else "general",
+        )
+        template = get_group_template(template_id)
+        allowed = set(template["sections"]) if template else set()
+        if not set(value).issubset(allowed):
+            raise ValidationError("Choose sections supported by this group template.")
+        return value
 
     def get_avatar_url(self, group):
         if group.avatar:
@@ -940,6 +975,7 @@ class GroupSerializer(OwnedSerializer):
             "admins_only_posting",
             "muted",
             "group_type",
+            "template_config",
             "visibility",
             "rules",
             "enabled_sections",
@@ -981,6 +1017,10 @@ class GroupListSerializer(GroupSerializer):
 
 class GroupViewSet(OwnedViewSet):
     serializer_class = GroupSerializer
+
+    @action(detail=False, methods=["get"], url_path="templates")
+    def templates(self, request):
+        return Response({"results": public_group_templates()})
 
     def get_queryset(self):
         if not family_allows(self.request.user.id, "groups_allowed"):
@@ -1049,6 +1089,15 @@ class GroupViewSet(OwnedViewSet):
         if group.owner_id != self.request.user.id and not group.viewer_is_admin:
             raise PermissionDenied("Only group admins can do this.")
 
+    def require_template_permission(self, group, feature):
+        if group.group_type in LEGACY_TEMPLATE_ALIASES:
+            self.require_admin(group)
+            return
+        template = get_group_template(group.group_type)
+        policy = (template or {}).get("permissions", {}).get(feature, "admins")
+        if policy != "members":
+            self.require_admin(group)
+
     def check_owner(self, group):
         if self.action in {"update", "partial_update"}:
             self.require_admin(group)
@@ -1059,7 +1108,17 @@ class GroupViewSet(OwnedViewSet):
     def perform_create(self, serializer):
         if not family_allows(self.request.user.id, "groups_allowed"):
             raise PermissionDenied("Group access is restricted by your family settings.")
-        group = serializer.save(owner=self.request.user)
+        template_id = serializer.validated_data.get("group_type", "general")
+        template = get_group_template(template_id)
+        requested_sections = serializer.validated_data.get("enabled_sections") or []
+        allowed_sections = set(template["sections"]) if template else set()
+        if requested_sections and not set(requested_sections).issubset(allowed_sections):
+            raise ValidationError({"enabled_sections": "Choose sections supported by this group template."})
+        enabled_sections = requested_sections or (template["enabled_features"] if template else [])
+        group = serializer.save(
+            owner=self.request.user,
+            enabled_sections=enabled_sections,
+        )
         Membership.objects.create(group=group, user=self.request.user, accepted=True)
 
     @action(detail=True, methods=["get"])
@@ -1441,9 +1500,7 @@ class GroupViewSet(OwnedViewSet):
     def acknowledge_announcement(self, request, pk=None, announcement_id=None):
         group = self.get_object()
         row = get_object_or_404(group.announcements, pk=announcement_id, is_deleted=False)
-        _, created = AnnouncementAcknowledgement.objects.get_or_create(
-            announcement=row, member=request.user
-        )
+        _, created = AnnouncementAcknowledgement.objects.get_or_create(announcement=row, member=request.user)
         count = row.acknowledgements.count()
         return Response({"acknowledged": True, "acknowledged_count": count}, status=201 if created else 200)
 
@@ -1481,10 +1538,7 @@ class GroupViewSet(OwnedViewSet):
                         "start_at": row.start_at,
                         "due_at": row.due_at,
                         "creator": creator_data(row.creator, request),
-                        "assignees": [
-                            str(item.member_id)
-                            for item in row.assignments.all()
-                        ],
+                        "assignees": [str(item.member_id) for item in row.assignments.all()],
                     }
                 )
             return self.get_paginated_response(data)
@@ -1512,7 +1566,9 @@ class GroupViewSet(OwnedViewSet):
         if isinstance(assignee_ids, str):
             assignee_ids = [assignee_ids]
         valid_ids = set(
-            group.memberships.filter(accepted=True, user_id__in=assignee_ids).values_list("user_id", flat=True)
+            group.memberships.filter(accepted=True, user_id__in=assignee_ids).values_list(
+                "user_id", flat=True
+            )
         )
         for member_id in valid_ids:
             GroupTaskAssignment.objects.create(task=row, member_id=member_id)
@@ -1538,7 +1594,12 @@ class GroupViewSet(OwnedViewSet):
         metadata_fields = ("title", "description", "priority", "start_at", "due_at")
         has_metadata_update = any(field in request.data for field in metadata_fields)
         if "status" in request.data:
-            if not (row.creator_id == request.user.id or assignment or group.owner_id == request.user.id or group.viewer_is_admin):
+            if not (
+                row.creator_id == request.user.id
+                or assignment
+                or group.owner_id == request.user.id
+                or group.viewer_is_admin
+            ):
                 raise PermissionDenied("Only an assignee or group administrator can change this task.")
             status_value = serializers.ChoiceField(choices=GroupTask.Status.values).run_validation(
                 request.data["status"]
@@ -1556,17 +1617,15 @@ class GroupViewSet(OwnedViewSet):
                 recipients=affected,
             )
         if has_metadata_update and not (
-            group.owner_id == request.user.id
-            or group.viewer_is_admin
-            or row.creator_id == request.user.id
+            group.owner_id == request.user.id or group.viewer_is_admin or row.creator_id == request.user.id
         ):
             raise PermissionDenied("Only the task creator or group administrator can update this task.")
         for field in metadata_fields:
             if field in request.data:
                 if field == "priority":
-                    value = serializers.ChoiceField(
-                        choices=GroupTask.Priority.values
-                    ).run_validation(request.data[field])
+                    value = serializers.ChoiceField(choices=GroupTask.Priority.values).run_validation(
+                        request.data[field]
+                    )
                 elif field in ("start_at", "due_at"):
                     value = serializers.DateTimeField(
                         required=False,
@@ -1613,7 +1672,7 @@ class GroupViewSet(OwnedViewSet):
                     }
                 )
             return self.get_paginated_response(data)
-        self.require_admin(group)
+        self.require_template_permission(group, "polls")
         question = serializers.CharField(max_length=300).run_validation(request.data.get("question"))
         option_values = request.data.get("options") or []
         if len(option_values) < 2:
@@ -1639,9 +1698,7 @@ class GroupViewSet(OwnedViewSet):
             description = "" if isinstance(option, str) else option.get("description", "")
             if not label:
                 raise ValidationError({"options": "Each poll option needs a label."})
-            GroupPollOption.objects.create(
-                poll=row, label=label, description=description, position=position
-            )
+            GroupPollOption.objects.create(poll=row, label=label, description=description, position=position)
         notify_group_activity(
             group,
             request.user,
@@ -1819,9 +1876,9 @@ class GroupViewSet(OwnedViewSet):
             raise ValidationError("This event has ended.")
         if not row.attendance_enabled:
             raise ValidationError("Attendance is disabled for this event.")
-        status_value = serializers.ChoiceField(
-            choices=GroupEventAttendance.Status.values
-        ).run_validation(request.data.get("status"))
+        status_value = serializers.ChoiceField(choices=GroupEventAttendance.Status.values).run_validation(
+            request.data.get("status")
+        )
         prior = GroupEventAttendance.objects.filter(event=row, member=request.user).first()
         attendance, _ = GroupEventAttendance.objects.update_or_create(
             event=row,
@@ -1868,7 +1925,7 @@ class GroupViewSet(OwnedViewSet):
                 for row in page
             ]
             return self.get_paginated_response(data)
-        self.require_admin(group)
+        self.require_template_permission(group, "library")
         title = serializers.CharField(max_length=200).run_validation(request.data.get("title"))
         if not request.data.get("external_link") and not request.FILES.get("file"):
             raise ValidationError({"file": "Upload a file or provide an external link."})

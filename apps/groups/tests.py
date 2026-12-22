@@ -217,7 +217,7 @@ class GroupWorkspaceTests(APITestCase):
         self.assertEqual(acknowledged.status_code, 201)
         self.assertTrue(acknowledged.data["acknowledged"])
 
-    def test_member_cannot_create_tasks_but_can_vote_once(self):
+    def test_member_can_create_template_polls_but_cannot_create_tasks(self):
         self.client.force_authenticate(self.member)
         self.assertEqual(
             self.client.post(
@@ -226,13 +226,11 @@ class GroupWorkspaceTests(APITestCase):
             ).status_code,
             403,
         )
-        self.assertEqual(
-            self.client.post(
-                self.path + "polls/",
-                {"question": "Unauthorized poll", "options": ["Yes", "No"]},
-            ).status_code,
-            403,
+        member_poll = self.client.post(
+            self.path + "polls/",
+            {"question": "Community priority?", "options": ["Health", "Education"]},
         )
+        self.assertEqual(member_poll.status_code, 201, member_poll.data)
         self.client.force_authenticate(self.owner)
         poll = self.client.post(
             self.path + "polls/",
@@ -343,3 +341,79 @@ class GroupWorkspaceTests(APITestCase):
         self.assertEqual(accepted.status_code, 200)
         item.refresh_from_db()
         self.assertIsNotNone(item.read_at)
+
+    def test_ten_group_templates_are_discoverable_and_apply_safe_defaults(self):
+        response = self.client.get("/api/v1/groups/templates/")
+        self.assertEqual(response.status_code, 200)
+        templates = response.data["results"]
+        self.assertEqual(len(templates), 10)
+        self.assertEqual(
+            {item["id"] for item in templates},
+            {
+                "religious",
+                "academic",
+                "osusu",
+                "business",
+                "family",
+                "community",
+                "association",
+                "project",
+                "sports",
+                "events",
+            },
+        )
+
+        created = self.client.post(
+            "/api/v1/groups/",
+            {
+                "name": "Osusu Circle",
+                "description": "Monthly savings group",
+                "group_type": "osusu",
+                "visibility": "private",
+            },
+        )
+        self.assertEqual(created.status_code, 201, created.data)
+        self.assertIn("contributions", created.data["enabled_sections"])
+        self.assertIn("polls", created.data["enabled_sections"])
+        self.assertEqual(created.data["template_config"]["id"], "osusu")
+
+        invalid = self.client.post(
+            "/api/v1/groups/",
+            {
+                "name": "Invalid workspace",
+                "group_type": "academic",
+                "enabled_sections": ["private_wallet_debit"],
+            },
+        )
+        self.assertEqual(invalid.status_code, 400)
+
+    def test_template_poll_permissions_preserve_legacy_group_rules(self):
+        self.client.force_authenticate(self.member)
+        legacy_group = Group.objects.create(
+            owner=self.owner,
+            name="Legacy group",
+            group_type="general",
+        )
+        Membership.objects.create(group=legacy_group, user=self.member, accepted=True)
+        legacy_poll = self.client.post(
+            f"/api/v1/groups/{legacy_group.id}/polls/",
+            {"question": "Legacy poll?", "options": ["Yes", "No"]},
+        )
+        self.assertEqual(legacy_poll.status_code, 403)
+
+        study_group = Group.objects.create(
+            owner=self.owner,
+            name="Study Circle",
+            group_type="academic",
+        )
+        Membership.objects.create(group=study_group, user=self.member, accepted=True)
+        poll = self.client.post(
+            f"/api/v1/groups/{study_group.id}/polls/",
+            {"question": "Which topic next?", "options": ["Python", "Django"]},
+        )
+        self.assertEqual(poll.status_code, 201, poll.data)
+        library_file = self.client.post(
+            f"/api/v1/groups/{study_group.id}/library/",
+            {"title": "Study notes", "external_link": "https://example.test/notes"},
+        )
+        self.assertEqual(library_file.status_code, 201, library_file.data)
