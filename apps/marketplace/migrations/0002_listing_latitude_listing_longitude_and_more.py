@@ -6,23 +6,23 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('marketplace', '0001_initial'),
+        ("marketplace", "0001_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='listing',
-            name='latitude',
+            model_name="listing",
+            name="latitude",
             field=models.DecimalField(blank=True, decimal_places=2, max_digits=4, null=True),
         ),
         migrations.AddField(
-            model_name='listing',
-            name='longitude',
+            model_name="listing",
+            name="longitude",
             field=models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True),
         ),
         migrations.AddField(
-            model_name='listing',
-            name='trading_area',
+            model_name="listing",
+            name="trading_area",
             field=models.CharField(blank=True, max_length=100),
         ),
     ]

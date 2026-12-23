@@ -6,18 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('authentication', '0006_device_refresh_retry'),
+        ("authentication", "0006_device_refresh_retry"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='device',
-            name='signup_retry_key_hash',
-            field=models.CharField(blank=True, default='', max_length=64),
+            model_name="device",
+            name="signup_retry_key_hash",
+            field=models.CharField(blank=True, default="", max_length=64),
         ),
         migrations.AddField(
-            model_name='device',
-            name='signup_retry_until',
+            model_name="device",
+            name="signup_retry_until",
             field=models.DateTimeField(blank=True, null=True),
         ),
     ]

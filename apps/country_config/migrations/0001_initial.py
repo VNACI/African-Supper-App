@@ -9,79 +9,152 @@ class Migration(migrations.Migration):
 
     initial = True
 
-    dependencies = [
-    ]
+    dependencies = []
 
     operations = [
         migrations.CreateModel(
-            name='Currency',
+            name="Currency",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('code', models.CharField(help_text='ISO 4217 currency code, e.g. SLE', max_length=3, unique=True)),
-                ('name', models.CharField(max_length=64)),
-                ('symbol', models.CharField(max_length=8)),
-                ('decimal_places', models.PositiveSmallIntegerField(default=2)),
-                ('is_active', models.BooleanField(default=True)),
+                (
+                    "id",
+                    models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "code",
+                    models.CharField(help_text="ISO 4217 currency code, e.g. SLE", max_length=3, unique=True),
+                ),
+                ("name", models.CharField(max_length=64)),
+                ("symbol", models.CharField(max_length=8)),
+                ("decimal_places", models.PositiveSmallIntegerField(default=2)),
+                ("is_active", models.BooleanField(default=True)),
             ],
             options={
-                'verbose_name_plural': 'currencies',
-                'ordering': ['code'],
+                "verbose_name_plural": "currencies",
+                "ordering": ["code"],
             },
         ),
         migrations.CreateModel(
-            name='Country',
+            name="Country",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('iso_code', models.CharField(help_text='ISO 3166-1 alpha-2, e.g. SL', max_length=2, unique=True)),
-                ('name', models.CharField(max_length=100)),
-                ('phone_code', models.CharField(help_text='International dialing code, e.g. +232', max_length=8)),
-                ('default_language', models.CharField(default='en', help_text='BCP-47 language tag', max_length=10)),
-                ('is_active', models.BooleanField(default=False, help_text='Whether the platform is live in this country')),
-                ('launch_date', models.DateField(blank=True, null=True)),
-                ('kyc_required_for_wallet', models.BooleanField(default=True)),
-                ('max_unverified_wallet_balance', models.DecimalField(decimal_places=2, default=0, help_text='Wallet balance ceiling before KYC is mandatory, in default_currency', max_digits=14)),
-                ('max_daily_transaction_limit', models.DecimalField(decimal_places=2, default=0, help_text='Max cumulative daily P2P/wallet transaction amount, in default_currency', max_digits=14)),
-                ('default_currency', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='countries', to='country_config.currency')),
+                (
+                    "id",
+                    models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "iso_code",
+                    models.CharField(help_text="ISO 3166-1 alpha-2, e.g. SL", max_length=2, unique=True),
+                ),
+                ("name", models.CharField(max_length=100)),
+                (
+                    "phone_code",
+                    models.CharField(help_text="International dialing code, e.g. +232", max_length=8),
+                ),
+                (
+                    "default_language",
+                    models.CharField(default="en", help_text="BCP-47 language tag", max_length=10),
+                ),
+                (
+                    "is_active",
+                    models.BooleanField(
+                        default=False, help_text="Whether the platform is live in this country"
+                    ),
+                ),
+                ("launch_date", models.DateField(blank=True, null=True)),
+                ("kyc_required_for_wallet", models.BooleanField(default=True)),
+                (
+                    "max_unverified_wallet_balance",
+                    models.DecimalField(
+                        decimal_places=2,
+                        default=0,
+                        help_text="Wallet balance ceiling before KYC is mandatory, in default_currency",
+                        max_digits=14,
+                    ),
+                ),
+                (
+                    "max_daily_transaction_limit",
+                    models.DecimalField(
+                        decimal_places=2,
+                        default=0,
+                        help_text="Max cumulative daily P2P/wallet transaction amount, in default_currency",
+                        max_digits=14,
+                    ),
+                ),
+                (
+                    "default_currency",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="countries",
+                        to="country_config.currency",
+                    ),
+                ),
             ],
             options={
-                'verbose_name_plural': 'countries',
-                'ordering': ['name'],
+                "verbose_name_plural": "countries",
+                "ordering": ["name"],
             },
         ),
         migrations.CreateModel(
-            name='CountryFeatureFlag',
+            name="CountryFeatureFlag",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('feature_key', models.SlugField(help_text='e.g. wallet, marketplace, transport, jobs, events', max_length=64)),
-                ('is_enabled', models.BooleanField(default=False)),
-                ('notes', models.CharField(blank=True, max_length=255)),
-                ('country', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='feature_flags', to='country_config.country')),
+                (
+                    "id",
+                    models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "feature_key",
+                    models.SlugField(
+                        help_text="e.g. wallet, marketplace, transport, jobs, events", max_length=64
+                    ),
+                ),
+                ("is_enabled", models.BooleanField(default=False)),
+                ("notes", models.CharField(blank=True, max_length=255)),
+                (
+                    "country",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="feature_flags",
+                        to="country_config.country",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['country', 'feature_key'],
-                'unique_together': {('country', 'feature_key')},
+                "ordering": ["country", "feature_key"],
+                "unique_together": {("country", "feature_key")},
             },
         ),
         migrations.CreateModel(
-            name='MobileMoneyProvider',
+            name="MobileMoneyProvider",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('name', models.CharField(help_text='e.g. Orange Money, Africell Money, MTN MoMo', max_length=100)),
-                ('provider_code', models.SlugField(help_text='Internal identifier used by apps.payments')),
-                ('is_active', models.BooleanField(default=True)),
-                ('country', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='mobile_money_providers', to='country_config.country')),
+                (
+                    "id",
+                    models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "name",
+                    models.CharField(help_text="e.g. Orange Money, Africell Money, MTN MoMo", max_length=100),
+                ),
+                ("provider_code", models.SlugField(help_text="Internal identifier used by apps.payments")),
+                ("is_active", models.BooleanField(default=True)),
+                (
+                    "country",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="mobile_money_providers",
+                        to="country_config.country",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['country', 'name'],
-                'unique_together': {('country', 'provider_code')},
+                "ordering": ["country", "name"],
+                "unique_together": {("country", "provider_code")},
             },
         ),
     ]

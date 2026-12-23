@@ -7,30 +7,44 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('gifts', '0003_gift_coin_cost_gift_gift_coin_cost_positive'),
-        ('groups', '0004_groupmessage_birthday_for'),
-        ('ledger', '0002_initial'),
+        ("gifts", "0003_gift_coin_cost_gift_gift_coin_cost_positive"),
+        ("groups", "0004_groupmessage_birthday_for"),
+        ("ledger", "0002_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='giftreceipt',
-            name='birthday_group',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='groups.group'),
+            model_name="giftreceipt",
+            name="birthday_group",
+            field=models.ForeignKey(
+                blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to="groups.group"
+            ),
         ),
         migrations.AddField(
-            model_name='giftreceipt',
-            name='coin_cost_at_purchase',
+            model_name="giftreceipt",
+            name="coin_cost_at_purchase",
             field=models.PositiveIntegerField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='giftreceipt',
-            name='creator_pool_transfer',
-            field=models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='birthday_creator_pool_receipt', to='ledger.transfer'),
+            model_name="giftreceipt",
+            name="creator_pool_transfer",
+            field=models.OneToOneField(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="birthday_creator_pool_receipt",
+                to="ledger.transfer",
+            ),
         ),
         migrations.AddField(
-            model_name='giftreceipt',
-            name='platform_transfer',
-            field=models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='birthday_platform_receipt', to='ledger.transfer'),
+            model_name="giftreceipt",
+            name="platform_transfer",
+            field=models.OneToOneField(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="birthday_platform_receipt",
+                to="ledger.transfer",
+            ),
         ),
     ]

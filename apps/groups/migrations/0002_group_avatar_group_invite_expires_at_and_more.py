@@ -7,53 +7,55 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('groups', '0001_initial'),
+        ("groups", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='group',
-            name='avatar',
-            field=models.ImageField(blank=True, upload_to='group-avatars/'),
+            model_name="group",
+            name="avatar",
+            field=models.ImageField(blank=True, upload_to="group-avatars/"),
         ),
         migrations.AddField(
-            model_name='group',
-            name='invite_expires_at',
+            model_name="group",
+            name="invite_expires_at",
             field=models.DateTimeField(editable=False, null=True),
         ),
         migrations.AddField(
-            model_name='group',
-            name='invite_token',
+            model_name="group",
+            name="invite_token",
             field=models.UUIDField(editable=False, null=True, unique=True),
         ),
         migrations.AddField(
-            model_name='groupmessage',
-            name='client_id',
+            model_name="groupmessage",
+            name="client_id",
             field=models.UUIDField(editable=False, null=True),
         ),
         migrations.AddField(
-            model_name='groupmessage',
-            name='duration_seconds',
+            model_name="groupmessage",
+            name="duration_seconds",
             field=models.PositiveSmallIntegerField(null=True),
         ),
         migrations.AddField(
-            model_name='groupmessage',
-            name='voice_file',
-            field=models.FileField(blank=True, upload_to='group-voice/'),
+            model_name="groupmessage",
+            name="voice_file",
+            field=models.FileField(blank=True, upload_to="group-voice/"),
         ),
         migrations.AddField(
-            model_name='membership',
-            name='is_admin',
+            model_name="membership",
+            name="is_admin",
             field=models.BooleanField(default=False),
         ),
         migrations.AlterField(
-            model_name='groupmessage',
-            name='body',
+            model_name="groupmessage",
+            name="body",
             field=models.CharField(blank=True, max_length=4000),
         ),
         migrations.AddConstraint(
-            model_name='groupmessage',
-            constraint=models.UniqueConstraint(fields=('group', 'author', 'client_id'), name='unique_group_message_client_id'),
+            model_name="groupmessage",
+            constraint=models.UniqueConstraint(
+                fields=("group", "author", "client_id"), name="unique_group_message_client_id"
+            ),
         ),
     ]

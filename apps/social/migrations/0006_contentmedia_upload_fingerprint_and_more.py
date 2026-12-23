@@ -7,24 +7,26 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('social', '0005_bookmark'),
-        ('stories', '0005_story_allow_photo_downloads'),
+        ("social", "0005_bookmark"),
+        ("stories", "0005_story_allow_photo_downloads"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='contentmedia',
-            name='upload_fingerprint',
+            model_name="contentmedia",
+            name="upload_fingerprint",
             field=models.CharField(blank=True, editable=False, max_length=64),
         ),
         migrations.AddField(
-            model_name='contentmedia',
-            name='upload_key',
+            model_name="contentmedia",
+            name="upload_key",
             field=models.UUIDField(editable=False, null=True),
         ),
         migrations.AddConstraint(
-            model_name='contentmedia',
-            constraint=models.UniqueConstraint(fields=('owner', 'upload_key'), name='unique_community_upload_key'),
+            model_name="contentmedia",
+            constraint=models.UniqueConstraint(
+                fields=("owner", "upload_key"), name="unique_community_upload_key"
+            ),
         ),
     ]

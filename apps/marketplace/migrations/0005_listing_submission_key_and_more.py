@@ -7,20 +7,22 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('businesses', '0002_sync_business_owners'),
-        ('country_config', '0001_initial'),
-        ('marketplace', '0004_marketplaceappeal'),
+        ("businesses", "0002_sync_business_owners"),
+        ("country_config", "0001_initial"),
+        ("marketplace", "0004_marketplaceappeal"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='listing',
-            name='submission_key',
+            model_name="listing",
+            name="submission_key",
             field=models.UUIDField(editable=False, null=True),
         ),
         migrations.AddConstraint(
-            model_name='listing',
-            constraint=models.UniqueConstraint(fields=('owner', 'submission_key'), name='unique_listing_submission'),
+            model_name="listing",
+            constraint=models.UniqueConstraint(
+                fields=("owner", "submission_key"), name="unique_listing_submission"
+            ),
         ),
     ]

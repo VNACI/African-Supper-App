@@ -7,14 +7,16 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('businesses', '0001_initial'),
-        ('marketplace', '0002_listing_latitude_listing_longitude_and_more'),
+        ("businesses", "0001_initial"),
+        ("marketplace", "0002_listing_latitude_listing_longitude_and_more"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='listing',
-            name='business',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='businesses.business'),
+            model_name="listing",
+            name="business",
+            field=models.ForeignKey(
+                blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to="businesses.business"
+            ),
         ),
     ]
