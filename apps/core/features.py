@@ -25,6 +25,7 @@ from apps.core.access import blocked_ids
 from apps.core.branding import WORDS
 from apps.core.media_validation import clean_photo, validate_recorded_wave
 from apps.groups.media import delete_file, private_group_file
+from apps.groups.specialist_api import GroupSpecialistMixin
 from apps.groups.messages import (
     copy_recording,
     direct_forward_source,
@@ -1189,7 +1190,7 @@ class GroupListSerializer(GroupSerializer):
         }
 
 
-class GroupViewSet(OwnedViewSet):
+class GroupViewSet(GroupSpecialistMixin, OwnedViewSet):
     serializer_class = GroupSerializer
 
     @action(detail=False, methods=["get"], url_path="templates")
