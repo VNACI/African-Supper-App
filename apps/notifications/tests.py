@@ -176,3 +176,40 @@ class ReminderTests(APITestCase):
         self.assertEqual(str(response.data["results"][0]["id"]), str(near.id))
         self.assertAlmostEqual(response.data["results"][0]["distance_km"], 111.2, delta=1)
         self.assertEqual(self.client.get("/api/v1/marketplace/listings/?lat=nan&lon=0").status_code, 400)
+
+
+class NotificationPushTests(APITestCase):
+    @override_settings(PUSH_NOTIFICATIONS_ENABLED=True)
+    def test_marketplace_push_is_generic_and_delivery_is_recorded(self):
+        user = get_user_model().objects.create_user(
+            phone_number="+23276000888", password="Testing-Password-42!"
+        )
+        device = Device.objects.create(
+            user=user, device_id="market-test", platform="android", push_token="fake-token"
+        )
+        notification = Notification.objects.create(
+            user=user,
+            kind="business_listing",
+            text="A private store has posted a sensitive item",
+        )
+        with (
+            patch("firebase_admin.get_app", side_effect=ValueError),
+            patch("firebase_admin.initialize_app", return_value=object()),
+            patch("apps.notifications.management.commands.send_notification_push.send_notification") as send,
+        ):
+            call_command("send_notification_push", verbosity=0)
+        send.assert_called_once()
+        self.assertEqual(send.call_args.args[0].push_token, device.push_token)
+        notification.refresh_from_db()
+        self.assertIsNotNone(notification.push_sent_at)
+        self.assertEqual(notification.push_attempts, 1)
+
+    @override_settings(PUSH_NOTIFICATIONS_ENABLED=False)
+    def test_notification_push_is_disabled_by_default(self):
+        user = get_user_model().objects.create_user(
+            phone_number="+23276000889", password="Testing-Password-42!"
+        )
+        Notification.objects.create(user=user, kind="business_listing", text="New listing")
+        with patch("apps.notifications.management.commands.send_notification_push.send_notification") as send:
+            call_command("send_notification_push", verbosity=0)
+        send.assert_not_called()

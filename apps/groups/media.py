@@ -30,11 +30,7 @@ def delete_file(field):
 @receiver(post_delete, sender=Group)
 @receiver(post_delete, sender=GroupMessage)
 def purge_group_file(sender, instance, **kwargs):
-    fields = (
-        [instance.avatar, instance.cover]
-        if sender is Group
-        else [instance.voice_file]
-    )
+    fields = [instance.avatar, instance.cover] if sender is Group else [instance.voice_file]
     for field in fields:
         transaction.on_commit(lambda field=field: delete_file(field))
 

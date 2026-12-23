@@ -259,3 +259,148 @@ class GroupLibraryFile(BaseModel):
     class Meta:
         ordering = ["-is_pinned", "-created_at"]
         indexes = [models.Index(fields=["group", "is_deleted", "is_pinned"], name="group_library_active_idx")]
+
+
+class GroupIntroduction(BaseModel):
+    """A member-authored introduction visible only inside its group."""
+
+    group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="introductions")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    headline = models.CharField(max_length=100, blank=True)
+    introduction = models.CharField(max_length=1000)
+    interests = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["group", "user"], name="unique_group_member_introduction")
+        ]
+
+
+class GroupVoiceRoom(BaseModel):
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Active"
+        ENDED = "ended", "Ended"
+
+    group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="voice_rooms")
+    creator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    title = models.CharField(max_length=160)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.ACTIVE)
+    max_participants = models.PositiveSmallIntegerField(default=4)
+    started_at = models.DateTimeField()
+    ended_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+        indexes = [models.Index(fields=["group", "status"], name="group_voice_room_active_idx")]
+
+
+class GroupVoiceParticipant(BaseModel):
+    room = models.ForeignKey(GroupVoiceRoom, on_delete=models.CASCADE, related_name="participants")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    joined_at = models.DateTimeField()
+    left_at = models.DateTimeField(null=True, blank=True)
+    is_muted = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["room", "user"], name="unique_group_voice_participant")
+        ]
+        indexes = [models.Index(fields=["room", "left_at"], name="grp_voice_part_live_idx")]
+
+
+class GroupSpecialistRecord(BaseModel):
+    """Private structured workspace record for template-specific group workflows."""
+
+    class Kind(models.TextChoices):
+        OSUSU_CYCLE = "osusu_cycle", "Osusu savings cycle"
+        OSUSU_CONTRIBUTION = "osusu_contribution", "Osusu contribution"
+        ACADEMIC_RESEARCH = "academic_research", "Research project"
+        ACADEMIC_SUBMISSION = "academic_submission", "Research submission"
+        ASSOCIATION_APPLICATION = "association_application", "Committee application"
+        ASSOCIATION_ELECTION = "association_election", "Association election"
+        ASSOCIATION_CANDIDATE = "association_candidate", "Election candidate"
+        ASSOCIATION_RESOLUTION = "association_resolution", "Association resolution"
+        SPORTS_FIXTURE = "sports_fixture", "Sports fixture"
+        SPORTS_TRAINING = "sports_training", "Training session"
+        SPORTS_PLAYER_STATUS = "sports_player_status", "Player availability"
+        COMMUNITY_FUNDRAISER = "community_fundraiser", "Community fundraiser"
+        PROJECT_MILESTONE = "project_milestone", "Project milestone"
+        EVENT_BUDGET_ITEM = "event_budget_item", "Event budget item"
+        RELIGIOUS_PRAYER_REQUEST = "religious_prayer_request", "Prayer request"
+        BUSINESS_SALES_TARGET = "business_sales_target", "Business sales target"
+        FAMILY_RESPONSIBILITY = "family_responsibility", "Family responsibility"
+        COMMUNITY_VOLUNTEER = "community_volunteer", "Volunteer registration"
+        PROJECT_DELIVERABLE = "project_deliverable", "Project deliverable"
+        EVENT_VENUE_OPTION = "event_venue_option", "Event venue option"
+        EVENT_RESPONSIBILITY = "event_responsibility", "Event responsibility"
+
+    group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="specialist_records")
+    kind = models.CharField(max_length=40, choices=Kind.choices)
+    title = models.CharField(max_length=200)
+    body = models.CharField(max_length=4000, blank=True)
+    status = models.CharField(max_length=24, default="open")
+    amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=8, blank=True)
+    starts_at = models.DateTimeField(null=True, blank=True)
+    ends_at = models.DateTimeField(null=True, blank=True)
+    due_at = models.DateTimeField(null=True, blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="group_specialist_created"
+    )
+    member = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="group_specialist_member",
+    )
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="group_specialist_reviewed",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["group", "kind", "status"], name="grp_specialist_kind_idx"),
+            models.Index(fields=["group", "due_at"], name="grp_specialist_due_idx"),
+        ]
+
+
+class GroupSpecialistVote(BaseModel):
+    """One ballot per eligible group member per election; choice stays private."""
+
+    record = models.ForeignKey(GroupSpecialistRecord, on_delete=models.CASCADE, related_name="ballots")
+    voter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    choice = models.CharField(max_length=200)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["record", "voter"], name="unique_specialist_election_ballot")
+        ]
+
+
+class GroupSpecialistAttendance(BaseModel):
+    """Member attendance for a sports fixture or training session."""
+
+    class Status(models.TextChoices):
+        PRESENT = "present", "Present"
+        ABSENT = "absent", "Absent"
+        LATE = "late", "Late"
+        EXCUSED = "excused", "Excused"
+
+    record = models.ForeignKey(GroupSpecialistRecord, on_delete=models.CASCADE, related_name="attendance")
+    member = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    status = models.CharField(max_length=12, choices=Status.choices)
+    note = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["record", "member"], name="unique_specialist_attendance")
+        ]
+        indexes = [models.Index(fields=["record", "status"], name="grp_specialist_att_idx")]

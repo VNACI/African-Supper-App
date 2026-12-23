@@ -841,7 +841,7 @@ class _ChatState extends State<ChatPage> with WidgetsBindingObserver {
               m['body'] is String &&
               (m['body'] as String).trim().isNotEmpty)
             const PopupMenuItem(
-                value: 'translate', child: EchoLabel('Translate with Google')),
+                value: 'translate', child: EchoLabel('Translate to my language')),
           const PopupMenuItem(value: 'forward', child: EchoLabel('Forward')),
           if (widget.group &&
               (m['author'] == widget.api.userId ||

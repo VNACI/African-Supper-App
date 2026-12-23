@@ -25,7 +25,7 @@ The Flutter CI builds now include `API_BASE_URL=https://sankofa-connect-api.onre
 - Free Render sleeps after inactivity; first access can be slow. This is not dependable always-on messaging infrastructure.
 - Private Neon media storage is enabled as of November 4. Direct-chat photo and voice-note uploads/downloads passed live verification. Group attachments remain out of scope.
 - Reminder records and shared invitations remain usable. **Automatic background reminder delivery is not configured** because this setup has no paid cron/worker. Manual test delivery can run against the test database. Do not promise scheduled push alerts.
-- Firebase push, SMS/email OTP and money transfers remain disabled.
+- Firebase push, SMS/email OTP and money transfers remain disabled. The generic `send_notification_push` command is available for a production scheduler; enable `PUSH_NOTIFICATIONS_ENABLED` only after Firebase service-account credentials are configured, and schedule the command every minute. The free Render Blueprint intentionally creates no cron/worker, so it does not deliver background push notifications.
 - Free Redis is a small non-persistent cache; cache/presence/rate-limit state can reset. Durable account/chat/reminder records belong in Neon.
 - Neon and Render have free usage quotas. Keep free plans and confirm billing/spend settings before use; no promise of unlimited capacity is made.
 - Email-only password recovery and production retention/deletion scheduling still need completion before broad public launch.

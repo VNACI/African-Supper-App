@@ -103,9 +103,20 @@ def main():
             headers = ["-H", "Content-Type: application/json"]
             if token:
                 headers += ["-H", "Authorization: Bearer " + token]
-            result = sp.run(["curl", "-fsS", "--max-time", "120", *headers, "--data-binary", "@-",
-                             "https://echo-app-guide.lunarguide1.chatgpt.site/api/v1/" + path],
-                            input=json.dumps(data).encode(), capture_output=True)
+            result = sp.run(
+                [
+                    "curl",
+                    "-fsS",
+                    "--max-time",
+                    "120",
+                    *headers,
+                    "--data-binary",
+                    "@-",
+                    "https://echo-app-guide.lunarguide1.chatgpt.site/api/v1/" + path,
+                ],
+                input=json.dumps(data).encode(),
+                capture_output=True,
+            )
             if result.returncode:
                 raise RuntimeError("Website request failed at " + path)
             return json.loads(result.stdout or b"{}")

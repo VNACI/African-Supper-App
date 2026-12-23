@@ -227,7 +227,7 @@ abstract final class AppTheme {
         horizontalTitleGap: EchoSpace.md,
         minVerticalPadding: EchoSpace.xs,
       ),
-      dialogTheme: DialogTheme(
+      dialogTheme: DialogThemeData(
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(EchoSpace.sheetRadius)),
         backgroundColor: scheme.surface,
@@ -278,7 +278,7 @@ abstract final class AppTheme {
         selectedLabelTextStyle: typography.labelMedium?.copyWith(color: nav),
         unselectedIconTheme: IconThemeData(color: scheme.onSurfaceVariant),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 0,
         color: scheme.surface,
         shape: RoundedRectangleBorder(

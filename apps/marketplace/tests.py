@@ -1,11 +1,14 @@
 import uuid
+from io import BytesIO
 
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
 from rest_framework.test import APITestCase
 
-from apps.businesses.models import Business
+from apps.businesses.models import Business, BusinessFollow
 from apps.country_config.models import Currency
-from apps.marketplace.models import Listing
+from apps.marketplace.models import Listing, ListingImage
 from apps.marketplace.reputation import reputation
 from apps.notifications.models import Notification
 from apps.orders.models import Order
@@ -191,3 +194,153 @@ class MarketplaceReputationTests(APITestCase):
         self.assertFalse(self.listing.is_published)
         self.client.force_authenticate(self.seller)
         self.assertEqual(self.client.post("/api/v1/marketplace/listings/", self.payload).status_code, 403)
+
+
+class MarketplaceStorefrontTests(APITestCase):
+    def setUp(self):
+        user = get_user_model()
+        self.seller = user.objects.create_user(email="store-owner@example.invalid")
+        self.buyer = user.objects.create_user(email="store-follower@example.invalid")
+        self.currency = Currency.objects.create(code="SLE", name="Leone")
+        self.client.force_authenticate(self.seller)
+        response = self.client.post(
+            "/api/v1/businesses/",
+            {
+                "name": "Freetown Foods",
+                "description": "Fresh local produce",
+                "category": "Food",
+                "location": "Freetown",
+                "is_published": True,
+            },
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        self.business_id = response.data["id"]
+
+    @staticmethod
+    def photo(name="store.jpg"):
+        image = Image.new("RGB", (32, 32), color=(224, 101, 45))
+        stream = BytesIO()
+        image.save(stream, format="JPEG")
+        return SimpleUploadedFile(name, stream.getvalue(), content_type="image/jpeg")
+
+    def test_following_a_store_notifies_followers_of_new_listings(self):
+        self.client.force_authenticate(self.buyer)
+        followed = self.client.post(f"/api/v1/businesses/{self.business_id}/follow/")
+        self.assertEqual(followed.status_code, 200, followed.data)
+        self.assertTrue(followed.data["following"])
+        self.assertEqual(BusinessFollow.objects.filter(business_id=self.business_id).count(), 1)
+
+        self.client.force_authenticate(self.seller)
+        response = self.client.post(
+            "/api/v1/marketplace/listings/",
+            {
+                "business": self.business_id,
+                "title": "Fresh cassava",
+                "description": "Locally harvested",
+                "price": "25.00",
+                "currency": self.currency.id,
+                "stock": 5,
+                "is_published": True,
+            },
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        notification = Notification.objects.get(user=self.buyer, kind="business_listing")
+        self.assertEqual(notification.target_type, "listing")
+        self.assertEqual(str(notification.target_id), response.data["id"])
+
+        self.client.force_authenticate(self.buyer)
+        unfollowed = self.client.delete(f"/api/v1/businesses/{self.business_id}/follow/")
+        self.assertEqual(unfollowed.status_code, 200)
+        self.assertFalse(BusinessFollow.objects.filter(business_id=self.business_id).exists())
+
+    def test_storefront_and_listing_images_are_owner_controlled(self):
+        business_media = self.client.post(
+            f"/api/v1/businesses/{self.business_id}/media/",
+            {"kind": "logo", "file": self.photo()},
+            format="multipart",
+        )
+        self.assertEqual(business_media.status_code, 200, business_media.data)
+        self.assertEqual(business_media.data["logo_path"], f"businesses/{self.business_id}/media/logo/")
+        self.assertEqual(
+            self.client.get(f"/api/v1/businesses/{self.business_id}/media/logo/").status_code,
+            200,
+        )
+
+        listing = self.client.post(
+            "/api/v1/marketplace/listings/",
+            {
+                "business": self.business_id,
+                "title": "Palm oil",
+                "description": "Fresh palm oil",
+                "price": "45.00",
+                "currency": self.currency.id,
+                "stock": 3,
+                "is_published": True,
+            },
+        )
+        self.assertEqual(listing.status_code, 201, listing.data)
+        image = self.client.post(
+            f"/api/v1/marketplace/listings/{listing.data['id']}/images/",
+            {"image": self.photo("palm-oil.jpg")},
+            format="multipart",
+        )
+        self.assertEqual(image.status_code, 201, image.data)
+        self.assertEqual(ListingImage.objects.filter(listing_id=listing.data["id"]).count(), 1)
+
+        self.client.force_authenticate(self.buyer)
+        self.assertEqual(
+            self.client.get(
+                f"/api/v1/marketplace/listings/{listing.data['id']}/images/{image.data['id']}/"
+            ).status_code,
+            200,
+        )
+        denied = self.client.post(
+            f"/api/v1/marketplace/listings/{listing.data['id']}/images/",
+            {"image": self.photo("other.jpg")},
+            format="multipart",
+        )
+        self.assertEqual(denied.status_code, 403)
+
+    def test_followers_are_notified_when_a_draft_is_first_published(self):
+        self.client.force_authenticate(self.buyer)
+        self.client.post(f"/api/v1/businesses/{self.business_id}/follow/")
+        self.client.force_authenticate(self.seller)
+        listing = self.client.post(
+            "/api/v1/marketplace/listings/",
+            {
+                "business": self.business_id,
+                "title": "Fresh ginger",
+                "description": "Local ginger",
+                "price": "12.00",
+                "currency": self.currency.id,
+                "stock": 8,
+                "is_published": False,
+            },
+        )
+        self.assertEqual(listing.status_code, 201, listing.data)
+        self.assertFalse(Notification.objects.filter(user=self.buyer, kind="business_listing").exists())
+        published = self.client.patch(
+            f"/api/v1/marketplace/listings/{listing.data['id']}/",
+            {"is_published": True},
+        )
+        self.assertEqual(published.status_code, 200, published.data)
+        self.assertEqual(Notification.objects.filter(user=self.buyer, kind="business_listing").count(), 1)
+
+    def test_vendor_can_publish_a_service_listing(self):
+        response = self.client.post(
+            "/api/v1/marketplace/listings/",
+            {
+                "business": self.business_id,
+                "title": "Home electrical repairs",
+                "description": "Residential electrical repair service",
+                "listing_type": "service",
+                "category": "Home Services",
+                "price": "150.00",
+                "currency": self.currency.id,
+                "stock": 4,
+                "is_published": True,
+            },
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["listing_type"], "service")
+        self.assertEqual(response.data["category"], "Home Services")

@@ -63,6 +63,13 @@ class _TranslationSheetState extends State<_TranslationSheet> {
     }
   }
 
+  Future<void> translateToMyLanguage() {
+    final language = Localizations.localeOf(context).languageCode.toLowerCase();
+    return language == 'fr'
+        ? translate(TranslateLanguage.english, TranslateLanguage.french)
+        : translate(TranslateLanguage.french, TranslateLanguage.english);
+  }
+
   @override
   Widget build(BuildContext context) => SafeArea(
         child: ConstrainedBox(
@@ -83,22 +90,33 @@ class _TranslationSheetState extends State<_TranslationSheet> {
                     busy ? null : (value) => setState(() => mobileData = value),
                 title: const EchoLabel('Allow mobile data for the download'),
               ),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                OutlinedButton(
-                  onPressed: busy
-                      ? null
-                      : () => translate(
-                          TranslateLanguage.english, TranslateLanguage.french),
-                  child: const EchoLabel('English to French'),
-                ),
-                OutlinedButton(
-                  onPressed: busy
-                      ? null
-                      : () => translate(
-                          TranslateLanguage.french, TranslateLanguage.english),
-                  child: const EchoLabel('French to English'),
-                )
-              ]),
+              FilledButton.icon(
+                onPressed: busy ? null : translateToMyLanguage,
+                icon: const Icon(Icons.translate),
+                label: const EchoLabel('Translate to my language'),
+              ),
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: const EchoLabel('Choose translation direction'),
+                children: [
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    OutlinedButton(
+                      onPressed: busy
+                          ? null
+                          : () => translate(
+                              TranslateLanguage.english, TranslateLanguage.french),
+                      child: const EchoLabel('English to French'),
+                    ),
+                    OutlinedButton(
+                      onPressed: busy
+                          ? null
+                          : () => translate(
+                              TranslateLanguage.french, TranslateLanguage.english),
+                      child: const EchoLabel('French to English'),
+                    ),
+                  ]),
+                ],
+              ),
               if (busy) ...[
                 const LinearProgressIndicator(),
                 const EchoLabel('Preparing translation…'),

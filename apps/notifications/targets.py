@@ -71,12 +71,17 @@ def notification_target(user, kind, ident):
 
         if not family_allows(user.id, "groups_allowed"):
             return None
-        membership = Membership.objects.filter(
-            group_id=ident,
-            user=user,
-            accepted=False,
-            group__owner__is_active=True,
-        ).exclude(group__owner_id__in=blocked_ids(user)).select_related("group").first()
+        membership = (
+            Membership.objects.filter(
+                group_id=ident,
+                user=user,
+                accepted=False,
+                group__owner__is_active=True,
+            )
+            .exclude(group__owner_id__in=blocked_ids(user))
+            .select_related("group")
+            .first()
+        )
         if membership:
             return {
                 "type": "group_invitation",

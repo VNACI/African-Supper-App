@@ -128,9 +128,7 @@ def notify_group_activity(group, actor, kind, text, *, recipients=None):
         members = members.filter(user_id__in=recipients)
     blocked = blocked_ids(actor)
     recipient_ids = list(
-        members.exclude(user_id=actor.pk)
-        .exclude(user_id__in=blocked)
-        .values_list("user_id", flat=True)
+        members.exclude(user_id=actor.pk).exclude(user_id__in=blocked).values_list("user_id", flat=True)
     )
     if not recipient_ids:
         return
