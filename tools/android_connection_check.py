@@ -1,6 +1,7 @@
 """Exercise account creation and password sign-in on a disposable Android emulator."""
 
 import json
+import os
 import re
 import secrets
 import subprocess
