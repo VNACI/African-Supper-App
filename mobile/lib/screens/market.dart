@@ -325,6 +325,11 @@ class _MarketState extends State<MarketPage> {
                     alignment: AlignmentDirectional.centerStart,
                     child: Wrap(spacing: EchoSpace.sm, children: [
                       TextButton.icon(
+                        onPressed: () => go(c, BusinessesPage(api: widget.api)),
+                        icon: const Icon(Icons.storefront_outlined, size: 18),
+                        label: const EchoLabel('Businesses'),
+                      ),
+                      TextButton.icon(
                         onPressed: () => go(c, OrdersPage(api: widget.api)),
                         icon: const Icon(Icons.receipt_long_outlined, size: 18),
                         label: const EchoLabel('Orders'),
