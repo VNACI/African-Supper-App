@@ -1373,18 +1373,42 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
     }
     String mode = 'single';
     bool anonymous = false;
+    bool pinNotice = true;
+    bool allowNoticeComments = true;
     final accepted = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, refreshDialog) => AlertDialog(
-          title: Text(switch (kind) {
-            'announcements' => 'New announcement',
-            'tasks' => 'Create task',
-            'polls' => 'Create poll',
-            'events' => 'Create event',
-            'library' => 'Add resource',
-            _ => 'Create item',
-          }),
+          title: kind == 'announcements'
+              ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: Theme.of(dialogContext).colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(Icons.campaign_rounded,
+                        color: Theme.of(dialogContext).colorScheme.onPrimaryContainer),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('New notice'),
+                      const SizedBox(height: 3),
+                      Text('Share an important update with your group.',
+                          style: Theme.of(dialogContext).textTheme.bodySmall),
+                    ],
+                  )),
+                ])
+              : Text(switch (kind) {
+                  'tasks' => 'Create task',
+                  'polls' => 'Create poll',
+                  'events' => 'Create event',
+                  'library' => 'Add resource',
+                  _ => 'Create item',
+                }),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextField(
@@ -1405,8 +1429,45 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
                     labelText: kind == 'announcements' ? 'Announcement' : 'Description',
                   ),
                 ),
-              if (kind == 'announcements')
-                TextField(controller: extra, decoration: const InputDecoration(labelText: 'Optional link')),
+              if (kind == 'announcements') ...[
+                TextField(
+                  controller: extra,
+                  keyboardType: TextInputType.url,
+                  decoration: const InputDecoration(
+                    labelText: 'Add a link (optional)',
+                    prefixIcon: Icon(Icons.link_rounded),
+                    filled: true,
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(dialogContext).colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  child: Column(children: [
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(Icons.push_pin_outlined),
+                      title: const Text('Pin this notice'),
+                      subtitle: const Text('Keep it at the top of the noticeboard'),
+                      value: pinNotice,
+                      onChanged: (value) => refreshDialog(() => pinNotice = value),
+                    ),
+                    const Divider(height: 1),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(Icons.forum_outlined),
+                      title: const Text('Allow comments'),
+                      subtitle: const Text('Let members discuss this notice'),
+                      value: allowNoticeComments,
+                      onChanged: (value) => refreshDialog(() => allowNoticeComments = value),
+                    ),
+                  ]),
+                ),
+              ],
               if (kind == 'tasks') ...[
                 TextField(
                   controller: extra,
@@ -1508,7 +1569,13 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
     final body = <String, dynamic>{};
     switch (kind) {
       case 'announcements':
-        body.addAll({'title': headline, 'body': description.text.trim(), 'link': extra.text.trim()});
+        body.addAll({
+          'title': headline,
+          'body': description.text.trim(),
+          'link': extra.text.trim(),
+          'pinned': pinNotice,
+          'comments_enabled': allowNoticeComments,
+        });
         break;
       case 'tasks':
         final priority = extra.text.trim().isEmpty ? 'normal' : extra.text.trim();
