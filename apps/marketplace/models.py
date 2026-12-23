@@ -53,3 +53,12 @@ class MarketplaceAppeal(BaseModel):
                 fields=["seller"], condition=models.Q(status="pending"), name="one_pending_marketplace_appeal"
             )
         ]
+
+
+class ListingImage(BaseModel):
+    listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name="images")
+    image = models.ImageField(upload_to="marketplace/listings/")
+    position = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "created_at"]
