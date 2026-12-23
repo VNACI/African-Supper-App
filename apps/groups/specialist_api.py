@@ -3,7 +3,7 @@
 from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers
@@ -29,6 +29,13 @@ WORKFLOWS = {
     "community_fundraiser": ("community", "fundraising", True),
     "project_milestone": ("project", "milestones", True),
     "event_budget_item": ("events", "budget", True),
+    "religious_prayer_request": ("religious", "prayer_requests", False),
+    "business_sales_target": ("business", "sales_targets", True),
+    "family_responsibility": ("family", "responsibilities", False),
+    "community_volunteer": ("community", "volunteers", False),
+    "project_deliverable": ("project", "deliverables", False),
+    "event_venue_option": ("events", "venue_selection", False),
+    "event_responsibility": ("events", "responsibilities", False),
 }
 
 MONEY_KINDS = {"osusu_contribution", "community_fundraiser", "event_budget_item"}
@@ -48,6 +55,13 @@ ALLOWED_STATUSES = {
     "community_fundraiser": {"draft", "open", "paused", "completed", "cancelled"},
     "project_milestone": {"not_started", "in_progress", "blocked", "completed"},
     "event_budget_item": {"planned", "committed", "paid", "cancelled"},
+    "religious_prayer_request": {"open", "answered", "closed"},
+    "business_sales_target": {"planned", "in_progress", "achieved", "missed"},
+    "family_responsibility": {"open", "claimed", "in_progress", "completed"},
+    "community_volunteer": {"registered", "confirmed", "attended", "withdrawn"},
+    "project_deliverable": {"submitted", "under_review", "accepted", "revision_requested"},
+    "event_venue_option": {"proposed", "shortlisted", "selected", "rejected"},
+    "event_responsibility": {"open", "assigned", "in_progress", "completed"},
 }
 
 
@@ -75,10 +89,18 @@ class GroupSpecialistMixin:
                 kind="association_candidate", metadata__election_id=str(record.id), status="approved"
             ).count()
             data["ballot_count"] = record.ballots.count()
-            if include_votes:
-                data["results"] = list(
-                    record.ballots.values("choice").order_by("choice").annotate(total=Count("id"))
-                )
+            if record.status in {"closed", "published"}:
+                counts = record.ballots.values("choice").order_by("choice").annotate(total=Count("id"))
+                candidates = {
+                    str(item.id): item.title
+                    for item in record.group.specialist_records.filter(
+                        kind="association_candidate", metadata__election_id=str(record.id), status="approved"
+                    )
+                }
+                data["results"] = [
+                    {"candidate_id": row["choice"], "candidate": candidates.get(row["choice"], "Withdrawn candidate"), "votes": row["total"]}
+                    for row in counts
+                ]
         return data
 
     @action(detail=True, methods=["get", "post"], url_path="specialist")
@@ -94,7 +116,7 @@ class GroupSpecialistMixin:
                 rows = group.specialist_records.all()
             # Financial history is private to its owner and group administrators.
             if group.group_type == "osusu" and not (group.owner_id == request.user.id or group.viewer_is_admin):
-                rows = rows.filter(member=request.user)
+                rows = rows.filter(Q(kind="osusu_cycle") | Q(member=request.user))
             return Response({"results": [self._specialist_record_data(row, request.user) for row in rows[:100]]})
 
         kind = serializers.ChoiceField(choices=GroupSpecialistRecord.Kind.choices).run_validation(
@@ -169,6 +191,26 @@ class GroupSpecialistMixin:
             due_at=optional_datetime("due_at"),
         )
         return Response(self._specialist_record_data(row, request.user), status=201)
+
+    @action(detail=True, methods=["get"], url_path="specialist-summary")
+    def specialist_summary(self, request, pk=None):
+        group = self.get_object()
+        self._specialist_feature(group, "osusu_cycle")
+        if group.owner_id != request.user.id and not group.viewer_is_admin:
+            rows = group.specialist_records.filter(kind="osusu_contribution", member=request.user)
+        else:
+            rows = group.specialist_records.filter(kind="osusu_contribution")
+        from django.db.models import Sum
+        totals = {}
+        for row in rows.filter(status="confirmed").values("currency").annotate(total=Sum("amount")):
+            totals[row["currency"]] = str(row["total"] or Decimal("0.00"))
+        return Response({
+            "confirmed_totals": totals,
+            "pending_count": rows.filter(status="pending").count(),
+            "confirmed_count": rows.filter(status="confirmed").count(),
+            "rejected_count": rows.filter(status="rejected").count(),
+            "record_scope": "group" if group.owner_id == request.user.id or group.viewer_is_admin else "member",
+        })
 
     @action(detail=True, methods=["patch", "delete"], url_path=r"specialist/(?P<record_id>[0-9a-fA-F-]{36})")
     @transaction.atomic
