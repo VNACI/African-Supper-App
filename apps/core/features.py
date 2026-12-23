@@ -587,7 +587,10 @@ class BusinessViewSet(OwnedViewSet):
         except (ValueError, OSError, SyntaxError):
             raise ValidationError({"file": "Choose a valid JPEG, PNG, WebP or GIF image."}) from None
         field = getattr(business, kind)
+        previous_name = field.name if field else None
         field.save(f"{kind}.jpg", cleaned, save=True)
+        if previous_name:
+            field.storage.delete(previous_name)
         return Response({f"{kind}_path": f"businesses/{business.id}/media/{kind}/"})
 
     @action(detail=True, methods=["get"], url_path=r"media/(?P<kind>logo|cover)")
