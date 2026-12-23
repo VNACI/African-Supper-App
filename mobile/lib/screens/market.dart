@@ -331,7 +331,7 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
           'is_published': d['is_published'] == 'true'
         }));
     final listingId = '${p?['id'] ?? savedListing['id'] ?? ''}';
-    if (listingId.isEmpty) {
+    if (photoSelection.value.isNotEmpty && listingId.isEmpty) {
       throw ApiException('The listing was saved, but its photo upload could not start. Reopen the listing and add photos.');
     }
     for (final file in List<XFile>.of(photoSelection.value)) {
