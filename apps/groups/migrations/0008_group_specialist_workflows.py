@@ -71,4 +71,28 @@ class Migration(migrations.Migration):
             model_name="groupspecialistvote",
             constraint=models.UniqueConstraint(fields=("record", "voter"), name="unique_specialist_election_ballot"),
         ),
+
+        migrations.CreateModel(
+            name="GroupSpecialistAttendance",
+            fields=[
+                ("id", models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False, serialize=False)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("status", models.CharField(max_length=12, choices=[
+                    ("present", "Present"), ("absent", "Absent"),
+                    ("late", "Late"), ("excused", "Excused"),
+                ])),
+                ("note", models.CharField(blank=True, max_length=300)),
+                ("member", models.ForeignKey(to=settings.AUTH_USER_MODEL, on_delete=django.db.models.deletion.CASCADE)),
+                ("record", models.ForeignKey(to="groups.groupspecialistrecord", on_delete=django.db.models.deletion.CASCADE, related_name="attendance")),
+            ],
+        ),
+        migrations.AddConstraint(
+            model_name="groupspecialistattendance",
+            constraint=models.UniqueConstraint(fields=("record", "member"), name="unique_specialist_attendance"),
+        ),
+        migrations.AddIndex(
+            model_name="groupspecialistattendance",
+            index=models.Index(fields=["record", "status"], name="grp_specialist_att_idx"),
+        ),
     ]
