@@ -9,76 +9,65 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("stories", "0001_initial"),
+        ('stories', '0001_initial'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name="StoryReaction",
+            name='StoryReaction',
             fields=[
-                (
-                    "id",
-                    models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False),
-                ),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                ("updated_at", models.DateTimeField(auto_now=True)),
+                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
             ],
         ),
         migrations.AddField(
-            model_name="story",
-            name="is_hidden",
+            model_name='story',
+            name='is_hidden',
             field=models.BooleanField(default=False),
         ),
         migrations.AddField(
-            model_name="story",
-            name="publish_key",
+            model_name='story',
+            name='publish_key',
             field=models.UUIDField(editable=False, null=True),
         ),
         migrations.AddField(
-            model_name="story",
-            name="selected_contacts",
-            field=models.ManyToManyField(blank=True, related_name="+", to=settings.AUTH_USER_MODEL),
+            model_name='story',
+            name='selected_contacts',
+            field=models.ManyToManyField(blank=True, related_name='+', to=settings.AUTH_USER_MODEL),
         ),
         migrations.AlterField(
-            model_name="story",
-            name="audience",
-            field=models.CharField(
-                choices=[("private", "Only me"), ("contacts", "Contacts"), ("selected", "Selected contacts")],
-                default="contacts",
-                max_length=10,
-            ),
+            model_name='story',
+            name='audience',
+            field=models.CharField(choices=[('private', 'Only me'), ('contacts', 'Contacts'), ('selected', 'Selected contacts')], default='contacts', max_length=10),
         ),
         migrations.AlterField(
-            model_name="story",
-            name="body",
+            model_name='story',
+            name='body',
             field=models.CharField(blank=True, max_length=1000),
         ),
         migrations.AlterField(
-            model_name="story",
-            name="expires_at",
+            model_name='story',
+            name='expires_at',
             field=models.DateTimeField(db_index=True),
         ),
         migrations.AddConstraint(
-            model_name="story",
-            constraint=models.UniqueConstraint(
-                fields=("owner", "publish_key"), name="unique_story_publish_key"
-            ),
+            model_name='story',
+            constraint=models.UniqueConstraint(fields=('owner', 'publish_key'), name='unique_story_publish_key'),
         ),
         migrations.AddField(
-            model_name="storyreaction",
-            name="story",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.CASCADE, related_name="reactions", to="stories.story"
-            ),
+            model_name='storyreaction',
+            name='story',
+            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='reactions', to='stories.story'),
         ),
         migrations.AddField(
-            model_name="storyreaction",
-            name="user",
+            model_name='storyreaction',
+            name='user',
             field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL),
         ),
         migrations.AddConstraint(
-            model_name="storyreaction",
-            constraint=models.UniqueConstraint(fields=("story", "user"), name="unique_story_reaction"),
+            model_name='storyreaction',
+            constraint=models.UniqueConstraint(fields=('story', 'user'), name='unique_story_reaction'),
         ),
     ]

@@ -11,43 +11,25 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ("country_config", "0001_initial"),
+        ('country_config', '0001_initial'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name="Wallet",
+            name='Wallet',
             fields=[
-                (
-                    "id",
-                    models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False),
-                ),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                ("updated_at", models.DateTimeField(auto_now=True)),
-                ("balance", models.DecimalField(decimal_places=2, default=0, max_digits=18)),
-                ("is_verified", models.BooleanField(default=False)),
-                ("is_frozen", models.BooleanField(default=False)),
-                (
-                    "currency",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.PROTECT, to="country_config.currency"
-                    ),
-                ),
-                (
-                    "user",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL
-                    ),
-                ),
+                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
+                ('balance', models.DecimalField(decimal_places=2, default=0, max_digits=18)),
+                ('is_verified', models.BooleanField(default=False)),
+                ('is_frozen', models.BooleanField(default=False)),
+                ('currency', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='country_config.currency')),
+                ('user', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL)),
             ],
             options={
-                "constraints": [
-                    models.UniqueConstraint(fields=("user", "currency"), name="unique_user_currency_wallet"),
-                    models.CheckConstraint(
-                        condition=models.Q(("balance__gte", 0)), name="wallet_nonnegative"
-                    ),
-                ],
+                'constraints': [models.UniqueConstraint(fields=('user', 'currency'), name='unique_user_currency_wallet'), models.CheckConstraint(condition=models.Q(('balance__gte', 0)), name='wallet_nonnegative')],
             },
         ),
     ]

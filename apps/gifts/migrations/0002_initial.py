@@ -9,20 +9,18 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ("gifts", "0001_initial"),
-        ("ledger", "0001_initial"),
+        ('gifts', '0001_initial'),
+        ('ledger', '0001_initial'),
     ]
 
     operations = [
         migrations.AddField(
-            model_name="giftreceipt",
-            name="transfer",
-            field=models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, to="ledger.transfer"),
+            model_name='giftreceipt',
+            name='transfer',
+            field=models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, to='ledger.transfer'),
         ),
         migrations.AddConstraint(
-            model_name="gift",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("price__gt", 0)), name="gift_price_positive"
-            ),
+            model_name='gift',
+            constraint=models.CheckConstraint(condition=models.Q(('price__gt', 0)), name='gift_price_positive'),
         ),
     ]

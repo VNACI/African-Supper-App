@@ -6,17 +6,12 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("moderation", "0002_report_category_report_decision_and_more"),
+        ('moderation', '0002_report_category_report_decision_and_more'),
     ]
 
     operations = [
         migrations.AlterModelOptions(
-            name="report",
-            options={
-                "permissions": [
-                    ("take_down_reported_content", "Can take down content from a moderation report"),
-                    ("warn_reported_account", "Can warn an account from a moderation report"),
-                ]
-            },
+            name='report',
+            options={'permissions': [('take_down_reported_content', 'Can take down content from a moderation report'), ('warn_reported_account', 'Can warn an account from a moderation report')]},
         ),
     ]

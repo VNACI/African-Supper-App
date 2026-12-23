@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("profiles", "0004_familylink"),
+        ('profiles', '0004_familylink'),
     ]
 
     operations = [
         migrations.AddField(
-            model_name="profile",
-            name="allow_followers",
+            model_name='profile',
+            name='allow_followers',
             field=models.BooleanField(default=True),
         ),
     ]

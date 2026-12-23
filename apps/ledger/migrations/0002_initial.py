@@ -9,42 +9,31 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ("ledger", "0001_initial"),
-        ("wallet", "0001_initial"),
+        ('ledger', '0001_initial'),
+        ('wallet', '0001_initial'),
     ]
 
     operations = [
         migrations.AddField(
-            model_name="transfer",
-            name="recipient",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.PROTECT, related_name="credits", to="wallet.wallet"
-            ),
+            model_name='transfer',
+            name='recipient',
+            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='credits', to='wallet.wallet'),
         ),
         migrations.AddField(
-            model_name="transfer",
-            name="sender",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.PROTECT, related_name="debits", to="wallet.wallet"
-            ),
+            model_name='transfer',
+            name='sender',
+            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='debits', to='wallet.wallet'),
         ),
         migrations.AddConstraint(
-            model_name="transfer",
-            constraint=models.UniqueConstraint(
-                fields=("sender", "idempotency_key"), name="unique_transfer_request"
-            ),
+            model_name='transfer',
+            constraint=models.UniqueConstraint(fields=('sender', 'idempotency_key'), name='unique_transfer_request'),
         ),
         migrations.AddConstraint(
-            model_name="transfer",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("amount__gt", 0)), name="transfer_positive"
-            ),
+            model_name='transfer',
+            constraint=models.CheckConstraint(condition=models.Q(('amount__gt', 0)), name='transfer_positive'),
         ),
         migrations.AddConstraint(
-            model_name="transfer",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("sender", models.F("recipient")), _negated=True),
-                name="transfer_distinct_wallets",
-            ),
+            model_name='transfer',
+            constraint=models.CheckConstraint(condition=models.Q(('sender', models.F('recipient')), _negated=True), name='transfer_distinct_wallets'),
         ),
     ]

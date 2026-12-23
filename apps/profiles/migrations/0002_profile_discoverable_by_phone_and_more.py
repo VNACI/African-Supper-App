@@ -6,40 +6,28 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("profiles", "0001_initial"),
+        ('profiles', '0001_initial'),
     ]
 
     operations = [
         migrations.AddField(
-            model_name="profile",
-            name="discoverable_by_phone",
+            model_name='profile',
+            name='discoverable_by_phone',
             field=models.BooleanField(default=False),
         ),
         migrations.AlterField(
-            model_name="profile",
-            name="call_permission",
-            field=models.CharField(
-                choices=[("everyone", "Everyone"), ("contacts", "My contacts only"), ("nobody", "Nobody")],
-                default="contacts",
-                max_length=10,
-            ),
+            model_name='profile',
+            name='call_permission',
+            field=models.CharField(choices=[('everyone', 'Everyone'), ('contacts', 'My contacts only'), ('nobody', 'Nobody')], default='contacts', max_length=10),
         ),
         migrations.AlterField(
-            model_name="profile",
-            name="profile_visibility",
-            field=models.CharField(
-                choices=[("everyone", "Everyone"), ("contacts", "My contacts only"), ("nobody", "Nobody")],
-                default="contacts",
-                max_length=10,
-            ),
+            model_name='profile',
+            name='profile_visibility',
+            field=models.CharField(choices=[('everyone', 'Everyone'), ('contacts', 'My contacts only'), ('nobody', 'Nobody')], default='contacts', max_length=10),
         ),
         migrations.AlterField(
-            model_name="profile",
-            name="status_visibility",
-            field=models.CharField(
-                choices=[("everyone", "Everyone"), ("contacts", "My contacts only"), ("nobody", "Nobody")],
-                default="nobody",
-                max_length=10,
-            ),
+            model_name='profile',
+            name='status_visibility',
+            field=models.CharField(choices=[('everyone', 'Everyone'), ('contacts', 'My contacts only'), ('nobody', 'Nobody')], default='nobody', max_length=10),
         ),
     ]

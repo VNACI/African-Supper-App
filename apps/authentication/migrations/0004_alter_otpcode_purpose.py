@@ -6,24 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("authentication", "0003_device_session_key"),
+        ('authentication', '0003_device_session_key'),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name="otpcode",
-            name="purpose",
-            field=models.CharField(
-                choices=[
-                    ("registration", "Registration"),
-                    ("login", "Login"),
-                    ("password_reset", "Password Reset"),
-                    ("reactivation", "Account Reactivation"),
-                    ("email_login", "Email Login"),
-                    ("email_verification", "Email Verification"),
-                    ("account_deletion", "Account Deletion"),
-                ],
-                max_length=20,
-            ),
+            model_name='otpcode',
+            name='purpose',
+            field=models.CharField(choices=[('registration', 'Registration'), ('login', 'Login'), ('password_reset', 'Password Reset'), ('reactivation', 'Account Reactivation'), ('email_login', 'Email Login'), ('email_verification', 'Email Verification'), ('account_deletion', 'Account Deletion')], max_length=20),
         ),
     ]

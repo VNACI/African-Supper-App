@@ -6,15 +6,15 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("authentication", "0004_alter_otpcode_purpose"),
+        ('authentication', '0004_alter_otpcode_purpose'),
     ]
 
     operations = [
         migrations.CreateModel(
-            name="OTPGate",
+            name='OTPGate',
             fields=[
-                ("key", models.CharField(max_length=64, primary_key=True, serialize=False)),
-                ("updated_at", models.DateTimeField(auto_now=True)),
+                ('key', models.CharField(max_length=64, primary_key=True, serialize=False)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
             ],
         ),
     ]

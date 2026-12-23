@@ -6,54 +6,33 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("moderation", "0001_initial"),
+        ('moderation', '0001_initial'),
     ]
 
     operations = [
         migrations.AddField(
-            model_name="report",
-            name="category",
-            field=models.CharField(
-                choices=[
-                    ("spam", "Spam"),
-                    ("harassment", "Harassment"),
-                    ("scam", "Scam or impersonation"),
-                    ("unsafe", "Unsafe content"),
-                    ("privacy", "Privacy violation"),
-                    ("other", "Other"),
-                ],
-                default="other",
-                max_length=24,
-            ),
+            model_name='report',
+            name='category',
+            field=models.CharField(choices=[('spam', 'Spam'), ('harassment', 'Harassment'), ('scam', 'Scam or impersonation'), ('unsafe', 'Unsafe content'), ('privacy', 'Privacy violation'), ('other', 'Other')], default='other', max_length=24),
         ),
         migrations.AddField(
-            model_name="report",
-            name="decision",
+            model_name='report',
+            name='decision',
             field=models.CharField(blank=True, max_length=16),
         ),
         migrations.AddField(
-            model_name="report",
-            name="decision_reason",
+            model_name='report',
+            name='decision_reason',
             field=models.CharField(blank=True, max_length=1000),
         ),
         migrations.AddField(
-            model_name="report",
-            name="evidence",
+            model_name='report',
+            name='evidence',
             field=models.JSONField(blank=True, default=dict),
         ),
         migrations.AlterField(
-            model_name="report",
-            name="target_type",
-            field=models.CharField(
-                choices=[
-                    ("post", "Post"),
-                    ("listing", "Listing"),
-                    ("user", "User"),
-                    ("story", "Story"),
-                    ("comment", "Comment"),
-                    ("message", "Chat message"),
-                ],
-                max_length=16,
-            ),
+            model_name='report',
+            name='target_type',
+            field=models.CharField(choices=[('post', 'Post'), ('listing', 'Listing'), ('user', 'User'), ('story', 'Story'), ('comment', 'Comment'), ('message', 'Chat message')], max_length=16),
         ),
     ]

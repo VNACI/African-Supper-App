@@ -18,41 +18,20 @@ class Migration(migrations.Migration):
         migrations.AddField("business", "website", models.URLField(blank=True, max_length=240)),
         migrations.AddField("business", "location", models.CharField(blank=True, max_length=120)),
         migrations.AddField("business", "logo", models.ImageField(blank=True, upload_to="businesses/logos/")),
-        migrations.AddField(
-            "business", "cover", models.ImageField(blank=True, upload_to="businesses/covers/")
-        ),
+        migrations.AddField("business", "cover", models.ImageField(blank=True, upload_to="businesses/covers/")),
         migrations.CreateModel(
             name="BusinessFollow",
             fields=[
-                (
-                    "id",
-                    models.UUIDField(primary_key=True, serialize=False, editable=False, default=uuid.uuid4),
-                ),
+                ("id", models.UUIDField(primary_key=True, serialize=False, editable=False, default=uuid.uuid4)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
-                (
-                    "business",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="followers",
-                        to="businesses.business",
-                    ),
-                ),
-                (
-                    "follower",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="business_follows",
-                        to=settings.AUTH_USER_MODEL,
-                    ),
-                ),
+                ("business", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="followers", to="businesses.business")),
+                ("follower", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="business_follows", to=settings.AUTH_USER_MODEL)),
             ],
             options={"abstract": False},
         ),
         migrations.AddConstraint(
             model_name="businessfollow",
-            constraint=models.UniqueConstraint(
-                fields=("follower", "business"), name="unique_business_follow"
-            ),
+            constraint=models.UniqueConstraint(fields=("follower", "business"), name="unique_business_follow"),
         ),
     ]

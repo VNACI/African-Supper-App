@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("social", "0002_communityactivity_contentmedia_follow_postactivity_and_more"),
+        ('social', '0002_communityactivity_contentmedia_follow_postactivity_and_more'),
     ]
 
     operations = [
         migrations.AddField(
-            model_name="post",
-            name="allow_video_downloads",
+            model_name='post',
+            name='allow_video_downloads',
             field=models.BooleanField(default=False),
         ),
     ]

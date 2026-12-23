@@ -9,214 +9,162 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("social", "0001_initial"),
-        ("stories", "0002_storyreaction_story_is_hidden_story_publish_key_and_more"),
+        ('social', '0001_initial'),
+        ('stories', '0002_storyreaction_story_is_hidden_story_publish_key_and_more'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name="CommunityActivity",
+            name='CommunityActivity',
             fields=[
-                (
-                    "id",
-                    models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False),
-                ),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                ("updated_at", models.DateTimeField(auto_now=True)),
-                ("day", models.DateField()),
+                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
+                ('day', models.DateField()),
             ],
         ),
         migrations.CreateModel(
-            name="ContentMedia",
+            name='ContentMedia',
             fields=[
-                (
-                    "id",
-                    models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False),
-                ),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                ("updated_at", models.DateTimeField(auto_now=True)),
-                ("file", models.FileField(upload_to="community/")),
-                ("cover", models.FileField(blank=True, upload_to="community/")),
-                ("kind", models.CharField(choices=[("photo", "Photo"), ("video", "Video")], max_length=5)),
-                ("duration_seconds", models.PositiveSmallIntegerField(default=0)),
-                ("position", models.PositiveSmallIntegerField(default=0)),
+                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
+                ('file', models.FileField(upload_to='community/')),
+                ('cover', models.FileField(blank=True, upload_to='community/')),
+                ('kind', models.CharField(choices=[('photo', 'Photo'), ('video', 'Video')], max_length=5)),
+                ('duration_seconds', models.PositiveSmallIntegerField(default=0)),
+                ('position', models.PositiveSmallIntegerField(default=0)),
             ],
             options={
-                "ordering": ["position", "id"],
+                'ordering': ['position', 'id'],
             },
         ),
         migrations.CreateModel(
-            name="Follow",
+            name='Follow',
             fields=[
-                (
-                    "id",
-                    models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False),
-                ),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                ("updated_at", models.DateTimeField(auto_now=True)),
+                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
             ],
         ),
         migrations.CreateModel(
-            name="PostActivity",
+            name='PostActivity',
             fields=[
-                (
-                    "id",
-                    models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False),
-                ),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                ("updated_at", models.DateTimeField(auto_now=True)),
-                ("viewer_key", models.CharField(max_length=64)),
-                ("day", models.DateField()),
-                ("viewed", models.BooleanField(default=False)),
-                ("shared", models.BooleanField(default=False)),
-                ("watch_seconds", models.PositiveSmallIntegerField(default=0)),
-                ("completed", models.BooleanField(default=False)),
+                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
+                ('viewer_key', models.CharField(max_length=64)),
+                ('day', models.DateField()),
+                ('viewed', models.BooleanField(default=False)),
+                ('shared', models.BooleanField(default=False)),
+                ('watch_seconds', models.PositiveSmallIntegerField(default=0)),
+                ('completed', models.BooleanField(default=False)),
             ],
         ),
         migrations.CreateModel(
-            name="Repost",
+            name='Repost',
             fields=[
-                (
-                    "id",
-                    models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False),
-                ),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                ("updated_at", models.DateTimeField(auto_now=True)),
+                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
             ],
         ),
         migrations.AddField(
-            model_name="comment",
-            name="is_hidden",
+            model_name='comment',
+            name='is_hidden',
             field=models.BooleanField(default=False),
         ),
         migrations.AddField(
-            model_name="post",
-            name="publish_key",
+            model_name='post',
+            name='publish_key',
             field=models.UUIDField(editable=False, null=True),
         ),
         migrations.AlterField(
-            model_name="post",
-            name="audience",
-            field=models.CharField(
-                choices=[
-                    ("private", "Only me"),
-                    ("contacts", "Contacts"),
-                    ("followers", "Followers"),
-                    ("public", "Public"),
-                ],
-                default="private",
-                max_length=10,
-            ),
+            model_name='post',
+            name='audience',
+            field=models.CharField(choices=[('private', 'Only me'), ('contacts', 'Contacts'), ('followers', 'Followers'), ('public', 'Public')], default='private', max_length=10),
         ),
         migrations.AlterField(
-            model_name="post",
-            name="body",
+            model_name='post',
+            name='body',
             field=models.TextField(blank=True, max_length=4000),
         ),
         migrations.AddConstraint(
-            model_name="post",
-            constraint=models.UniqueConstraint(
-                fields=("author", "publish_key"), name="unique_post_publish_key"
-            ),
+            model_name='post',
+            constraint=models.UniqueConstraint(fields=('author', 'publish_key'), name='unique_post_publish_key'),
         ),
         migrations.AddField(
-            model_name="communityactivity",
-            name="user",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.CASCADE, related_name="+", to=settings.AUTH_USER_MODEL
-            ),
+            model_name='communityactivity',
+            name='user',
+            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='+', to=settings.AUTH_USER_MODEL),
         ),
         migrations.AddField(
-            model_name="contentmedia",
-            name="owner",
+            model_name='contentmedia',
+            name='owner',
             field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL),
         ),
         migrations.AddField(
-            model_name="contentmedia",
-            name="post",
-            field=models.ForeignKey(
-                null=True, on_delete=django.db.models.deletion.CASCADE, related_name="media", to="social.post"
-            ),
+            model_name='contentmedia',
+            name='post',
+            field=models.ForeignKey(null=True, on_delete=django.db.models.deletion.CASCADE, related_name='media', to='social.post'),
         ),
         migrations.AddField(
-            model_name="contentmedia",
-            name="story",
-            field=models.ForeignKey(
-                null=True,
-                on_delete=django.db.models.deletion.CASCADE,
-                related_name="media",
-                to="stories.story",
-            ),
+            model_name='contentmedia',
+            name='story',
+            field=models.ForeignKey(null=True, on_delete=django.db.models.deletion.CASCADE, related_name='media', to='stories.story'),
         ),
         migrations.AddField(
-            model_name="follow",
-            name="author",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.CASCADE,
-                related_name="social_followers",
-                to=settings.AUTH_USER_MODEL,
-            ),
+            model_name='follow',
+            name='author',
+            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='social_followers', to=settings.AUTH_USER_MODEL),
         ),
         migrations.AddField(
-            model_name="follow",
-            name="follower",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.CASCADE, related_name="+", to=settings.AUTH_USER_MODEL
-            ),
+            model_name='follow',
+            name='follower',
+            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='+', to=settings.AUTH_USER_MODEL),
         ),
         migrations.AddField(
-            model_name="postactivity",
-            name="post",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.CASCADE, related_name="activity", to="social.post"
-            ),
+            model_name='postactivity',
+            name='post',
+            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='activity', to='social.post'),
         ),
         migrations.AddField(
-            model_name="repost",
-            name="post",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.CASCADE, related_name="reposts", to="social.post"
-            ),
+            model_name='repost',
+            name='post',
+            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='reposts', to='social.post'),
         ),
         migrations.AddField(
-            model_name="repost",
-            name="user",
+            model_name='repost',
+            name='user',
             field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL),
         ),
         migrations.AddIndex(
-            model_name="communityactivity",
-            index=models.Index(fields=["day"], name="social_comm_day_57312b_idx"),
+            model_name='communityactivity',
+            index=models.Index(fields=['day'], name='social_comm_day_57312b_idx'),
         ),
         migrations.AddConstraint(
-            model_name="communityactivity",
-            constraint=models.UniqueConstraint(fields=("user", "day"), name="unique_community_activity_day"),
+            model_name='communityactivity',
+            constraint=models.UniqueConstraint(fields=('user', 'day'), name='unique_community_activity_day'),
         ),
         migrations.AddConstraint(
-            model_name="contentmedia",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("post__isnull", True), ("story__isnull", True), _connector="OR"),
-                name="media_has_at_most_one_parent",
-            ),
+            model_name='contentmedia',
+            constraint=models.CheckConstraint(condition=models.Q(('post__isnull', True), ('story__isnull', True), _connector='OR'), name='media_has_at_most_one_parent'),
         ),
         migrations.AddConstraint(
-            model_name="follow",
-            constraint=models.UniqueConstraint(fields=("follower", "author"), name="unique_social_follow"),
+            model_name='follow',
+            constraint=models.UniqueConstraint(fields=('follower', 'author'), name='unique_social_follow'),
         ),
         migrations.AddConstraint(
-            model_name="follow",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("follower", models.F("author")), _negated=True), name="no_self_follow"
-            ),
+            model_name='follow',
+            constraint=models.CheckConstraint(condition=models.Q(('follower', models.F('author')), _negated=True), name='no_self_follow'),
         ),
         migrations.AddConstraint(
-            model_name="postactivity",
-            constraint=models.UniqueConstraint(
-                fields=("post", "viewer_key", "day"), name="unique_daily_post_activity"
-            ),
+            model_name='postactivity',
+            constraint=models.UniqueConstraint(fields=('post', 'viewer_key', 'day'), name='unique_daily_post_activity'),
         ),
         migrations.AddConstraint(
-            model_name="repost",
-            constraint=models.UniqueConstraint(fields=("post", "user"), name="unique_social_repost"),
+            model_name='repost',
+            constraint=models.UniqueConstraint(fields=('post', 'user'), name='unique_social_repost'),
         ),
     ]

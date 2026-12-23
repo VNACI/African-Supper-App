@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("stories", "0002_storyreaction_story_is_hidden_story_publish_key_and_more"),
+        ('stories', '0002_storyreaction_story_is_hidden_story_publish_key_and_more'),
     ]
 
     operations = [
         migrations.AddField(
-            model_name="story",
-            name="allow_video_downloads",
+            model_name='story',
+            name='allow_video_downloads',
             field=models.BooleanField(default=False),
         ),
     ]

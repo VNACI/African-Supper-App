@@ -6,12 +6,12 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("administration", "0001_initial"),
+        ('administration', '0001_initial'),
     ]
 
     operations = [
         migrations.AlterModelOptions(
-            name="auditevent",
-            options={"permissions": [("view_community_analytics", "Can view community analytics")]},
+            name='auditevent',
+            options={'permissions': [('view_community_analytics', 'Can view community analytics')]},
         ),
     ]

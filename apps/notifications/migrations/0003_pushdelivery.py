@@ -8,43 +8,26 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("authentication", "0005_otpgate"),
-        ("notifications", "0002_reminder_context"),
+        ('authentication', '0005_otpgate'),
+        ('notifications', '0002_reminder_context'),
     ]
 
     operations = [
         migrations.CreateModel(
-            name="PushDelivery",
+            name='PushDelivery',
             fields=[
-                (
-                    "id",
-                    models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False),
-                ),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                ("updated_at", models.DateTimeField(auto_now=True)),
-                ("scheduled_for", models.DateTimeField()),
-                ("sent_at", models.DateTimeField(blank=True, null=True)),
-                ("attempts", models.PositiveSmallIntegerField(default=0)),
-                ("next_attempt_at", models.DateTimeField()),
-                (
-                    "device",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE, to="authentication.device"
-                    ),
-                ),
-                (
-                    "reminder",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE, to="notifications.reminder"
-                    ),
-                ),
+                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
+                ('scheduled_for', models.DateTimeField()),
+                ('sent_at', models.DateTimeField(blank=True, null=True)),
+                ('attempts', models.PositiveSmallIntegerField(default=0)),
+                ('next_attempt_at', models.DateTimeField()),
+                ('device', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='authentication.device')),
+                ('reminder', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='notifications.reminder')),
             ],
             options={
-                "constraints": [
-                    models.UniqueConstraint(
-                        fields=("reminder", "device", "scheduled_for"), name="unique_reminder_push"
-                    )
-                ],
+                'constraints': [models.UniqueConstraint(fields=('reminder', 'device', 'scheduled_for'), name='unique_reminder_push')],
             },
         ),
     ]

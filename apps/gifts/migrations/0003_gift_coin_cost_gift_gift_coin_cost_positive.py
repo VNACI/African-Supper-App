@@ -6,21 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("country_config", "0001_initial"),
-        ("gifts", "0002_initial"),
+        ('country_config', '0001_initial'),
+        ('gifts', '0002_initial'),
     ]
 
     operations = [
         migrations.AddField(
-            model_name="gift",
-            name="coin_cost",
+            model_name='gift',
+            name='coin_cost',
             field=models.PositiveIntegerField(blank=True, null=True),
         ),
         migrations.AddConstraint(
-            model_name="gift",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("coin_cost__isnull", True), ("coin_cost__gt", 0), _connector="OR"),
-                name="gift_coin_cost_positive",
-            ),
+            model_name='gift',
+            constraint=models.CheckConstraint(condition=models.Q(('coin_cost__isnull', True), ('coin_cost__gt', 0), _connector='OR'), name='gift_coin_cost_positive'),
         ),
     ]
