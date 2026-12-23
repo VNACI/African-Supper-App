@@ -203,8 +203,8 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
 
     @database_sync_to_async
     def _mark_voice_participant_left(self, room_id):
-        from django.utils import timezone
         from apps.groups.models import GroupVoiceParticipant
+        from django.utils import timezone
 
         GroupVoiceParticipant.objects.filter(
             room_id=room_id, user=self.user, left_at__isnull=True
@@ -246,7 +246,7 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
     @database_sync_to_async
     def _voice_room_group_id(self, room_id):
         from apps.groups.models import GroupVoiceParticipant, GroupVoiceRoom, Membership
-        from apps.groups.template_registry import get_group_template, LEGACY_TEMPLATE_ALIASES
+        from apps.groups.template_registry import LEGACY_TEMPLATE_ALIASES, get_group_template
 
         try:
             room = GroupVoiceRoom.objects.select_related("group").get(
@@ -269,8 +269,8 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
 
     @database_sync_to_async
     def _voice_signal_target_allowed(self, room_id, target_user_id):
-        from apps.groups.models import GroupVoiceParticipant
         from uuid import UUID
+        from apps.groups.models import GroupVoiceParticipant
 
         try:
             target_id = UUID(target_user_id)
