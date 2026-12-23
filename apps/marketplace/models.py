@@ -9,6 +9,12 @@ class Listing(BaseModel):
     business = models.ForeignKey("businesses.Business", on_delete=models.PROTECT, null=True, blank=True)
     title = models.CharField(max_length=120)
     description = models.TextField(max_length=4000)
+    listing_type = models.CharField(
+        max_length=10,
+        choices=[("product", "Product"), ("service", "Service")],
+        default="product",
+    )
+    category = models.CharField(max_length=60, blank=True)
     price = models.DecimalField(max_digits=14, decimal_places=2)
     currency = models.ForeignKey("country_config.Currency", on_delete=models.PROTECT)
     stock = models.PositiveIntegerField(default=0)
