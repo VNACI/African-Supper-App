@@ -684,3 +684,32 @@ class GroupSpecialistWorkflowTests(APITestCase):
                 payload["status"] = "available"
             response = self.client.post(endpoint + "specialist/", payload)
             self.assertEqual(response.status_code, 201, { "template": template, "response": response.data })
+
+
+    def test_sports_fixture_attendance_is_member_scoped_and_admin_managed(self):
+        endpoint = self.create_group("sports")
+        self.client.force_authenticate(self.owner)
+        fixture = self.client.post(endpoint + "specialist/", {
+            "kind": "sports_fixture", "title": "Weekend friendly",
+        })
+        self.assertEqual(fixture.status_code, 201, fixture.data)
+        self.client.force_authenticate(self.member)
+        own = self.client.post(
+            endpoint + f"specialist/{fixture.data['id']}/attendance/",
+            {"status": "present", "note": "Ready"},
+        )
+        self.assertEqual(own.status_code, 201, own.data)
+        forbidden = self.client.post(
+            endpoint + f"specialist/{fixture.data['id']}/attendance/",
+            {"member_id": str(self.owner.id), "status": "absent"},
+        )
+        self.assertEqual(forbidden.status_code, 403, forbidden.data)
+        self.client.force_authenticate(self.owner)
+        admin_update = self.client.post(
+            endpoint + f"specialist/{fixture.data['id']}/attendance/",
+            {"member_id": str(self.member.id), "status": "late"},
+        )
+        self.assertEqual(admin_update.status_code, 200, admin_update.data)
+        roster = self.client.get(endpoint + f"specialist/{fixture.data['id']}/attendance/")
+        self.assertEqual(roster.status_code, 200, roster.data)
+        self.assertEqual(roster.data["results"][0]["status"], "late")
