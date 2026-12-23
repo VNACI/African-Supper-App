@@ -848,6 +848,7 @@ class ListingViewSet(OwnedViewSet):
                 | (Q(is_published=True) & (Q(business__isnull=True) | Q(business__is_published=True)))
             )
             .select_related("business")
+            .prefetch_related("images")
             .exclude(owner_id__in=blocked_ids(self.request.user))
         )
         params = self.request.query_params
