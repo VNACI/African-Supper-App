@@ -369,3 +369,28 @@ class GroupSpecialistVote(BaseModel):
         constraints = [
             models.UniqueConstraint(fields=["record", "voter"], name="unique_specialist_election_ballot")
         ]
+
+
+class GroupSpecialistAttendance(BaseModel):
+    """Member attendance for a sports fixture or training session."""
+
+    class Status(models.TextChoices):
+        PRESENT = "present", "Present"
+        ABSENT = "absent", "Absent"
+        LATE = "late", "Late"
+        EXCUSED = "excused", "Excused"
+
+    record = models.ForeignKey(
+        GroupSpecialistRecord, on_delete=models.CASCADE, related_name="attendance"
+    )
+    member = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    status = models.CharField(max_length=12, choices=Status.choices)
+    note = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["record", "member"], name="unique_specialist_attendance"
+            )
+        ]
+        indexes = [models.Index(fields=["record", "status"], name="grp_specialist_att_idx")]
