@@ -33,6 +33,8 @@ jobs:
           ruff check --fix apps/groups/specialist_api.py
           git diff -- apps/groups/specialist_api.py
           ruff check .
+          black apps/groups/models.py apps/groups/specialist_api.py apps/groups/tests.py
+          git diff -- apps/groups/models.py apps/groups/specialist_api.py apps/groups/tests.py
       - name: Check Black formatting for changed Python files
         run: |
           git fetch origin main
