@@ -103,7 +103,7 @@ Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final cardWidth =
-                      (constraints.maxWidth * 0.82).clamp(280.0, 360.0);
+                      (constraints.maxWidth * 0.82).clamp(280.0, 360.0).toDouble();
                   return ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
