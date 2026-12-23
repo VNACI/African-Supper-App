@@ -255,7 +255,7 @@ class MarketplaceStorefrontTests(APITestCase):
             format="multipart",
         )
         self.assertEqual(business_media.status_code, 200, business_media.data)
-        self.assertTrue(business_media.data["logo_url"])
+        self.assertEqual(business_media.data["logo_path"], f"businesses/{self.business_id}/media/logo/")
 
         listing = self.client.post("/api/v1/marketplace/listings/", {
             "business": self.business_id,
