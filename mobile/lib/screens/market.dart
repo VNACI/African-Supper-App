@@ -345,22 +345,54 @@ class _MarketState extends State<MarketPage> {
             tile: (p, reload) => Padding(
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Card(
-                    child: ListTile(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (p['images'] is List &&
+                          (p['images'] as List).isNotEmpty)
+                        SizedBox(
+                          height: 104,
+                          child: ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(
+                                EchoSpace.md, EchoSpace.md, EchoSpace.md, 0),
+                            scrollDirection: Axis.horizontal,
+                            itemCount: (p['images'] as List).length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: EchoSpace.sm),
+                            itemBuilder: (context, index) {
+                              final image = obj((p['images'] as List)[index]);
+                              return ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.network(
+                                  '${image['url']}',
+                                  width: 112,
+                                  height: 96,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const SizedBox(
+                                    width: 112,
+                                    child: Icon(Icons.broken_image_outlined),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ListTile(
                         onLongPress: () =>
                             remindAbout(c, widget.api, 'listing', p['id']),
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: EchoSpace.md, vertical: 10),
                         leading: Container(
-                            padding: const EdgeInsets.all(EchoSpace.sm),
-                            decoration: BoxDecoration(
-                                color:
-                                    Theme.of(c).colorScheme.tertiaryContainer,
-                                borderRadius:
-                                    BorderRadius.circular(EchoSpace.md)),
-                            child: Icon(Icons.shopping_bag_outlined,
-                                color: Theme.of(c)
-                                    .colorScheme
-                                    .onTertiaryContainer)),
+                          padding: const EdgeInsets.all(EchoSpace.sm),
+                          decoration: BoxDecoration(
+                            color: Theme.of(c).colorScheme.tertiaryContainer,
+                            borderRadius: BorderRadius.circular(EchoSpace.md),
+                          ),
+                          child: Icon(Icons.shopping_bag_outlined,
+                              color: Theme.of(c)
+                                  .colorScheme
+                                  .onTertiaryContainer),
+                        ),
                         title: Text('${p['title']}',
                             style: Theme.of(c).textTheme.titleMedium),
                         subtitle: Text(
@@ -369,7 +401,11 @@ class _MarketState extends State<MarketPage> {
                           await go(
                               c, ListingPage(api: widget.api, id: p['id']));
                           reload();
-                        })))),
+                        },
+                      ),
+                    ],
+                  ),
+                )),
         PositionedDirectional(
             end: EchoSpace.lg,
             bottom: EchoSpace.lg,
