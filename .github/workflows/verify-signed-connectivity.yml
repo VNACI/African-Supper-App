@@ -41,6 +41,9 @@ jobs:
     needs: signed-package
     permissions:
       contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ECHO_API_BASE_URL: ${{ vars.ECHO_API_BASE_URL || 'https://sankofa-connect-api.onrender.com/api/v1/' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -61,7 +64,29 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 -cores 2 -netspeed edge -netdelay 300
           script: |
-            adb install app-release.apk
+            set -euo pipefail
+            apktool="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+            expected_cert=c35609515411ed0a828732cf6c623e9dd6b71f429b1df3bda3662c07197ff2c2
+            "$apktool" verify --verbose --print-certs app-release.apk > candidate-signature.txt
+            grep -F "certificate SHA-256 digest: $expected_cert" candidate-signature.txt
+
+            # Install the immediately previous signed candidate first, then verify
+            # that updating in place preserves app-scoped local files.
+            previous_asset=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" |
+              jq -er --arg digest "sha256:$APK_DIGEST" '
+                [.[] | select(.assets != null) | .assets[]
+                 | select(.name == "app-release.apk" and .digest != $digest)][0].id')
+            gh api -H 'Accept: application/octet-stream' \
+              "repos/$GITHUB_REPOSITORY/releases/assets/$previous_asset" > previous-echo.apk
+            "$apktool" verify --verbose --print-certs previous-echo.apk > previous-signature.txt
+            grep -F "certificate SHA-256 digest: $expected_cert" previous-signature.txt
+            adb install previous-echo.apk
+            adb shell mkdir -p "/sdcard/Android/data/org.sankofa.sankofa_connect/files"
+            printf 'echo-upgrade-preservation-check' | adb shell 'cat > /sdcard/Android/data/org.sankofa.sankofa_connect/files/upgrade-check.txt'
+            adb install -r app-release.apk
+            test "$(adb shell cat /sdcard/Android/data/org.sankofa.sankofa_connect/files/upgrade-check.txt | tr -d '\r')" = "echo-upgrade-preservation-check"
+            echo "Signed upgrade retained app-scoped local data."
+
             adb shell wm size 720x1280
             adb shell wm density 200
             python3 tools/android_connection_check.py
