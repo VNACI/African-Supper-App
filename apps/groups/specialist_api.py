@@ -286,6 +286,7 @@ class GroupSpecialistMixin:
         else:
             rows = group.specialist_records.filter(kind="osusu_contribution")
         from django.db.models import Sum
+
         totals = {}
         for row in rows.filter(status="confirmed").values("currency").annotate(total=Sum("amount")):
             totals[row["currency"]] = str(row["total"] or Decimal("0.00"))
