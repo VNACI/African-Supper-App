@@ -65,7 +65,8 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 -cores 2 -netspeed edge -netdelay 300
           script: |
             set -euo pipefail
-            apktool="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+            apktool=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+            test -n "$apktool" && test -x "$apktool"
             expected_cert=c35609515411ed0a828732cf6c623e9dd6b71f429b1df3bda3662c07197ff2c2
             "$apktool" verify --verbose --print-certs app-release.apk > candidate-signature.txt
             grep -F "certificate SHA-256 digest: $expected_cert" candidate-signature.txt
