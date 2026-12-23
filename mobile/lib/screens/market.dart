@@ -721,8 +721,34 @@ class _BusinessState extends State<BusinessesPage> {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${b['name']}',
-                            style: Theme.of(c).textTheme.titleLarge),
+                        if ('${b['cover_url'] ?? ''}'.isNotEmpty)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: Image.network('${b['cover_url']}',
+                                height: 100, width: double.infinity,
+                                fit: BoxFit.cover),
+                          ),
+                        Row(children: [
+                          CircleAvatar(
+                            radius: 24,
+                            backgroundImage:
+                                '${b['logo_url'] ?? ''}'.isNotEmpty
+                                    ? NetworkImage('${b['logo_url']}')
+                                    : null,
+                            child: '${b['logo_url'] ?? ''}'.isEmpty
+                                ? const Icon(Icons.storefront)
+                                : null,
+                          ),
+                          const SizedBox(width: EchoSpace.md),
+                          Expanded(child: Text('${b['name']}',
+                              style: Theme.of(c).textTheme.titleLarge)),
+                        ]),
+                        if (b['category'] != null &&
+                            '${b['category']}'.isNotEmpty)
+                          Text('${b['category']}'),
+                        if (b['location'] != null &&
+                            '${b['location']}'.isNotEmpty)
+                          Text('${b['location']}'),
                         if (b['rating']?['average'] != null)
                           Text(
                               'Business rating: ${b['rating']['average']} / 5'),
@@ -738,8 +764,61 @@ class _BusinessState extends State<BusinessesPage> {
                           const Chip(label: Text('Verified')),
                         const SizedBox(height: EchoSpace.sm),
                         Text('${b['description']}'),
+                        if (b['owner'] != widget.api.userId)
+                          TextButton.icon(
+                            onPressed: () => attempt(c, () async {
+                              await widget.api.request(
+                                  'businesses/${b['id']}/follow/',
+                                  method: b['is_following'] == true
+                                      ? 'DELETE'
+                                      : 'POST');
+                              reload();
+                            }),
+                            icon: Icon(b['is_following'] == true
+                                ? Icons.check
+                                : Icons.add),
+                            label: Text(b['is_following'] == true
+                                ? 'Following · ${b['follower_count'] ?? 0}'
+                                : 'Follow · ${b['follower_count'] ?? 0}'),
+                          ),
                         if (b['owner'] == widget.api.userId)
                           Wrap(children: [
+                            TextButton.icon(
+                              onPressed: () => attempt(c, () async {
+                                final file = await ImagePicker().pickImage(
+                                    source: ImageSource.gallery,
+                                    imageQuality: 85,
+                                    maxWidth: 1600);
+                                if (file == null) return;
+                                await widget.api.upload(
+                                    'businesses/${b['id']}/media/',
+                                    await file.readAsBytes(),
+                                    file.name,
+                                    file.mimeType ?? 'image/jpeg',
+                                    fields: {'kind': 'logo'});
+                                reload();
+                              }),
+                              icon: const Icon(Icons.add_a_photo_outlined),
+                              label: const Text('Upload logo'),
+                            ),
+                            TextButton.icon(
+                              onPressed: () => attempt(c, () async {
+                                final file = await ImagePicker().pickImage(
+                                    source: ImageSource.gallery,
+                                    imageQuality: 85,
+                                    maxWidth: 1600);
+                                if (file == null) return;
+                                await widget.api.upload(
+                                    'businesses/${b['id']}/media/',
+                                    await file.readAsBytes(),
+                                    file.name,
+                                    file.mimeType ?? 'image/jpeg',
+                                    fields: {'kind': 'cover'});
+                                reload();
+                              }),
+                              icon: const Icon(Icons.panorama_outlined),
+                              label: const Text('Upload cover'),
+                            ),
                             TextButton(
                                 onPressed: () => form(b),
                                 child: Text(b['is_published'] == true
