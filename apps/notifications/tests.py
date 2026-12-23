@@ -168,7 +168,7 @@ class ReminderTests(APITestCase):
         self.assertIsNotNone(PushDelivery.objects.get().sent_at)
         self.assertEqual(Notification.objects.filter(kind="reminder").count(), 1)
 
-    @override_settings(REMINDER_PUSH_ENABLED=True)
+    @override_settings(PUSH_NOTIFICATIONS_ENABLED=True)
     def test_push_registration_uses_authenticated_session_only(self):
         d = Device.objects.create(user=self.a, device_id="mine", platform="android")
         other = Device.objects.create(user=self.b, device_id="other", platform="android")
