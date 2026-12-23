@@ -359,7 +359,7 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
         // The same submission key will recover the listing after a retry.
       }
     }
-    );
+    });
   } finally {
     photoSelection.dispose();
     photoProgress.dispose();
