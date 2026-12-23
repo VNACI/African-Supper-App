@@ -682,8 +682,8 @@ class MessagingConsumerTests(TransactionTestCase):
 
     @staticmethod
     async def _participant_left_at(room_id, user_id):
-        from apps.groups.models import GroupVoiceParticipant
         from channels.db import database_sync_to_async
+        from apps.groups.models import GroupVoiceParticipant
 
         return await database_sync_to_async(
             lambda: GroupVoiceParticipant.objects.get(room_id=room_id, user_id=user_id).left_at
