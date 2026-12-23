@@ -583,6 +583,25 @@ class BusinessViewSet(OwnedViewSet):
 
     serializer_class = BusinessSerializer
 
+    @action(detail=True, methods=["post"], parser_classes=[MultiPartParser])
+    def media(self, request, pk=None):
+        business = self.get_object()
+        self.check_owner(business)
+        kind = request.data.get("kind")
+        if kind not in {"logo", "cover"}:
+            raise ValidationError({"kind": "Choose logo or cover."})
+        upload = request.FILES.get("file")
+        if upload is None or upload.size > 8 * 1024 * 1024:
+            raise ValidationError({"file": "Choose an image smaller than 8 MB."})
+        try:
+            cleaned = clean_photo(upload, max_dimension=1600 if kind == "cover" else 800)
+        except (ValueError, OSError, SyntaxError):
+            raise ValidationError({"file": "Choose a valid JPEG, PNG, WebP or GIF image."}) from None
+        field = getattr(business, kind)
+        field.save(f"{kind}.jpg", cleaned, save=True)
+        url = request.build_absolute_uri(field.url)
+        return Response({f"{kind}_url": url})
+
     @action(detail=True, methods=["post", "delete"])
     def follow(self, request, pk=None):
         business = self.get_object()
@@ -802,7 +821,6 @@ class ListingViewSet(OwnedViewSet):
             raise ValidationError({"image": "A listing can have up to 8 photos."})
         image = ListingImage(listing=listing, position=listing.images.count())
         image.image.save("listing.jpg", cleaned, save=True)
-        request._request._echo_uploaded_image = True
         return Response({
             "id": str(image.id),
             "url": request.build_absolute_uri(image.image.url),
