@@ -529,9 +529,9 @@ class _ListingState extends State<ListingPage> {
         title: 'Request an order',
         action: 'Place order request',
         description:
-            '${p!['title']} · ${widget.api.currency(p!['currency'])} ${p!['price']} each. This reserves stock. No payment is taken. The seller must accept.',
+            '${p!['title']} · ${widget.api.currency(p!['currency'])} ${p!['price']} ${p!['listing_type'] == 'service' ? 'per service booking' : 'each'}. This reserves availability. No payment is taken. The seller must accept.',
         fields: [
-          Field('quantity', 'Quantity',
+          Field('quantity', p!['listing_type'] == 'service' ? 'Number of sessions / slots' : 'Quantity',
               initial: '1',
               type: TextInputType.number,
               validate: (v) => int.tryParse(v) != null &&
@@ -603,6 +603,17 @@ class _ListingState extends State<ListingPage> {
                 Text(
                     'Seller rating: ${p!['seller_rating']['average']} / 5 · ${p!['seller_rating']['buyers']} buyers'),
               const SizedBox(height: EchoSpace.sm),
+              Wrap(spacing: EchoSpace.xs, children: [
+                Chip(
+                  label: Text(p!['listing_type'] == 'service' ? 'Service' : 'Product'),
+                  visualDensity: VisualDensity.compact,
+                ),
+                if ('${p!['category'] ?? ''}'.isNotEmpty)
+                  Chip(
+                    label: Text('${p!['category']}'),
+                    visualDensity: VisualDensity.compact,
+                  ),
+              ]),
               Text('${p!['title']}',
                   style: Theme.of(c).textTheme.headlineMedium),
               const SizedBox(height: EchoSpace.xs),
@@ -614,7 +625,7 @@ class _ListingState extends State<ListingPage> {
               const SizedBox(height: 16),
               Text('${p!['description']}', style: const TextStyle(height: 1.6)),
               const SizedBox(height: 16),
-              Text('${p!['stock']} in stock'),
+              Text(p!['listing_type'] == 'service' ? '${p!['stock']} booking slots available' : '${p!['stock']} in stock'),
               if ('${p!['trading_area'] ?? ''}'.isNotEmpty)
                 Padding(
                     padding: const EdgeInsets.only(top: EchoSpace.xs),
