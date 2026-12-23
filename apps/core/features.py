@@ -765,38 +765,49 @@ class ListingViewSet(OwnedViewSet):
         self.perform_create(serializer, submission_key=key)
         return Response(serializer.data, status=201)
 
+    def notify_business_followers(self, listing):
+        business = listing.business
+        if not business or not listing.is_published:
+            return
+        follower_ids = list(
+            BusinessFollow.objects.filter(business=business)
+            .exclude(follower_id__in=blocked_ids(self.request.user))
+            .exclude(follower=self.request.user)
+            .values_list("follower_id", flat=True)
+        )
+        if follower_ids:
+            Notification.objects.bulk_create([
+                Notification(
+                    user_id=user_id,
+                    actor=self.request.user,
+                    kind="business_listing",
+                    text=f"{business.name} published a new listing: {listing.title}"[:300],
+                    target_type="listing",
+                    target_id=listing.id,
+                )
+                for user_id in follower_ids
+            ])
+            invalidate_inboxes(follower_ids)
+
     @transaction.atomic
     def perform_create(self, serializer, **options):
         business = serializer.validated_data.get("business")
         check_posting(self.request.user, business.pk if business else None)
         listing = serializer.save(owner=self.request.user, **options)
-        if business and listing.is_published:
-            follower_ids = list(
-                BusinessFollow.objects.filter(business=business)
-                .exclude(follower_id__in=blocked_ids(self.request.user))
-                .exclude(follower=self.request.user)
-                .values_list("follower_id", flat=True)
-            )
-            if follower_ids:
-                Notification.objects.bulk_create([
-                    Notification(
-                        user_id=user_id,
-                        actor=self.request.user,
-                        kind="business_listing",
-                        text=f"{business.name} published a new listing: {listing.title}"[:300],
-                        target_type="listing",
-                        target_id=listing.id,
-                    )
-                    for user_id in follower_ids
-                ])
-                invalidate_inboxes(follower_ids)
+        self.notify_business_followers(listing)
 
     @transaction.atomic
     def update(self, request, *args, **kwargs):
         listing = self.get_object()
         self.check_owner(listing)
         check_posting(request.user, listing.business_id)
-        return super().update(request, *args, **kwargs)
+        was_published = listing.is_published
+        response = super().update(request, *args, **kwargs)
+        if response.status_code < 400 and not was_published:
+            listing.refresh_from_db()
+            if listing.is_published:
+                self.notify_business_followers(listing)
+        return response
 
     def perform_destroy(self, obj):
         self.check_owner(obj)
