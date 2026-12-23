@@ -64,8 +64,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 -cores 2 -netspeed edge -netdelay 300
           script: |
-            set -euo pipefail
-            apktool=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+            set -eu
+            apktool=$(find "$ANDROID_HOME/build-tools" -name apksigner -print | sort -V | tail -1)
             test -n "$apktool" && test -x "$apktool"
             expected_cert=c35609515411ed0a828732cf6c623e9dd6b71f429b1df3bda3662c07197ff2c2
             "$apktool" verify --verbose --print-certs app-release.apk > candidate-signature.txt
@@ -81,13 +81,13 @@ jobs:
               "repos/$GITHUB_REPOSITORY/releases/assets/$previous_asset" > previous-echo.apk
             "$apktool" verify --verbose --print-certs previous-echo.apk > previous-signature.txt
             grep -F "certificate SHA-256 digest: $expected_cert" previous-signature.txt
-            aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+            aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -print | sort -V | tail -1)
             previous_badging=$("$aapt" dump badging previous-echo.apk)
             candidate_badging=$("$aapt" dump badging app-release.apk)
-            grep -F "package: name='org.sankofa.sankofa_connect'" <<< "$previous_badging"
-            grep -F "package: name='org.sankofa.sankofa_connect'" <<< "$candidate_badging"
-            previous_code=$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" <<< "$previous_badging" | head -1)
-            candidate_code=$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" <<< "$candidate_badging" | head -1)
+            printf '%s\n' "$previous_badging" | grep -F "package: name='org.sankofa.sankofa_connect'"
+            printf '%s\n' "$candidate_badging" | grep -F "package: name='org.sankofa.sankofa_connect'"
+            previous_code=$(printf '%s\n' "$previous_badging" | sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" | head -1)
+            candidate_code=$(printf '%s\n' "$candidate_badging" | sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" | head -1)
             test -n "$previous_code" && test -n "$candidate_code"
             test "$candidate_code" -gt "$previous_code"
             adb install previous-echo.apk
