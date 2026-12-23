@@ -119,9 +119,7 @@ class PostSerializer(PublishSerializer):
     def get_is_following_by_me(self, obj):
         if hasattr(obj, "followed_by_viewer"):
             return bool(obj.followed_by_viewer)
-        return Follow.objects.filter(
-            follower=self.context["request"].user, author_id=obj.author_id
-        ).exists()
+        return Follow.objects.filter(follower=self.context["request"].user, author_id=obj.author_id).exists()
 
     def get_can_follow(self, obj):
         request = self.context["request"]
