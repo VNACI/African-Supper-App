@@ -64,8 +64,13 @@ class _MarketImageState extends State<_MarketImage> {
 }
 
 class _ListingPhotoPicker extends StatelessWidget {
-  const _ListingPhotoPicker({required this.selection, required this.maxPhotos});
+  const _ListingPhotoPicker({
+    required this.selection,
+    required this.progress,
+    required this.maxPhotos,
+  });
   final ValueNotifier<List<XFile>> selection;
+  final ValueNotifier<double?> progress;
   final int maxPhotos;
 
   Future<void> choose(BuildContext context) async {
@@ -107,6 +112,22 @@ class _ListingPhotoPicker extends StatelessWidget {
                 Text('${files.length}/$maxPhotos',
                     style: Theme.of(context).textTheme.labelLarge),
               ]),
+              ValueListenableBuilder<double?>(
+                valueListenable: progress,
+                builder: (context, value, _) => value == null
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(bottom: EchoSpace.sm),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Uploading listing photos…'),
+                            const SizedBox(height: EchoSpace.xs),
+                            LinearProgressIndicator(value: value),
+                          ],
+                        ),
+                      ),
+              ),
               const SizedBox(height: EchoSpace.sm),
               if (files.isEmpty)
                 InkWell(
@@ -227,6 +248,7 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
   if (!c.mounted) return false;
   final existingImages = (p?['images'] as List?)?.length ?? 0;
   final photoSelection = ValueNotifier<List<XFile>>([]);
+  final photoProgress = ValueNotifier<double?>(null);
   try {
     return await edit(c,
       title: business != null
@@ -239,7 +261,8 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
           : 'Optional coordinates describe a public trading area and use two decimal places.',
       header: _ListingPhotoPicker(
         selection: photoSelection,
-        maxPhotos: (8 - existingImages).clamp(0, 8),
+        progress: photoProgress,
+        maxPhotos: (8 - existingImages).clamp(0, 8).toInt(),
       ),
       fieldGap: 9,
       saveDraft: p == null && api.canOpenOffline
@@ -318,7 +341,10 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
         file.name,
         file.mimeType ?? 'image/jpeg',
         field: 'image',
+        responseTimeout: const Duration(seconds: 90),
+        onProgress: (value) => photoProgress.value = value,
       );
+      photoProgress.value = null;
       photoSelection.value = photoSelection.value
           .where((item) => item.path != file.path)
           .toList();
@@ -333,6 +359,7 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
     );
   } finally {
     photoSelection.dispose();
+    photoProgress.dispose();
   }
 }
 
@@ -571,13 +598,21 @@ class _MarketState extends State<MarketPage> {
             tile: (p, reload) => Padding(
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Card(
+                  margin: const EdgeInsets.only(bottom: EchoSpace.sm),
+                  clipBehavior: Clip.antiAlias,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    side: BorderSide(
+                      color: Theme.of(c).colorScheme.outlineVariant,
+                    ),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (p['images'] is List &&
                           (p['images'] as List).isNotEmpty)
                         SizedBox(
-                          height: 104,
+                          height: 172,
                           child: ListView.separated(
                             padding: const EdgeInsets.fromLTRB(
                                 EchoSpace.md, EchoSpace.md, EchoSpace.md, 0),
@@ -589,7 +624,13 @@ class _MarketState extends State<MarketPage> {
                               final image = obj((p['images'] as List)[index]);
                               return ClipRRect(
                                 borderRadius: BorderRadius.circular(12),
-                                child: _MarketImage(api: widget.api, path: '${image['path']}', width: 112, height: 96, fit: BoxFit.cover),
+                                child: _MarketImage(
+                                  api: widget.api,
+                                  path: '${image['path']}',
+                                  width: 224,
+                                  height: 160,
+                                  fit: BoxFit.cover,
+                                ),
                               );
                             },
                           ),
@@ -682,7 +723,8 @@ class _ListingState extends State<ListingPage> {
           await file.readAsBytes(),
           file.name,
           file.mimeType ?? 'image/jpeg',
-          field: 'image');
+          field: 'image',
+          responseTimeout: const Duration(seconds: 90));
     }
     if (files.isNotEmpty) await load();
   }
