@@ -345,9 +345,23 @@ class GroupSpecialistRecord(BaseModel):
     ends_at = models.DateTimeField(null=True, blank=True)
     due_at = models.DateTimeField(null=True, blank=True)
     metadata = models.JSONField(default=dict, blank=True)
-    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="group_specialist_created")
-    member = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="group_specialist_member")
-    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="group_specialist_reviewed")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="group_specialist_created"
+    )
+    member = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="group_specialist_member",
+    )
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="group_specialist_reviewed",
+    )
     reviewed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -380,17 +394,13 @@ class GroupSpecialistAttendance(BaseModel):
         LATE = "late", "Late"
         EXCUSED = "excused", "Excused"
 
-    record = models.ForeignKey(
-        GroupSpecialistRecord, on_delete=models.CASCADE, related_name="attendance"
-    )
+    record = models.ForeignKey(GroupSpecialistRecord, on_delete=models.CASCADE, related_name="attendance")
     member = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     status = models.CharField(max_length=12, choices=Status.choices)
     note = models.CharField(max_length=300, blank=True)
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(
-                fields=["record", "member"], name="unique_specialist_attendance"
-            )
+            models.UniqueConstraint(fields=["record", "member"], name="unique_specialist_attendance")
         ]
         indexes = [models.Index(fields=["record", "status"], name="grp_specialist_att_idx")]
