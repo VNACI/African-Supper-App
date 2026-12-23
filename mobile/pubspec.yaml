@@ -35,7 +35,7 @@ dependencies:
   flutter_contacts: 1.1.9+2
   phone_numbers_parser: 9.0.3
   mime: 1.0.6
-  share_plus: 10.1.4
+  share_plus: 9.0.0
   uuid: 4.5.1
   web_socket_channel: 3.0.3
   flutter_webrtc: 0.10.8
