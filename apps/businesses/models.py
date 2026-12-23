@@ -26,5 +26,4 @@ class BusinessFollow(BaseModel):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["follower", "business"], name="unique_business_follow"),
-            models.CheckConstraint(condition=~models.Q(follower=models.F("business__owner")), name="no_business_owner_follow"),
         ]
