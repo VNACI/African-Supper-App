@@ -253,6 +253,10 @@ class GroupSpecialistMixin:
                 raise ValidationError("An election with ballots cannot be deleted; close it instead.")
             row.delete()
             return Response(status=204)
+        if row.kind == "osusu_contribution":
+            raise ValidationError("Contribution records are immutable; use the confirmation endpoint.")
+        if row.kind == "osusu_cycle" and "amount" in request.data:
+            raise ValidationError("A savings cycle contribution amount cannot be changed after creation.")
         member_managed = {
             "sports_player_status", "religious_prayer_request", "family_responsibility",
             "community_volunteer", "project_deliverable", "event_venue_option",
@@ -278,6 +282,8 @@ class GroupSpecialistMixin:
                     raise ValidationError({"amount": "Enter a valid amount."}) from None
                 if not value.is_finite() or value <= 0:
                     raise ValidationError({"amount": "Amount must be positive."})
+            if field == "currency":
+                value = serializers.RegexField(regex=r"^[A-Z]{3}$").run_validation(value)
             setattr(row, field, value)
         if "status" in request.data and row.member_id != request.user.id:
             row.reviewed_by = request.user
