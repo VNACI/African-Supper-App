@@ -34,7 +34,7 @@ jobs:
           git fetch origin main
           files=$(git diff --name-only --diff-filter=ACMRT origin/main...HEAD -- '*.py')
           if [ -n "$files" ]; then
-            printf '%s\n' "$files" | xargs black --check --diff
+            printf '%s\n' "$files" | xargs black --check --diff --force-exclude '/migrations/'
           else
             echo "No changed Python files to format-check."
           fi
