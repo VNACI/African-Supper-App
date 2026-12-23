@@ -582,16 +582,28 @@ class GroupSpecialistWorkflowTests(APITestCase):
     def test_osusu_contribution_requires_cycle_and_admin_confirmation(self):
         endpoint = self.create_group("osusu")
         self.client.force_authenticate(self.owner)
-        cycle = self.client.post(endpoint + "specialist/", {
-            "kind": "osusu_cycle", "title": "January savings", "amount": "500",
-            "currency": "SLE", "status": "open",
-        })
+        cycle = self.client.post(
+            endpoint + "specialist/",
+            {
+                "kind": "osusu_cycle",
+                "title": "January savings",
+                "amount": "500",
+                "currency": "SLE",
+                "status": "open",
+            },
+        )
         self.assertEqual(cycle.status_code, 201, cycle.data)
         self.client.force_authenticate(self.member)
-        contribution = self.client.post(endpoint + "specialist/", {
-            "kind": "osusu_contribution", "title": "January contribution",
-            "amount": "500", "currency": "SLE", "metadata": {"cycle_id": cycle.data["id"]},
-        })
+        contribution = self.client.post(
+            endpoint + "specialist/",
+            {
+                "kind": "osusu_contribution",
+                "title": "January contribution",
+                "amount": "500",
+                "currency": "SLE",
+                "metadata": {"cycle_id": cycle.data["id"]},
+            },
+        )
         self.assertEqual(contribution.status_code, 201, contribution.data)
         self.assertEqual(contribution.data["status"], "pending")
         visible = self.client.get(endpoint + "specialist/?kind=osusu_cycle")
@@ -600,9 +612,12 @@ class GroupSpecialistWorkflowTests(APITestCase):
         member_summary = self.client.get(endpoint + "specialist-summary/")
         self.assertEqual(member_summary.status_code, 200, member_summary.data)
         self.assertEqual(member_summary.data["record_scope"], "member")
-        self.assertEqual(self.client.post(
-            endpoint + f"specialist/{contribution.data['id']}/confirm/", {"status": "confirmed"}
-        ).status_code, 403)
+        self.assertEqual(
+            self.client.post(
+                endpoint + f"specialist/{contribution.data['id']}/confirm/", {"status": "confirmed"}
+            ).status_code,
+            403,
+        )
         self.client.force_authenticate(self.owner)
         confirmed = self.client.post(
             endpoint + f"specialist/{contribution.data['id']}/confirm/", {"status": "confirmed"}
@@ -615,15 +630,24 @@ class GroupSpecialistWorkflowTests(APITestCase):
     def test_association_election_accepts_one_private_ballot_per_member(self):
         endpoint = self.create_group("association")
         self.client.force_authenticate(self.owner)
-        election = self.client.post(endpoint + "specialist/", {
-            "kind": "association_election", "title": "Chairperson election", "status": "open",
-        })
+        election = self.client.post(
+            endpoint + "specialist/",
+            {
+                "kind": "association_election",
+                "title": "Chairperson election",
+                "status": "open",
+            },
+        )
         self.assertEqual(election.status_code, 201, election.data)
         self.client.force_authenticate(self.member)
-        candidate = self.client.post(endpoint + "specialist/", {
-            "kind": "association_candidate", "title": "Candidate A",
-            "metadata": {"election_id": election.data["id"]},
-        })
+        candidate = self.client.post(
+            endpoint + "specialist/",
+            {
+                "kind": "association_candidate",
+                "title": "Candidate A",
+                "metadata": {"election_id": election.data["id"]},
+            },
+        )
         self.assertEqual(candidate.status_code, 201, candidate.data)
         self.client.force_authenticate(self.owner)
         approved = self.client.patch(endpoint + f"specialist/{candidate.data['id']}/", {"status": "approved"})
@@ -641,59 +665,125 @@ class GroupSpecialistWorkflowTests(APITestCase):
     def test_academic_submission_must_reference_project_in_same_group(self):
         endpoint = self.create_group("academic")
         self.client.force_authenticate(self.owner)
-        project = self.client.post(endpoint + "specialist/", {
-            "kind": "academic_research", "title": "Community water access study",
-        })
+        project = self.client.post(
+            endpoint + "specialist/",
+            {
+                "kind": "academic_research",
+                "title": "Community water access study",
+            },
+        )
         self.assertEqual(project.status_code, 201, project.data)
         self.client.force_authenticate(self.member)
-        submission = self.client.post(endpoint + "specialist/", {
-            "kind": "academic_submission", "title": "Literature review",
-            "metadata": {"research_id": project.data["id"]},
-        })
+        submission = self.client.post(
+            endpoint + "specialist/",
+            {
+                "kind": "academic_submission",
+                "title": "Literature review",
+                "metadata": {"research_id": project.data["id"]},
+            },
+        )
         self.assertEqual(submission.status_code, 201, submission.data)
         self.assertEqual(submission.data["status"], "submitted")
-        invalid = self.client.post(endpoint + "specialist/", {
-            "kind": "academic_submission", "title": "Invalid submission",
-            "metadata": {"research_id": str(self.outsider.id)},
-        })
+        invalid = self.client.post(
+            endpoint + "specialist/",
+            {
+                "kind": "academic_submission",
+                "title": "Invalid submission",
+                "metadata": {"research_id": str(self.outsider.id)},
+            },
+        )
         self.assertEqual(invalid.status_code, 400, invalid.data)
 
     def test_workflow_cannot_be_used_from_wrong_template(self):
         endpoint = self.create_group("sports")
-        response = self.client.post(endpoint + "specialist/", {
-            "kind": "osusu_cycle", "title": "Not a savings group", "amount": "10",
-        })
+        response = self.client.post(
+            endpoint + "specialist/",
+            {
+                "kind": "osusu_cycle",
+                "title": "Not a savings group",
+                "amount": "10",
+            },
+        )
         self.assertEqual(response.status_code, 403, response.data)
-
 
     def test_specialist_actions_cover_religious_business_family_community_project_sports_and_events(self):
         cases = [
             ("religious", "religious_prayer_request", "Prayer request", {}),
-            ("business", "business_sales_target", "Quarterly sales target", {"extra_sections": ["announcements", "tasks", "meetings", "documents", "sales_targets", "polls", "updates"]}),
-            ("family", "family_responsibility", "Prepare family reunion", {"extra_sections": ["announcements", "birthdays", "calendar", "responsibilities", "events", "polls"]}),
+            (
+                "business",
+                "business_sales_target",
+                "Quarterly sales target",
+                {
+                    "extra_sections": [
+                        "announcements",
+                        "tasks",
+                        "meetings",
+                        "documents",
+                        "sales_targets",
+                        "polls",
+                        "updates",
+                    ]
+                },
+            ),
+            (
+                "family",
+                "family_responsibility",
+                "Prepare family reunion",
+                {
+                    "extra_sections": [
+                        "announcements",
+                        "birthdays",
+                        "calendar",
+                        "responsibilities",
+                        "events",
+                        "polls",
+                    ]
+                },
+            ),
             ("community", "community_volunteer", "Volunteer registration", {}),
             ("project", "project_deliverable", "Prototype handoff", {}),
-            ("sports", "sports_player_status", "Player availability", {"extra_sections": ["fixtures", "training", "announcements", "attendance", "competitions", "polls", "player_coordination", "team_polls"]}),
+            (
+                "sports",
+                "sports_player_status",
+                "Player availability",
+                {
+                    "extra_sections": [
+                        "fixtures",
+                        "training",
+                        "announcements",
+                        "attendance",
+                        "competitions",
+                        "polls",
+                        "player_coordination",
+                        "team_polls",
+                    ]
+                },
+            ),
             ("events", "event_venue_option", "Community hall", {}),
         ]
         for template, kind, title, options in cases:
             endpoint = self.create_group(template, options.get("extra_sections"))
-            self.client.force_authenticate(self.member if kind not in {"business_sales_target"} else self.owner)
+            self.client.force_authenticate(
+                self.member if kind not in {"business_sales_target"} else self.owner
+            )
             payload = {"kind": kind, "title": title}
             if kind == "sports_player_status":
                 payload["status"] = "available"
             if kind == "business_sales_target":
                 payload.update({"amount": "2500", "currency": "SLE"})
             response = self.client.post(endpoint + "specialist/", payload)
-            self.assertEqual(response.status_code, 201, { "template": template, "response": response.data })
-
+            self.assertEqual(response.status_code, 201, {"template": template, "response": response.data})
 
     def test_sports_fixture_attendance_is_member_scoped_and_admin_managed(self):
         endpoint = self.create_group("sports")
         self.client.force_authenticate(self.owner)
-        fixture = self.client.post(endpoint + "specialist/", {
-            "kind": "sports_fixture", "title": "Weekend friendly",
-        })
+        fixture = self.client.post(
+            endpoint + "specialist/",
+            {
+                "kind": "sports_fixture",
+                "title": "Weekend friendly",
+            },
+        )
         self.assertEqual(fixture.status_code, 201, fixture.data)
         self.client.force_authenticate(self.member)
         own = self.client.post(
