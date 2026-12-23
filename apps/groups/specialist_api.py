@@ -17,7 +17,6 @@ from .models import (
     GroupSpecialistVote,
 )
 
-
 WORKFLOWS = {
     "osusu_cycle": ("osusu", "savings_schedules", True),
     "osusu_contribution": ("osusu", "contributions", False),
@@ -42,18 +41,34 @@ WORKFLOWS = {
     "event_responsibility": ("events", "responsibilities", False),
 }
 
-MONEY_KINDS = {"osusu_cycle", "osusu_contribution", "community_fundraiser", "event_budget_item", "business_sales_target"}
+MONEY_KINDS = {
+    "osusu_cycle",
+    "osusu_contribution",
+    "community_fundraiser",
+    "event_budget_item",
+    "business_sales_target",
+}
 DEFAULT_STATUSES = {
-    "osusu_cycle": "open", "osusu_contribution": "pending",
-    "academic_research": "open", "academic_submission": "submitted",
-    "association_application": "submitted", "association_election": "draft",
-    "association_candidate": "nominated", "association_resolution": "proposed",
-    "sports_fixture": "scheduled", "sports_training": "scheduled",
-    "sports_player_status": "available", "community_fundraiser": "draft",
-    "project_milestone": "not_started", "event_budget_item": "planned",
-    "religious_prayer_request": "open", "business_sales_target": "planned",
-    "family_responsibility": "open", "community_volunteer": "registered",
-    "project_deliverable": "submitted", "event_venue_option": "proposed",
+    "osusu_cycle": "open",
+    "osusu_contribution": "pending",
+    "academic_research": "open",
+    "academic_submission": "submitted",
+    "association_application": "submitted",
+    "association_election": "draft",
+    "association_candidate": "nominated",
+    "association_resolution": "proposed",
+    "sports_fixture": "scheduled",
+    "sports_training": "scheduled",
+    "sports_player_status": "available",
+    "community_fundraiser": "draft",
+    "project_milestone": "not_started",
+    "event_budget_item": "planned",
+    "religious_prayer_request": "open",
+    "business_sales_target": "planned",
+    "family_responsibility": "open",
+    "community_volunteer": "registered",
+    "project_deliverable": "submitted",
+    "event_venue_option": "proposed",
     "event_responsibility": "open",
 }
 DATE_KINDS = {"osusu_cycle", "academic_research", "association_election", "sports_fixture", "sports_training"}
@@ -94,11 +109,20 @@ class GroupSpecialistMixin:
 
     def _specialist_record_data(self, record, viewer, include_votes=False):
         data = {
-            "id": str(record.id), "kind": record.kind, "title": record.title, "body": record.body,
-            "status": record.status, "amount": str(record.amount) if record.amount is not None else None,
-            "currency": record.currency, "starts_at": record.starts_at, "ends_at": record.ends_at,
-            "due_at": record.due_at, "metadata": record.metadata, "created_at": record.created_at,
-            "created_by": str(record.created_by_id), "member_id": str(record.member_id) if record.member_id else None,
+            "id": str(record.id),
+            "kind": record.kind,
+            "title": record.title,
+            "body": record.body,
+            "status": record.status,
+            "amount": str(record.amount) if record.amount is not None else None,
+            "currency": record.currency,
+            "starts_at": record.starts_at,
+            "ends_at": record.ends_at,
+            "due_at": record.due_at,
+            "metadata": record.metadata,
+            "created_at": record.created_at,
+            "created_by": str(record.created_by_id),
+            "member_id": str(record.member_id) if record.member_id else None,
             "reviewed_at": record.reviewed_at,
         }
         if record.kind == "association_election":
@@ -115,7 +139,11 @@ class GroupSpecialistMixin:
                     )
                 }
                 data["results"] = [
-                    {"candidate_id": row["choice"], "candidate": candidates.get(row["choice"], "Withdrawn candidate"), "votes": row["total"]}
+                    {
+                        "candidate_id": row["choice"],
+                        "candidate": candidates.get(row["choice"], "Withdrawn candidate"),
+                        "votes": row["total"],
+                    }
                     for row in counts
                 ]
         return data
@@ -132,9 +160,13 @@ class GroupSpecialistMixin:
             else:
                 rows = group.specialist_records.all()
             # Financial history is private to its owner and group administrators.
-            if group.group_type == "osusu" and not (group.owner_id == request.user.id or group.viewer_is_admin):
+            if group.group_type == "osusu" and not (
+                group.owner_id == request.user.id or group.viewer_is_admin
+            ):
                 rows = rows.filter(Q(kind="osusu_cycle") | Q(member=request.user))
-            return Response({"results": [self._specialist_record_data(row, request.user) for row in rows[:100]]})
+            return Response(
+                {"results": [self._specialist_record_data(row, request.user) for row in rows[:100]]}
+            )
 
         kind = serializers.ChoiceField(choices=GroupSpecialistRecord.Kind.choices).run_validation(
             request.data.get("kind")
@@ -169,9 +201,11 @@ class GroupSpecialistMixin:
         member = request.user
         if kind == "osusu_contribution":
             cycle_id = serializers.UUIDField().run_validation(metadata.get("cycle_id"))
-            cycle = group.specialist_records.filter(
-                pk=cycle_id, kind="osusu_cycle", status="open"
-            ).first() if cycle_id else None
+            cycle = (
+                group.specialist_records.filter(pk=cycle_id, kind="osusu_cycle", status="open").first()
+                if cycle_id
+                else None
+            )
             if cycle is None:
                 raise ValidationError({"metadata": "Choose an open savings cycle in this group."})
             if amount is None or currency != cycle.currency:
@@ -179,9 +213,7 @@ class GroupSpecialistMixin:
             status_value = "pending"
         if kind == "academic_submission":
             research_id = serializers.UUIDField().run_validation(metadata.get("research_id"))
-            if not group.specialist_records.filter(
-                pk=research_id, kind="academic_research"
-            ).exists():
+            if not group.specialist_records.filter(pk=research_id, kind="academic_research").exists():
                 raise ValidationError({"metadata": "Choose a research project in this group."})
             status_value = "submitted"
         if kind == "association_candidate":
@@ -199,6 +231,7 @@ class GroupSpecialistMixin:
             status_value = serializers.ChoiceField(choices=sorted(ALLOWED_STATUSES[kind])).run_validation(
                 request.data.get("status", "available")
             )
+
         def optional_datetime(field):
             raw = request.data.get(field)
             if raw in (None, ""):
@@ -211,15 +244,36 @@ class GroupSpecialistMixin:
         if starts_at and ends_at and ends_at <= starts_at:
             raise ValidationError({"ends_at": "End time must be after start time."})
         row = GroupSpecialistRecord.objects.create(
-            group=group, kind=kind, title=title, body=body, status=status_value,
-            amount=amount, currency=currency, metadata=metadata, created_by=request.user,
-            member=member if kind in {
-                "osusu_contribution", "academic_submission", "association_application",
-                "association_candidate", "sports_player_status", "religious_prayer_request",
-                "family_responsibility", "community_volunteer", "project_deliverable",
-                "event_venue_option", "event_responsibility",
-            } else None,
-            starts_at=starts_at, ends_at=ends_at, due_at=due_at,
+            group=group,
+            kind=kind,
+            title=title,
+            body=body,
+            status=status_value,
+            amount=amount,
+            currency=currency,
+            metadata=metadata,
+            created_by=request.user,
+            member=(
+                member
+                if kind
+                in {
+                    "osusu_contribution",
+                    "academic_submission",
+                    "association_application",
+                    "association_candidate",
+                    "sports_player_status",
+                    "religious_prayer_request",
+                    "family_responsibility",
+                    "community_volunteer",
+                    "project_deliverable",
+                    "event_venue_option",
+                    "event_responsibility",
+                }
+                else None
+            ),
+            starts_at=starts_at,
+            ends_at=ends_at,
+            due_at=due_at,
         )
         return Response(self._specialist_record_data(row, request.user), status=201)
 
@@ -235,13 +289,17 @@ class GroupSpecialistMixin:
         totals = {}
         for row in rows.filter(status="confirmed").values("currency").annotate(total=Sum("amount")):
             totals[row["currency"]] = str(row["total"] or Decimal("0.00"))
-        return Response({
-            "confirmed_totals": totals,
-            "pending_count": rows.filter(status="pending").count(),
-            "confirmed_count": rows.filter(status="confirmed").count(),
-            "rejected_count": rows.filter(status="rejected").count(),
-            "record_scope": "group" if group.owner_id == request.user.id or group.viewer_is_admin else "member",
-        })
+        return Response(
+            {
+                "confirmed_totals": totals,
+                "pending_count": rows.filter(status="pending").count(),
+                "confirmed_count": rows.filter(status="confirmed").count(),
+                "rejected_count": rows.filter(status="rejected").count(),
+                "record_scope": (
+                    "group" if group.owner_id == request.user.id or group.viewer_is_admin else "member"
+                ),
+            }
+        )
 
     @action(detail=True, methods=["patch", "delete"], url_path=r"specialist/(?P<record_id>[0-9a-fA-F-]{36})")
     @transaction.atomic
@@ -252,7 +310,9 @@ class GroupSpecialistMixin:
         if request.method == "DELETE":
             self.require_admin(group)
             if row.kind in {"osusu_cycle", "osusu_contribution"}:
-                raise ValidationError("Osusu financial history cannot be deleted; close or reject the record instead.")
+                raise ValidationError(
+                    "Osusu financial history cannot be deleted; close or reject the record instead."
+                )
             if row.kind == "association_election" and row.ballots.exists():
                 raise ValidationError("An election with ballots cannot be deleted; close it instead.")
             row.delete()
@@ -262,21 +322,39 @@ class GroupSpecialistMixin:
         if row.kind == "osusu_cycle" and "amount" in request.data:
             raise ValidationError("A savings cycle contribution amount cannot be changed after creation.")
         member_managed = {
-            "sports_player_status", "religious_prayer_request", "family_responsibility",
-            "community_volunteer", "project_deliverable", "event_venue_option",
-            "event_responsibility", "academic_submission", "association_application",
+            "sports_player_status",
+            "religious_prayer_request",
+            "family_responsibility",
+            "community_volunteer",
+            "project_deliverable",
+            "event_venue_option",
+            "event_responsibility",
+            "academic_submission",
+            "association_application",
         }
         if row.kind in member_managed and row.member_id == request.user.id:
             allowed = {"status", "body", "metadata"}
         else:
             self.require_admin(group)
-            allowed = {"title", "body", "status", "amount", "currency", "starts_at", "ends_at", "due_at", "metadata"}
+            allowed = {
+                "title",
+                "body",
+                "status",
+                "amount",
+                "currency",
+                "starts_at",
+                "ends_at",
+                "due_at",
+                "metadata",
+            }
         for field in allowed.intersection(request.data.keys()):
             value = request.data[field]
             if field in {"starts_at", "ends_at", "due_at"}:
                 value = serializers.DateTimeField(allow_null=True).run_validation(value) if value else None
             if field == "status":
-                value = serializers.ChoiceField(choices=sorted(ALLOWED_STATUSES[row.kind])).run_validation(value)
+                value = serializers.ChoiceField(choices=sorted(ALLOWED_STATUSES[row.kind])).run_validation(
+                    value
+                )
             if field == "metadata" and (not isinstance(value, dict) or len(value) > 30):
                 raise ValidationError({"metadata": "Supply a JSON object with no more than 30 fields."})
             if field == "amount":
@@ -311,19 +389,21 @@ class GroupSpecialistMixin:
         self._specialist_feature(group, record.kind)
         if request.method == "GET":
             rows = record.attendance.select_related("member").order_by("member_id")
-            return Response({
-                "results": [
-                    {"member_id": str(row.member_id), "status": row.status, "note": row.note}
-                    for row in rows
-                ]
-            })
-        target_id = serializers.UUIDField().run_validation(
-            request.data.get("member_id", request.user.id)
-        )
+            return Response(
+                {
+                    "results": [
+                        {"member_id": str(row.member_id), "status": row.status, "note": row.note}
+                        for row in rows
+                    ]
+                }
+            )
+        target_id = serializers.UUIDField().run_validation(request.data.get("member_id", request.user.id))
         if str(target_id) != str(request.user.id):
             self.require_admin(group)
         if not group.memberships.filter(user_id=target_id, accepted=True).exists():
-            raise ValidationError({"member_id": "Attendance can only be recorded for a current group member."})
+            raise ValidationError(
+                {"member_id": "Attendance can only be recorded for a current group member."}
+            )
         status_value = serializers.ChoiceField(
             choices=GroupSpecialistAttendance.Status.choices
         ).run_validation(request.data.get("status"))
@@ -331,7 +411,8 @@ class GroupSpecialistMixin:
             request.data.get("note", "")
         )
         row, created = GroupSpecialistAttendance.objects.update_or_create(
-            record=record, member_id=target_id,
+            record=record,
+            member_id=target_id,
             defaults={"status": status_value, "note": note},
         )
         return Response(
@@ -343,7 +424,9 @@ class GroupSpecialistMixin:
     @transaction.atomic
     def specialist_confirm(self, request, pk=None, record_id=None):
         group = self.get_object()
-        row = get_object_or_404(group.specialist_records.select_for_update(), pk=record_id, kind="osusu_contribution")
+        row = get_object_or_404(
+            group.specialist_records.select_for_update(), pk=record_id, kind="osusu_contribution"
+        )
         self._specialist_feature(group, row.kind)
         self.require_admin(group)
         decision = serializers.ChoiceField(choices=["confirmed", "rejected"]).run_validation(
@@ -361,14 +444,19 @@ class GroupSpecialistMixin:
     @transaction.atomic
     def specialist_vote(self, request, pk=None, record_id=None):
         group = self.get_object()
-        election = get_object_or_404(group.specialist_records.select_for_update(), pk=record_id, kind="association_election")
+        election = get_object_or_404(
+            group.specialist_records.select_for_update(), pk=record_id, kind="association_election"
+        )
         self._specialist_feature(group, election.kind)
         if election.status != "open" or (election.ends_at and election.ends_at <= timezone.now()):
             raise ValidationError("This election is not open for voting.")
         candidate_id = serializers.UUIDField().run_validation(request.data.get("candidate_id"))
         candidate = get_object_or_404(
-            group.specialist_records, pk=candidate_id, kind="association_candidate",
-            status="approved", metadata__election_id=str(election.id)
+            group.specialist_records,
+            pk=candidate_id,
+            kind="association_candidate",
+            status="approved",
+            metadata__election_id=str(election.id),
         )
         try:
             GroupSpecialistVote.objects.create(record=election, voter=request.user, choice=str(candidate.id))
