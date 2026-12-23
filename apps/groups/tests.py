@@ -566,9 +566,12 @@ class GroupSpecialistWorkflowTests(APITestCase):
             User.objects.create_user(email=f"specialist-{n}@example.test") for n in range(3)
         ]
 
-    def create_group(self, template):
+    def create_group(self, template, extra_sections=None):
         self.client.force_authenticate(self.owner)
-        response = self.client.post("/api/v1/groups/", {"name": f"{template} workspace", "group_type": template})
+        payload = {"name": f"{template} workspace", "group_type": template}
+        if extra_sections:
+            payload["enabled_sections"] = extra_sections
+        response = self.client.post("/api/v1/groups/", payload)
         self.assertEqual(response.status_code, 201, response.data)
         endpoint = f"/api/v1/groups/{response.data['id']}/"
         self.client.post(endpoint + "invite/", {"user_id": str(self.member.id)})
@@ -661,3 +664,23 @@ class GroupSpecialistWorkflowTests(APITestCase):
             "kind": "osusu_cycle", "title": "Not a savings group", "amount": "10",
         })
         self.assertEqual(response.status_code, 403, response.data)
+
+
+    def test_specialist_actions_cover_religious_business_family_community_project_sports_and_events(self):
+        cases = [
+            ("religious", "religious_prayer_request", "Prayer request", {}),
+            ("business", "business_sales_target", "Quarterly sales target", {"extra_sections": ["announcements", "tasks", "meetings", "documents", "sales_targets", "polls", "updates"]}),
+            ("family", "family_responsibility", "Prepare family reunion", {"extra_sections": ["announcements", "birthdays", "calendar", "responsibilities", "events", "polls"]}),
+            ("community", "community_volunteer", "Volunteer registration", {}),
+            ("project", "project_deliverable", "Prototype handoff", {}),
+            ("sports", "sports_player_status", "Player availability", {}),
+            ("events", "event_venue_option", "Community hall", {}),
+        ]
+        for template, kind, title, options in cases:
+            endpoint = self.create_group(template, options.get("extra_sections"))
+            self.client.force_authenticate(self.member if kind not in {"business_sales_target"} else self.owner)
+            payload = {"kind": kind, "title": title}
+            if kind == "sports_player_status":
+                payload["status"] = "available"
+            response = self.client.post(endpoint + "specialist/", payload)
+            self.assertEqual(response.status_code, 201, { "template": template, "response": response.data })
