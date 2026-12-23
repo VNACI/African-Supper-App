@@ -37,7 +37,7 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.5'
+          flutter-version: '3.35.6'
           channel: stable
           cache: true
       - uses: gradle/actions/setup-gradle@v4
@@ -62,8 +62,13 @@ jobs:
               </intent-filter>
           </activity>""", 1)
           p.write_text(s)
-          gradle = Path('android/app/build.gradle')
-          gradle.write_text(gradle.read_text().replace('compileSdk = flutter.compileSdkVersion', 'compileSdk = 35').replace('minSdk = flutter.minSdkVersion', 'minSdk = 23'))
+          gradle = Path('android/app/build.gradle.kts')
+          if not gradle.exists():
+              gradle = Path('android/app/build.gradle')
+          gradle_text = gradle.read_text()
+          gradle_text = gradle_text.replace('compileSdk = flutter.compileSdkVersion', 'compileSdk = 36')
+          gradle_text = gradle_text.replace('minSdk = flutter.minSdkVersion', 'minSdk = 23')
+          gradle.write_text(gradle_text)
           PY
       - uses: actions/setup-python@v5
         with:
@@ -77,10 +82,10 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - name: Ensure Android Build Tools 35 are installed
+      - name: Ensure Android Build Tools 36 are installed
         run: |
-          if [ ! -x "$ANDROID_HOME/build-tools/35.0.0/zipalign" ]; then
-            sdkmanager --install 'build-tools;35.0.0'
+          if [ ! -x "$ANDROID_HOME/build-tools/36.0.0/zipalign" ]; then
+            sdkmanager --install 'build-tools;36.0.0'
           fi
       - name: Build with persistent release key
         env:
@@ -96,12 +101,40 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$SANKOFA_KEYSTORE"
           python3 - <<'PYSIGN'
           from pathlib import Path
-          p = Path('android/app/build.gradle')
+          p = Path('android/app/build.gradle.kts')
+          kotlin_dsl = p.exists()
+          if not kotlin_dsl:
+              p = Path('android/app/build.gradle')
           s = p.read_text()
-          assert s.count('signingConfig = signingConfigs.debug') == 1
-          assert s.count('    buildTypes {') == 1
-          s = s.replace('    buildTypes {', '    signingConfigs {\n        release {\n            storeFile = file(System.getenv("SANKOFA_KEYSTORE"))\n            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")\n            keyAlias = "sankofa-release"\n            keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")\n        }\n    }\n    buildTypes {')
-          p.write_text(s.replace('signingConfig = signingConfigs.debug', 'signingConfig = signingConfigs.release'))
+          marker = '    buildTypes {'
+          assert s.count(marker) == 1
+          if kotlin_dsl:
+              debug_signing = 'signingConfig = signingConfigs.getByName("debug")'
+              release_signing = 'signingConfig = signingConfigs.getByName("release")'
+              signing_block = '''    signingConfigs {
+                  create("release") {
+                      storeFile = file(System.getenv("SANKOFA_KEYSTORE"))
+                      storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias = "sankofa-release"
+                      keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  }
+              }
+              buildTypes {'''
+          else:
+              debug_signing = 'signingConfig = signingConfigs.debug'
+              release_signing = 'signingConfig = signingConfigs.release'
+              signing_block = '''    signingConfigs {
+                  release {
+                      storeFile = file(System.getenv("SANKOFA_KEYSTORE"))
+                      storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias = "sankofa-release"
+                      keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  }
+              }
+              buildTypes {'''
+          assert s.count(debug_signing) == 1
+          s = s.replace(marker, signing_block, 1)
+          p.write_text(s.replace(debug_signing, release_signing, 1))
           PYSIGN
           built=false
           for attempt in 1 2 3; do
@@ -112,7 +145,7 @@ jobs:
             if [ "$attempt" -lt 3 ]; then sleep $((attempt * 30)); fi
           done
           test "$built" = true
-          tools="$ANDROID_HOME/build-tools/35.0.0"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
           apk=build/app/outputs/flutter-apk/app-release.apk
           aligned="$RUNNER_TEMP/sankofa-aligned.apk"
           "$tools/zipalign" -f -P 16 4 "$apk" "$aligned"
