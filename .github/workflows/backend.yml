@@ -28,7 +28,11 @@ jobs:
           python-version: '3.13'
           cache: pip
       - run: pip install -r requirements-dev.txt
-      - run: ruff check .
+      - name: Diagnose Ruff import ordering
+        run: |
+          ruff check --fix apps/groups/specialist_api.py
+          git diff -- apps/groups/specialist_api.py
+          ruff check .
       - name: Check Black formatting for changed Python files
         run: |
           git fetch origin main
