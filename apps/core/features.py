@@ -25,7 +25,6 @@ from apps.core.access import blocked_ids
 from apps.core.branding import WORDS
 from apps.core.media_validation import clean_photo, validate_recorded_wave
 from apps.groups.media import delete_file, private_group_file
-from apps.groups.specialist_api import GroupSpecialistMixin
 from apps.groups.messages import (
     copy_recording,
     direct_forward_source,
@@ -53,6 +52,7 @@ from apps.groups.models import (
     GroupVoiceRoom,
     Membership,
 )
+from apps.groups.specialist_api import GroupSpecialistMixin
 from apps.groups.template_registry import (
     LEGACY_TEMPLATE_ALIASES,
     get_group_template,
