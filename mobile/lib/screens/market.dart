@@ -185,6 +185,75 @@ class _MarketState extends State<MarketPage> {
             header: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (businesses.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: EchoSpace.xs),
+                      child: Text('Businesses to follow',
+                          style: Theme.of(c).textTheme.titleMedium),
+                    ),
+                    SizedBox(
+                      height: 126,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: businesses.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(width: EchoSpace.sm),
+                        itemBuilder: (context, index) {
+                          final business = businesses[index];
+                          final logo = '${business['logo_url'] ?? ''}';
+                          return SizedBox(
+                            width: 154,
+                            child: Card(
+                              margin: EdgeInsets.zero,
+                              child: Padding(
+                                padding: const EdgeInsets.all(EchoSpace.sm),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(children: [
+                                      CircleAvatar(
+                                        radius: 18,
+                                        backgroundImage: logo.isNotEmpty
+                                            ? NetworkImage(logo)
+                                            : null,
+                                        child: logo.isEmpty
+                                            ? const Icon(Icons.storefront, size: 18)
+                                            : null,
+                                      ),
+                                      const SizedBox(width: EchoSpace.xs),
+                                      Expanded(
+                                        child: Text('${business['name']}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(c).textTheme.labelLarge),
+                                      ),
+                                    ]),
+                                    const Spacer(),
+                                    Text('${business['follower_count'] ?? 0} followers',
+                                        style: Theme.of(c).textTheme.labelSmall),
+                                    SizedBox(
+                                      height: 30,
+                                      child: TextButton(
+                                        onPressed: business['owner'] ==
+                                                widget.api.userId
+                                            ? null
+                                            : () => attempt(c, () =>
+                                                toggleBusinessFollow(business)),
+                                        child: Text(
+                                            business['is_following'] == true
+                                                ? 'Following'
+                                                : 'Follow'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                   TextField(
                       controller: search,
                       textInputAction: TextInputAction.search,
