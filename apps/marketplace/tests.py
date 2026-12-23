@@ -256,6 +256,10 @@ class MarketplaceStorefrontTests(APITestCase):
         )
         self.assertEqual(business_media.status_code, 200, business_media.data)
         self.assertEqual(business_media.data["logo_path"], f"businesses/{self.business_id}/media/logo/")
+        self.assertEqual(
+            self.client.get(f"/api/v1/businesses/{self.business_id}/media/logo/").status_code,
+            200,
+        )
 
         listing = self.client.post("/api/v1/marketplace/listings/", {
             "business": self.business_id,
@@ -276,6 +280,12 @@ class MarketplaceStorefrontTests(APITestCase):
         self.assertEqual(ListingImage.objects.filter(listing_id=listing.data["id"]).count(), 1)
 
         self.client.force_authenticate(self.buyer)
+        self.assertEqual(
+            self.client.get(
+                f"/api/v1/marketplace/listings/{listing.data['id']}/images/{image.data['id']}/"
+            ).status_code,
+            200,
+        )
         denied = self.client.post(
             f"/api/v1/marketplace/listings/{listing.data['id']}/images/",
             {"image": self.photo("other.jpg")},
