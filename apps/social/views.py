@@ -7,7 +7,6 @@ from rest_framework.views import APIView
 
 from apps.core.access import blocked_ids
 from apps.profiles.models import Profile
-from apps.profiles.permissions import can_view_profile
 from apps.social.models import Follow
 from apps.social.visibility import visible_posts
 
@@ -23,7 +22,10 @@ class FollowView(APIView):
         )
 
     def can_follow(self, user, profile):
-        return profile.allow_followers and can_view_profile(user.id, profile)
+        # Following is a creator relationship, not permission to view a private
+        # profile. Content visibility remains enforced independently by
+        # visible_posts; blocks are already excluded by author().
+        return profile.allow_followers
 
     def get(self, request, user_id):
         author = self.author(request, user_id)

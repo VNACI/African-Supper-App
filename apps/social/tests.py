@@ -244,7 +244,8 @@ class CommunityTests(APITestCase):
         url = f"/api/v1/social/follow/{self.owner.id}/"
         self.client.force_authenticate(self.owner)
         privacy = "/api/v1/profiles/me/privacy/"
-        self.assertEqual(self.client.patch(privacy, {"profile_visibility": "everyone"}).status_code, 200)
+        # Default profile visibility is contacts-only. That must not prevent
+        # a creator who accepts followers from building a follower audience.
         self.client.force_authenticate(self.friend)
         self.assertEqual(self.client.get(url).data, {"can_follow": True, "following": False})
         self.assertEqual(self.client.post(url).status_code, 200)
