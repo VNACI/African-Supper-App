@@ -332,13 +332,34 @@ class _PersonState extends State<PersonPage> {
                         : () async {
                             setState(() => busy = true);
                             await attempt(c, () async {
+                              final wasFollowing = following;
                               final data = obj(await widget.api.request(
                                 'social/follow/${widget.id}/',
-                                method: following ? 'DELETE' : 'POST',
+                                method: wasFollowing ? 'DELETE' : 'POST',
                               ));
                               if (mounted) {
-                                setState(() =>
-                                    following = data['following'] == true);
+                                final nextFollowing =
+                                    data['following'] == true;
+                                setState(() {
+                                  following = nextFollowing;
+                                  if (wasFollowing != nextFollowing) {
+                                    final counts = obj(person!['counts']);
+                                    final followers =
+                                        (counts['followers'] as num?)
+                                                ?.toInt() ??
+                                            0;
+                                    person = {
+                                      ...person!,
+                                      'counts': {
+                                        ...counts,
+                                        'followers': (followers +
+                                                (nextFollowing ? 1 : -1))
+                                            .clamp(0, 1 << 31)
+                                            .toInt(),
+                                      },
+                                    };
+                                  }
+                                });
                               }
                             });
                             if (mounted) setState(() => busy = false);
