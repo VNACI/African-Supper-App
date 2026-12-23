@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
@@ -451,6 +449,24 @@ class _ListingState extends State<ListingPage> {
     }
   }
 
+  Future<void> addPhotos() async {
+    final existing = (p?['images'] as List?)?.length ?? 0;
+    if (existing >= 8) {
+      notice(context, 'This listing already has the maximum of 8 photos.');
+      return;
+    }
+    final files = await ImagePicker().pickMultiImage(
+        imageQuality: 85, maxWidth: 1600);
+    for (final file in files.take(8 - existing)) {
+      await widget.api.upload(
+          'marketplace/listings/${widget.id}/images/',
+          await file.readAsBytes(),
+          file.name,
+          file.mimeType ?? 'image/jpeg');
+    }
+    if (files.isNotEmpty) await load();
+  }
+
   Future<void> order() async {
     final key = const Uuid().v4();
     String? quantity;
@@ -494,7 +510,27 @@ class _ListingState extends State<ListingPage> {
                   ? const CircularProgressIndicator()
                   : TextButton(onPressed: load, child: Text(error!)))
           : ListView(padding: const EdgeInsets.all(24), children: [
-              Container(
+              if (p!['images'] is List &&
+                  (p!['images'] as List).isNotEmpty)
+                SizedBox(
+                  height: 220,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: (p!['images'] as List).length,
+                    separatorBuilder: (_, __) =>
+                        const SizedBox(width: EchoSpace.sm),
+                    itemBuilder: (context, index) {
+                      final image = obj((p!['images'] as List)[index]);
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: Image.network('${image['url']}',
+                            width: 260, height: 220, fit: BoxFit.cover),
+                      );
+                    },
+                  ),
+                )
+              else
+                Container(
                   height: 140,
                   decoration: BoxDecoration(
                       color: Theme.of(c).colorScheme.tertiaryContainer,
@@ -530,6 +566,10 @@ class _ListingState extends State<ListingPage> {
                     child: Text('${p!['trading_area']}')),
               const SizedBox(height: 24),
               if (p!['owner'] == widget.api.userId) ...[
+                OutlinedButton.icon(
+                    onPressed: () => attempt(c, addPhotos),
+                    icon: const Icon(Icons.add_photo_alternate_outlined),
+                    label: Text('Add photos · ${(p!['images'] as List?)?.length ?? 0}/8')),
                 FilledButton(
                     onPressed: () => attempt(c, () async {
                           if (await listingForm(c, widget.api, p)) await load();
