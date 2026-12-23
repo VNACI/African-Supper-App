@@ -142,9 +142,9 @@ class GroupSpecialistMixin:
         body = serializers.CharField(max_length=4000, allow_blank=True, required=False).run_validation(
             request.data.get("body", "")
         )
-        status_value = request.data.get("status", DEFAULT_STATUSES[kind])
-        if status_value not in ALLOWED_STATUSES[kind]:
-            raise ValidationError({"status": "Invalid status for this workflow."})
+        status_value = serializers.ChoiceField(choices=sorted(ALLOWED_STATUSES[kind])).run_validation(
+            request.data.get("status", DEFAULT_STATUSES[kind])
+        )
         metadata = request.data.get("metadata", {})
         if not isinstance(metadata, dict) or len(metadata) > 30:
             raise ValidationError({"metadata": "Supply a JSON object with no more than 30 fields."})
@@ -164,7 +164,7 @@ class GroupSpecialistMixin:
             raise ValidationError({"amount": "Enter an amount for this financial record."})
         member = request.user
         if kind == "osusu_contribution":
-            cycle_id = metadata.get("cycle_id")
+            cycle_id = serializers.UUIDField().run_validation(metadata.get("cycle_id"))
             cycle = group.specialist_records.filter(
                 pk=cycle_id, kind="osusu_cycle", status="open"
             ).first() if cycle_id else None
@@ -174,15 +174,15 @@ class GroupSpecialistMixin:
                 raise ValidationError({"currency": "Contribution currency must match the savings cycle."})
             status_value = "pending"
         if kind == "academic_submission":
-            research_id = metadata.get("research_id")
-            if not research_id or not group.specialist_records.filter(
+            research_id = serializers.UUIDField().run_validation(metadata.get("research_id"))
+            if not group.specialist_records.filter(
                 pk=research_id, kind="academic_research"
             ).exists():
                 raise ValidationError({"metadata": "Choose a research project in this group."})
             status_value = "submitted"
         if kind == "association_candidate":
-            election_id = metadata.get("election_id")
-            if not election_id or not group.specialist_records.filter(
+            election_id = serializers.UUIDField().run_validation(metadata.get("election_id"))
+            if not group.specialist_records.filter(
                 pk=election_id, kind="association_election", status="open"
             ).exists():
                 raise ValidationError({"metadata": "Choose an open election in this group."})
@@ -242,6 +242,10 @@ class GroupSpecialistMixin:
         self._specialist_feature(group, row.kind)
         if request.method == "DELETE":
             self.require_admin(group)
+            if row.kind in {"osusu_cycle", "osusu_contribution"}:
+                raise ValidationError("Osusu financial history cannot be deleted; close or reject the record instead.")
+            if row.kind == "association_election" and row.ballots.exists():
+                raise ValidationError("An election with ballots cannot be deleted; close it instead.")
             row.delete()
             return Response(status=204)
         if row.kind == "sports_player_status" and row.member_id == request.user.id:
@@ -253,8 +257,8 @@ class GroupSpecialistMixin:
             value = request.data[field]
             if field in {"starts_at", "ends_at", "due_at"}:
                 value = serializers.DateTimeField(allow_null=True).run_validation(value) if value else None
-            if field == "status" and value not in ALLOWED_STATUSES[row.kind]:
-                raise ValidationError({"status": "Invalid status for this workflow."})
+            if field == "status":
+                value = serializers.ChoiceField(choices=sorted(ALLOWED_STATUSES[row.kind])).run_validation(value)
             if field == "metadata" and (not isinstance(value, dict) or len(value) > 30):
                 raise ValidationError({"metadata": "Supply a JSON object with no more than 30 fields."})
             if field == "amount":
