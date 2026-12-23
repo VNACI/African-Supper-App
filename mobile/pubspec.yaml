@@ -38,7 +38,7 @@ dependencies:
   share_plus: 10.1.4
   uuid: 4.5.1
   web_socket_channel: 3.0.3
-  flutter_webrtc: 0.10.8
+  flutter_webrtc: 1.8.0
 dev_dependencies:
   file_selector_platform_interface: 2.6.2
   flutter_test:
