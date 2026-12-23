@@ -203,8 +203,8 @@ class MessagingConsumer(AsyncJsonWebsocketConsumer):
 
     @database_sync_to_async
     def _mark_voice_participant_left(self, room_id):
-        from apps.groups.models import GroupVoiceParticipant
         from django.utils import timezone
+        from apps.groups.models import GroupVoiceParticipant
 
         GroupVoiceParticipant.objects.filter(
             room_id=room_id, user=self.user, left_at__isnull=True
