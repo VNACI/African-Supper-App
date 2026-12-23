@@ -451,7 +451,7 @@ class _MarketState extends State<MarketPage> {
                       ),
                     ],
                   ),
-                )),
+                ))),
         PositionedDirectional(
             end: EchoSpace.lg,
             bottom: EchoSpace.lg,
