@@ -18,4 +18,5 @@ select = ["E", "F", "W", "I"]
 ignore = ["E501"]  # line length enforced by black instead
 
 [tool.ruff.lint.isort]
+known-first-party = ["apps"]
 known-third-party = ["playwright"]
