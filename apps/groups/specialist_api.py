@@ -11,7 +11,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from apps.groups.models import GroupSpecialistRecord, GroupSpecialistVote
+from apps.groups.models import GroupSpecialistAttendance, GroupSpecialistRecord, GroupSpecialistVote
 
 
 WORKFLOWS = {
@@ -284,6 +284,50 @@ class GroupSpecialistMixin:
             row.reviewed_at = timezone.now()
         row.save()
         return Response(self._specialist_record_data(row, request.user))
+
+    @action(
+        detail=True,
+        methods=["get", "post"],
+        url_path=r"specialist/(?P<record_id>[0-9a-fA-F-]{36})/attendance",
+    )
+    @transaction.atomic
+    def specialist_attendance(self, request, pk=None, record_id=None):
+        group = self.get_object()
+        record = get_object_or_404(
+            group.specialist_records.select_for_update(),
+            pk=record_id,
+            kind__in=["sports_fixture", "sports_training"],
+        )
+        self._specialist_feature(group, record.kind)
+        if request.method == "GET":
+            rows = record.attendance.select_related("member").order_by("member_id")
+            return Response({
+                "results": [
+                    {"member_id": str(row.member_id), "status": row.status, "note": row.note}
+                    for row in rows
+                ]
+            })
+        target_id = serializers.UUIDField().run_validation(
+            request.data.get("member_id", request.user.id)
+        )
+        if str(target_id) != str(request.user.id):
+            self.require_admin(group)
+        if not group.memberships.filter(user_id=target_id, accepted=True).exists():
+            raise ValidationError({"member_id": "Attendance can only be recorded for a current group member."})
+        status_value = serializers.ChoiceField(
+            choices=GroupSpecialistAttendance.Status.choices
+        ).run_validation(request.data.get("status"))
+        note = serializers.CharField(max_length=300, allow_blank=True, required=False).run_validation(
+            request.data.get("note", "")
+        )
+        row, created = GroupSpecialistAttendance.objects.update_or_create(
+            record=record, member_id=target_id,
+            defaults={"status": status_value, "note": note},
+        )
+        return Response(
+            {"member_id": str(row.member_id), "status": row.status, "note": row.note},
+            status=201 if created else 200,
+        )
 
     @action(detail=True, methods=["post"], url_path=r"specialist/(?P<record_id>[0-9a-fA-F-]{36})/confirm")
     @transaction.atomic
