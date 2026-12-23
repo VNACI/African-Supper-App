@@ -67,6 +67,8 @@ void main() {
     await tester.tap(find.text('Open translation'));
     await tester.pumpAndSettle();
     expect(calls, isEmpty);
+    await tester.tap(find.text('Choose translation direction'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('English to French'));
     await tester.pumpAndSettle();
     expect(find.text('Bonjour'), findsOneWidget);
