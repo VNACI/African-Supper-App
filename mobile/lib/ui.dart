@@ -235,12 +235,25 @@ class PhotoAvatar extends StatefulWidget {
 }
 
 class _PhotoAvatarState extends State<PhotoAvatar> {
+  static final Map<String, Uint8List> _cache = {};
+  static const int _cacheLimit = 80;
+
   String? get url => widget.person['avatar_url'] as String?;
   Future<Uint8List>? photo;
+  Uint8List? cachedPhoto;
 
   void fetch() {
     final path = url;
-    photo = path == null || path.isEmpty ? null : widget.api.download(path);
+    cachedPhoto = path == null || path.isEmpty ? null : _cache[path];
+    photo = path == null || path.isEmpty || cachedPhoto != null
+        ? null
+        : widget.api.download(path).then((bytes) {
+            _cache[path] = bytes;
+            if (_cache.length > _cacheLimit) {
+              _cache.remove(_cache.keys.first);
+            }
+            return bytes;
+          });
   }
 
   @override
@@ -252,28 +265,39 @@ class _PhotoAvatarState extends State<PhotoAvatar> {
   @override
   void didUpdateWidget(covariant PhotoAvatar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.person['avatar_url'] != url || oldWidget.api != widget.api)
+    if (oldWidget.person['avatar_url'] != url || oldWidget.api != widget.api) {
       fetch();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final fallback = Avatar(personName(widget.person));
+    Widget image(Uint8List bytes) => Image.memory(
+          bytes,
+          fit: BoxFit.cover,
+          width: widget.size,
+          height: widget.size,
+          cacheWidth: (widget.size * 3).round(),
+          errorBuilder: (_, __, ___) => fallback,
+        );
     return SizedBox.square(
       dimension: widget.size,
       child: ClipOval(
-        child: photo == null
-            ? fallback
-            : FutureBuilder<Uint8List>(
-                key: ValueKey(url),
-                future: photo,
-                builder: (context, image) => image.hasData
-                    ? Image.memory(image.data!,
-                        fit: BoxFit.cover,
-                        cacheWidth: (widget.size * 3).round(),
-                        errorBuilder: (_, __, ___) => fallback)
-                    : fallback,
-              ),
+        child: cachedPhoto != null
+            ? image(cachedPhoto!)
+            : photo == null
+                ? fallback
+                : FutureBuilder<Uint8List>(
+                    key: ValueKey(url),
+                    future: photo,
+                    builder: (context, snapshot) => snapshot.hasData
+                        ? AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 180),
+                            child: image(snapshot.data!),
+                          )
+                        : fallback,
+                  ),
       ),
     );
   }
