@@ -571,7 +571,7 @@ class _ListingState extends State<ListingPage> {
                       final image = obj((p!['images'] as List)[index]);
                       return ClipRRect(
                         borderRadius: BorderRadius.circular(18),
-                        child: Image.network('${image['url']}',
+                        child: _MarketImage(api: widget.api, path: '${image['path']}',
                             width: 260, height: 220, fit: BoxFit.cover),
                       );
                     },
@@ -819,13 +819,18 @@ class _BusinessState extends State<BusinessesPage> {
                         Row(children: [
                           CircleAvatar(
                             radius: 24,
-                            backgroundImage:
-                                '${b['logo_path'] ?? ''}'.isNotEmpty
-                                    ? NetworkImage('${b['logo_url']}')
-                                    : null,
-                            child: '${b['logo_url'] ?? ''}'.isEmpty
+                            backgroundColor:
+                                Theme.of(c).colorScheme.surfaceContainerHighest,
+                            child: '${b['logo_path'] ?? ''}'.isEmpty
                                 ? const Icon(Icons.storefront)
-                                : null,
+                                : ClipOval(
+                                    child: _MarketImage(
+                                      api: widget.api,
+                                      path: '${b['logo_path']}',
+                                      width: 48,
+                                      height: 48,
+                                    ),
+                                  ),
                           ),
                           const SizedBox(width: EchoSpace.md),
                           Expanded(child: Text('${b['name']}',
