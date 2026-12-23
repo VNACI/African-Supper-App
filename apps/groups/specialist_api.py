@@ -38,7 +38,7 @@ WORKFLOWS = {
     "event_responsibility": ("events", "responsibilities", False),
 }
 
-MONEY_KINDS = {"osusu_contribution", "community_fundraiser", "event_budget_item", "business_sales_target"}
+MONEY_KINDS = {"osusu_cycle", "osusu_contribution", "community_fundraiser", "event_budget_item", "business_sales_target"}
 DEFAULT_STATUSES = {
     "osusu_cycle": "open", "osusu_contribution": "pending",
     "academic_research": "open", "academic_submission": "submitted",
@@ -160,6 +160,8 @@ class GroupSpecialistMixin:
             currency = serializers.RegexField(regex=r"^[A-Z]{3}$").run_validation(
                 request.data.get("currency", "SLE")
             )
+        if kind in MONEY_KINDS and amount is None:
+            raise ValidationError({"amount": "Enter an amount for this financial record."})
         member = request.user
         if kind == "osusu_contribution":
             cycle_id = metadata.get("cycle_id")
