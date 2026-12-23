@@ -719,6 +719,8 @@ class ListingSerializer(OwnedSerializer):
             "seller_rating",
             "title",
             "description",
+            "listing_type",
+            "category",
             "price",
             "currency",
             "stock",
