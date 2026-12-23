@@ -2,11 +2,6 @@
 
 from decimal import Decimal, InvalidOperation
 
-from apps.groups.models import (
-    GroupSpecialistAttendance,
-    GroupSpecialistRecord,
-    GroupSpecialistVote,
-)
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
@@ -15,6 +10,12 @@ from rest_framework import serializers
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
+
+from apps.groups.models import (
+    GroupSpecialistAttendance,
+    GroupSpecialistRecord,
+    GroupSpecialistVote,
+)
 
 
 WORKFLOWS = {
