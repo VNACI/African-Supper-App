@@ -1,6 +1,7 @@
 """Exercise account creation and password sign-in on a disposable Android emulator."""
 
 import json
+import os
 import re
 import secrets
 import subprocess
@@ -11,7 +12,9 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 PKG = "org.sankofa.sankofa_connect"
-BASE = "https://sankofa-connect-api.onrender.com/api/v1/"
+DEFAULT_API_BASE = "https://sankofa-connect-api.onrender.com/api/v1/"
+BASE = os.environ.get("ECHO_API_BASE_URL") or DEFAULT_API_BASE
+BASE = BASE.rstrip("/") + "/"
 
 
 def adb(*args):
