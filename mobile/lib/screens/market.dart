@@ -80,7 +80,7 @@ class _ListingPhotoPicker extends StatelessWidget {
     if (files.isEmpty) return;
     selection.value = [...selection.value, ...files.take(remaining)];
     if (files.length > remaining) {
-      notice(context, 'Only the remaining \$remaining photo(s) were added.');
+      notice(context, 'Only the remaining $remaining photo(s) were added.');
     }
   }
 
@@ -104,7 +104,7 @@ class _ListingPhotoPicker extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodySmall),
                   ],
                 )),
-                Text('\${files.length}/\$maxPhotos',
+                Text('${files.length}/$maxPhotos',
                     style: Theme.of(context).textTheme.labelLarge),
               ]),
               const SizedBox(height: EchoSpace.sm),
@@ -128,7 +128,7 @@ class _ListingPhotoPicker extends StatelessWidget {
                         const SizedBox(height: EchoSpace.xs),
                         Text('Choose photos',
                             style: Theme.of(context).textTheme.labelLarge),
-                        Text('Up to \$maxPhotos images · optional',
+                        Text('Up to $maxPhotos images · optional',
                             style: Theme.of(context).textTheme.bodySmall),
                       ],
                     ),
