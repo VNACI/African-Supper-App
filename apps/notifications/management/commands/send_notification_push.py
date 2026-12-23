@@ -24,7 +24,6 @@ def send_notification(device, notification, app):
             notification=messaging.Notification(title="Echo", body=body),
             android=messaging.AndroidConfig(
                 ttl=timedelta(hours=12),
-                collapse_key=str(notification.id),
                 notification=messaging.AndroidNotification(tag=str(notification.id)),
             ),
         ),
@@ -68,7 +67,7 @@ class Command(BaseCommand):
                 ):
                     continue
                 tokens = list(
-                    Device.objects.filter(user_id=item.user_id, is_revoked=False)
+                    Device.objects.filter(user_id=item.user_id, user__is_active=True, is_revoked=False)
                     .exclude(push_token="")
                     .values_list("push_token", flat=True)
                 )
