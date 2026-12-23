@@ -209,7 +209,12 @@ class GroupSpecialistMixin:
         row = GroupSpecialistRecord.objects.create(
             group=group, kind=kind, title=title, body=body, status=status_value,
             amount=amount, currency=currency, metadata=metadata, created_by=request.user,
-            member=member if kind in {"osusu_contribution", "academic_submission", "association_application", "association_candidate", "sports_player_status"} else None,
+            member=member if kind in {
+                "osusu_contribution", "academic_submission", "association_application",
+                "association_candidate", "sports_player_status", "religious_prayer_request",
+                "family_responsibility", "community_volunteer", "project_deliverable",
+                "event_venue_option", "event_responsibility",
+            } else None,
             starts_at=starts_at, ends_at=ends_at, due_at=due_at,
         )
         return Response(self._specialist_record_data(row, request.user), status=201)
@@ -248,7 +253,12 @@ class GroupSpecialistMixin:
                 raise ValidationError("An election with ballots cannot be deleted; close it instead.")
             row.delete()
             return Response(status=204)
-        if row.kind == "sports_player_status" and row.member_id == request.user.id:
+        member_managed = {
+            "sports_player_status", "religious_prayer_request", "family_responsibility",
+            "community_volunteer", "project_deliverable", "event_venue_option",
+            "event_responsibility", "academic_submission", "association_application",
+        }
+        if row.kind in member_managed and row.member_id == request.user.id:
             allowed = {"status", "body", "metadata"}
         else:
             self.require_admin(group)
@@ -269,6 +279,9 @@ class GroupSpecialistMixin:
                 if not value.is_finite() or value <= 0:
                     raise ValidationError({"amount": "Amount must be positive."})
             setattr(row, field, value)
+        if "status" in request.data and row.member_id != request.user.id:
+            row.reviewed_by = request.user
+            row.reviewed_at = timezone.now()
         row.save()
         return Response(self._specialist_record_data(row, request.user))
 
