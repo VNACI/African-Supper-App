@@ -658,6 +658,7 @@ Future<bool> edit(BuildContext c,
         String? description,
         String action = 'Save',
         Future<void> Function(Json)? saveDraft,
+        Widget? header,
         double fieldGap = 8}) async =>
     await go<bool>(
         c,
@@ -667,6 +668,7 @@ Future<bool> edit(BuildContext c,
             save: save,
             description: description,
             saveDraft: saveDraft,
+            header: header,
             fieldGap: fieldGap,
             action: action)) ??
     false;
@@ -679,6 +681,7 @@ class EditPage extends StatefulWidget {
       required this.save,
       this.description,
       this.saveDraft,
+      this.header,
       this.fieldGap = 8,
       this.action = 'Save'});
   final String title, action;
@@ -686,6 +689,7 @@ class EditPage extends StatefulWidget {
   final List<Field> fields;
   final Future<void> Function(Json) save;
   final Future<void> Function(Json)? saveDraft;
+  final Widget? header;
   final double fieldGap;
   @override
   State<EditPage> createState() => _EditState();
@@ -778,6 +782,11 @@ class _EditState extends State<EditPage> with WidgetsBindingObserver {
           key: form,
           child: ListView(padding: const EdgeInsets.all(24), children: [
             if (widget.description != null) Note(widget.description!),
+            if (widget.header != null) ...[
+              const SizedBox(height: EchoSpace.sm),
+              widget.header!,
+              const SizedBox(height: EchoSpace.md),
+            ],
             for (final f in widget.fields) ...[
               Padding(
                   padding: EdgeInsets.symmetric(vertical: widget.fieldGap),
