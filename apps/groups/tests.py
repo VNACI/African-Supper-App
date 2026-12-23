@@ -603,6 +603,7 @@ class GroupSpecialistWorkflowTests(APITestCase):
                 "currency": "SLE",
                 "metadata": {"cycle_id": cycle.data["id"]},
             },
+            format="json",
         )
         self.assertEqual(contribution.status_code, 201, contribution.data)
         self.assertEqual(contribution.data["status"], "pending")
@@ -647,6 +648,7 @@ class GroupSpecialistWorkflowTests(APITestCase):
                 "title": "Candidate A",
                 "metadata": {"election_id": election.data["id"]},
             },
+            format="json",
         )
         self.assertEqual(candidate.status_code, 201, candidate.data)
         self.client.force_authenticate(self.owner)
@@ -681,6 +683,7 @@ class GroupSpecialistWorkflowTests(APITestCase):
                 "title": "Literature review",
                 "metadata": {"research_id": project.data["id"]},
             },
+            format="json",
         )
         self.assertEqual(submission.status_code, 201, submission.data)
         self.assertEqual(submission.data["status"], "submitted")
@@ -691,6 +694,7 @@ class GroupSpecialistWorkflowTests(APITestCase):
                 "title": "Invalid submission",
                 "metadata": {"research_id": str(self.outsider.id)},
             },
+            format="json",
         )
         self.assertEqual(invalid.status_code, 400, invalid.data)
 
@@ -714,15 +718,7 @@ class GroupSpecialistWorkflowTests(APITestCase):
                 "business_sales_target",
                 "Quarterly sales target",
                 {
-                    "extra_sections": [
-                        "announcements",
-                        "tasks",
-                        "meetings",
-                        "documents",
-                        "sales_targets",
-                        "polls",
-                        "updates",
-                    ]
+                    "extra_sections": ["sales_targets"]
                 },
             ),
             (
@@ -730,14 +726,7 @@ class GroupSpecialistWorkflowTests(APITestCase):
                 "family_responsibility",
                 "Prepare family reunion",
                 {
-                    "extra_sections": [
-                        "announcements",
-                        "birthdays",
-                        "calendar",
-                        "responsibilities",
-                        "events",
-                        "polls",
-                    ]
+                    "extra_sections": ["responsibilities"]
                 },
             ),
             ("community", "community_volunteer", "Volunteer registration", {}),
@@ -747,16 +736,7 @@ class GroupSpecialistWorkflowTests(APITestCase):
                 "sports_player_status",
                 "Player availability",
                 {
-                    "extra_sections": [
-                        "fixtures",
-                        "training",
-                        "announcements",
-                        "attendance",
-                        "competitions",
-                        "polls",
-                        "player_coordination",
-                        "team_polls",
-                    ]
+                    "extra_sections": ["player_coordination"]
                 },
             ),
             ("events", "event_venue_option", "Community hall", {}),
