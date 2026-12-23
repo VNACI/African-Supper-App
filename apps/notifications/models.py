@@ -22,6 +22,7 @@ class Notification(BaseModel):
         indexes = [
             models.Index(fields=["user", "read_at"], name="notification_user_read_idx"),
             models.Index(fields=["user", "target_type", "target_id"], name="notification_target_idx"),
+            models.Index(fields=["push_sent_at", "push_next_attempt_at"], name="notification_push_queue_idx"),
         ]
 
 
