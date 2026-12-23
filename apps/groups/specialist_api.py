@@ -3,6 +3,7 @@
 from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
+from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers
@@ -76,7 +77,7 @@ class GroupSpecialistMixin:
             data["ballot_count"] = record.ballots.count()
             if include_votes:
                 data["results"] = list(
-                    record.ballots.values("choice").order_by("choice").annotate(total=__import__("django.db.models").db.models.Count("id"))
+                    record.ballots.values("choice").order_by("choice").annotate(total=Count("id"))
                 )
         return data
 
@@ -154,12 +155,18 @@ class GroupSpecialistMixin:
             status_value = serializers.ChoiceField(choices=sorted(ALLOWED_STATUSES[kind])).run_validation(
                 request.data.get("status", "available")
             )
+        def optional_datetime(field):
+            raw = request.data.get(field)
+            if raw in (None, ""):
+                return None
+            return serializers.DateTimeField().run_validation(raw)
+
         row = GroupSpecialistRecord.objects.create(
             group=group, kind=kind, title=title, body=body, status=status_value,
             amount=amount, currency=currency, metadata=metadata, created_by=request.user,
             member=member if kind in {"osusu_contribution", "academic_submission", "association_application", "association_candidate", "sports_player_status"} else None,
-            starts_at=request.data.get("starts_at"), ends_at=request.data.get("ends_at"),
-            due_at=request.data.get("due_at"),
+            starts_at=optional_datetime("starts_at"), ends_at=optional_datetime("ends_at"),
+            due_at=optional_datetime("due_at"),
         )
         return Response(self._specialist_record_data(row, request.user), status=201)
 
@@ -180,6 +187,8 @@ class GroupSpecialistMixin:
             allowed = {"title", "body", "status", "amount", "currency", "starts_at", "ends_at", "due_at", "metadata"}
         for field in allowed.intersection(request.data.keys()):
             value = request.data[field]
+            if field in {"starts_at", "ends_at", "due_at"}:
+                value = serializers.DateTimeField(allow_null=True).run_validation(value) if value else None
             if field == "status" and value not in ALLOWED_STATUSES[row.kind]:
                 raise ValidationError({"status": "Invalid status for this workflow."})
             if field == "metadata" and (not isinstance(value, dict) or len(value) > 30):
