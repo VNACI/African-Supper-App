@@ -550,7 +550,7 @@ class _PostState extends State<PostCard> {
     });
     try {
       final response = obj(await widget.api.request(
-        'social/follow/\${p['author'] ?? p['owner']}/',
+        'social/follow/${p['author'] ?? p['owner']}/',
         method: wasFollowing ? 'DELETE' : 'POST',
       ));
       if (mounted) {
