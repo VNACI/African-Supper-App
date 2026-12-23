@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 import '../api.dart';
 import '../compact_ui.dart';
@@ -120,6 +123,7 @@ class MarketPage extends StatefulWidget {
 class _MarketState extends State<MarketPage> {
   String query = '', area = '', lat = '', lon = '';
   bool inStock = false;
+  List<Json> businesses = [];
   final search = TextEditingController();
 
   @override
@@ -142,9 +146,30 @@ class _MarketState extends State<MarketPage> {
     widget.api.allCountries().then((_) {
       if (mounted) setState(() {});
     }).catchError((_) {});
+    loadBusinesses();
   }
 
   final list = GlobalKey<PageListState>();
+
+  Future<void> loadBusinesses() async {
+    try {
+      final data = rows(await widget.api.request('businesses/'));
+      if (mounted) {
+        setState(() => businesses =
+            data.where((b) => b['is_published'] == true).toList());
+      }
+    } catch (_) {
+      // Listings remain available when storefront discovery is offline.
+    }
+  }
+
+  Future<void> toggleBusinessFollow(Json business) async {
+    final following = business['is_following'] == true;
+    await widget.api.request('businesses/${business['id']}/follow/',
+        method: following ? 'DELETE' : 'POST');
+    await loadBusinesses();
+  }
+
   @override
   Widget build(BuildContext c) => Stack(children: [
         PageList(
