@@ -682,6 +682,8 @@ class GroupSpecialistWorkflowTests(APITestCase):
             payload = {"kind": kind, "title": title}
             if kind == "sports_player_status":
                 payload["status"] = "available"
+            if kind == "business_sales_target":
+                payload.update({"amount": "2500", "currency": "SLE"})
             response = self.client.post(endpoint + "specialist/", payload)
             self.assertEqual(response.status_code, 201, { "template": template, "response": response.data })
 
