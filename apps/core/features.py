@@ -527,22 +527,13 @@ class StoryViewSet(PublishViewMixin, OwnedViewSet):
 
 class BusinessSerializer(OwnedSerializer):
     rating = serializers.SerializerMethodField()
-    follower_count = serializers.SerializerMethodField()
-    is_following = serializers.SerializerMethodField()
+    follower_count = serializers.IntegerField(read_only=True)
+    is_following = serializers.BooleanField(read_only=True)
     logo_url = serializers.SerializerMethodField()
     cover_url = serializers.SerializerMethodField()
 
     def get_rating(self, business):
         return reputation(business.owner_id, business.id)
-
-    def get_follower_count(self, business):
-        return business.followers.count()
-
-    def get_is_following(self, business):
-        request = self.context.get("request")
-        return bool(request and request.user.is_authenticated and BusinessFollow.objects.filter(
-            business=business, follower=request.user
-        ).exists())
 
     def get_logo_url(self, business):
         request = self.context.get("request")
@@ -622,6 +613,14 @@ class BusinessViewSet(OwnedViewSet):
         return (
             Business.objects.filter(Q(owner=self.request.user) | Q(is_published=True))
             .exclude(owner_id__in=blocked_ids(self.request.user))
+            .annotate(
+                follower_count=Count("followers", distinct=True),
+                is_following=Exists(
+                    BusinessFollow.objects.filter(
+                        business_id=OuterRef("pk"), follower=self.request.user
+                    )
+                ),
+            )
             .order_by("-created_at")
         )
 
