@@ -80,6 +80,15 @@ jobs:
               "repos/$GITHUB_REPOSITORY/releases/assets/$previous_asset" > previous-echo.apk
             "$apktool" verify --verbose --print-certs previous-echo.apk > previous-signature.txt
             grep -F "certificate SHA-256 digest: $expected_cert" previous-signature.txt
+            aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+            previous_badging=$("$aapt" dump badging previous-echo.apk)
+            candidate_badging=$("$aapt" dump badging app-release.apk)
+            grep -F "package: name='org.sankofa.sankofa_connect'" <<< "$previous_badging"
+            grep -F "package: name='org.sankofa.sankofa_connect'" <<< "$candidate_badging"
+            previous_code=$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" <<< "$previous_badging" | head -1)
+            candidate_code=$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" <<< "$candidate_badging" | head -1)
+            test -n "$previous_code" && test -n "$candidate_code"
+            test "$candidate_code" -gt "$previous_code"
             adb install previous-echo.apk
             adb shell mkdir -p "/sdcard/Android/data/org.sankofa.sankofa_connect/files"
             printf 'echo-upgrade-preservation-check' | adb shell 'cat > /sdcard/Android/data/org.sankofa.sankofa_connect/files/upgrade-check.txt'
