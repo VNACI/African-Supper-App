@@ -63,6 +63,143 @@ class _MarketImageState extends State<_MarketImage> {
       );
 }
 
+class _ListingPhotoPicker extends StatelessWidget {
+  const _ListingPhotoPicker({required this.selection, required this.maxPhotos});
+  final ValueNotifier<List<XFile>> selection;
+  final int maxPhotos;
+
+  Future<void> choose(BuildContext context) async {
+    final remaining = maxPhotos - selection.value.length;
+    if (remaining <= 0) {
+      notice(context, 'You have reached the 8-photo limit.');
+      return;
+    }
+    final files = await ImagePicker().pickMultiImage(
+      imageQuality: 84, maxWidth: 1600, maxHeight: 1600,
+    );
+    if (files.isEmpty) return;
+    selection.value = [...selection.value, ...files.take(remaining)];
+    if (files.length > remaining) {
+      notice(context, 'Only the remaining \$remaining photo(s) were added.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<List<XFile>>(
+        valueListenable: selection,
+        builder: (context, files, _) {
+          final scheme = Theme.of(context).colorScheme;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Expanded(child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Listing photos',
+                        style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 2),
+                    Text('Add clear photos to help buyers understand your offer.',
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                )),
+                Text('\${files.length}/\$maxPhotos',
+                    style: Theme.of(context).textTheme.labelLarge),
+              ]),
+              const SizedBox(height: EchoSpace.sm),
+              if (files.isEmpty)
+                InkWell(
+                  onTap: maxPhotos == 0 ? null : () => choose(context),
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    height: 116,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: scheme.outlineVariant),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.add_photo_alternate_outlined,
+                            size: 30, color: scheme.primary),
+                        const SizedBox(height: EchoSpace.xs),
+                        Text('Choose photos',
+                            style: Theme.of(context).textTheme.labelLarge),
+                        Text('Up to \$maxPhotos images · optional',
+                            style: Theme.of(context).textTheme.bodySmall),
+                      ],
+                    ),
+                  ),
+                )
+              else ...[
+                SizedBox(
+                  height: 116,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: files.length + (files.length < maxPhotos ? 1 : 0),
+                    separatorBuilder: (_, __) =>
+                        const SizedBox(width: EchoSpace.sm),
+                    itemBuilder: (context, index) {
+                      if (index == files.length) {
+                        return SizedBox(
+                          width: 104,
+                          child: OutlinedButton(
+                            onPressed: () => choose(context),
+                            child: const Icon(Icons.add_photo_alternate_outlined),
+                          ),
+                        );
+                      }
+                      final file = files[index];
+                      return SizedBox(
+                        width: 104,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: Stack(fit: StackFit.expand, children: [
+                            FutureBuilder<Uint8List>(
+                              future: file.readAsBytes(),
+                              builder: (context, snapshot) =>
+                                  snapshot.hasData
+                                      ? Image.memory(snapshot.data!, fit: BoxFit.cover)
+                                      : Container(
+                                          color: scheme.surfaceContainerHigh,
+                                          child: const Center(
+                                            child: Icon(Icons.image_outlined),
+                                          ),
+                                        ),
+                            ),
+                            Positioned(
+                              top: 4,
+                              right: 4,
+                              child: IconButton.filledTonal(
+                                tooltip: 'Remove photo',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () {
+                                  selection.value = files
+                                      .where((item) => item.path != file.path)
+                                      .toList();
+                                },
+                                icon: const Icon(Icons.close, size: 16),
+                              ),
+                            ),
+                          ]),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: EchoSpace.xs),
+                Text('Tap + to add more, or × to remove a photo.',
+                    style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ],
+          );
+        },
+      );
+}
+
 Future<bool> listingForm(BuildContext c, SankofaApi api,
     [Json? p, Json? business]) async {
   final scope = business?['id'] as String? ?? 'individual';
@@ -88,7 +225,10 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
     currencies[initialCurrency] = 'Saved currency';
   }
   if (!c.mounted) return false;
-  return edit(c,
+  final existingImages = (p?['images'] as List?)?.length ?? 0;
+  final photoSelection = ValueNotifier<List<XFile>>([]);
+  try {
+    return await edit(c,
       title: business != null
           ? 'Post for ${business['name']}'
           : p == null
@@ -97,6 +237,10 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
       description: currencies.isEmpty
           ? 'Reconnect to choose a currency. You can prepare this listing on your phone.'
           : 'Optional coordinates describe a public trading area and use two decimal places.',
+      header: _ListingPhotoPicker(
+        selection: photoSelection,
+        maxPhotos: (8 - existingImages).clamp(0, 8),
+      ),
       fieldGap: 9,
       saveDraft: p == null && api.canOpenOffline
           ? (fields) => api.saveListingDraft(scope, {
@@ -149,7 +293,8 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
               'true': 'Published · marketplace'
             })
       ], save: (d) async {
-    await api.request('marketplace/listings/${p == null ? '' : '${p['id']}/'}',
+    final savedListing = obj(await api.request(
+        'marketplace/listings/${p == null ? '' : '${p['id']}/'}',
         method: p == null ? 'POST' : 'PATCH',
         replayable: p == null,
         data: {
@@ -161,7 +306,23 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
               '${d['longitude']}'.trim().isEmpty ? null : d['longitude'],
           'stock': int.parse(d['stock']),
           'is_published': d['is_published'] == 'true'
-        });
+        }));
+    final listingId = '${p?['id'] ?? savedListing['id'] ?? ''}';
+    if (listingId.isEmpty) {
+      throw ApiException('The listing was saved, but its photo upload could not start. Reopen the listing and add photos.');
+    }
+    for (final file in List<XFile>.of(photoSelection.value)) {
+      await api.upload(
+        'marketplace/listings/$listingId/images/',
+        await file.readAsBytes(),
+        file.name,
+        file.mimeType ?? 'image/jpeg',
+        field: 'image',
+      );
+      photoSelection.value = photoSelection.value
+          .where((item) => item.path != file.path)
+          .toList();
+    }
     if (p == null && api.canOpenOffline) {
       try {
         await api.removeListingDraft(scope);
@@ -169,7 +330,10 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
         // The same submission key will recover the listing after a retry.
       }
     }
-  });
+    );
+  } finally {
+    photoSelection.dispose();
+  }
 }
 
 class MarketPage extends StatefulWidget {
@@ -517,7 +681,8 @@ class _ListingState extends State<ListingPage> {
           'marketplace/listings/${widget.id}/images/',
           await file.readAsBytes(),
           file.name,
-          file.mimeType ?? 'image/jpeg');
+          file.mimeType ?? 'image/jpeg',
+          field: 'image');
     }
     if (files.isNotEmpty) await load();
   }
