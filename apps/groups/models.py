@@ -326,6 +326,13 @@ class GroupSpecialistRecord(BaseModel):
         COMMUNITY_FUNDRAISER = "community_fundraiser", "Community fundraiser"
         PROJECT_MILESTONE = "project_milestone", "Project milestone"
         EVENT_BUDGET_ITEM = "event_budget_item", "Event budget item"
+        RELIGIOUS_PRAYER_REQUEST = "religious_prayer_request", "Prayer request"
+        BUSINESS_SALES_TARGET = "business_sales_target", "Business sales target"
+        FAMILY_RESPONSIBILITY = "family_responsibility", "Family responsibility"
+        COMMUNITY_VOLUNTEER = "community_volunteer", "Volunteer registration"
+        PROJECT_DELIVERABLE = "project_deliverable", "Project deliverable"
+        EVENT_VENUE_OPTION = "event_venue_option", "Event venue option"
+        EVENT_RESPONSIBILITY = "event_responsibility", "Event responsibility"
 
     group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="specialist_records")
     kind = models.CharField(max_length=40, choices=Kind.choices)
