@@ -19,7 +19,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
-from apps.businesses.models import Business
+from apps.businesses.models import Business, BusinessFollow
 from apps.calls.models import Call
 from apps.core.access import blocked_ids
 from apps.core.branding import WORDS
@@ -57,7 +57,7 @@ from apps.groups.template_registry import (
     get_group_template,
     public_group_templates,
 )
-from apps.marketplace.models import Listing
+from apps.marketplace.models import Listing, ListingImage
 from apps.marketplace.reputation import check_posting, reputation
 from apps.moderation.cases import capture_evidence
 from apps.moderation.models import Report
@@ -527,14 +527,39 @@ class StoryViewSet(PublishViewMixin, OwnedViewSet):
 
 class BusinessSerializer(OwnedSerializer):
     rating = serializers.SerializerMethodField()
+    follower_count = serializers.SerializerMethodField()
+    is_following = serializers.SerializerMethodField()
+    logo_url = serializers.SerializerMethodField()
+    cover_url = serializers.SerializerMethodField()
 
     def get_rating(self, business):
         return reputation(business.owner_id, business.id)
 
+    def get_follower_count(self, business):
+        return business.followers.count()
+
+    def get_is_following(self, business):
+        request = self.context.get("request")
+        return bool(request and request.user.is_authenticated and BusinessFollow.objects.filter(
+            business=business, follower=request.user
+        ).exists())
+
+    def get_logo_url(self, business):
+        request = self.context.get("request")
+        return request.build_absolute_uri(business.logo.url) if request and business.logo else None
+
+    def get_cover_url(self, business):
+        request = self.context.get("request")
+        return request.build_absolute_uri(business.cover.url) if request and business.cover else None
+
     class Meta:
         model = Business
-        fields = ["id", "owner", "name", "description", "is_published", "is_verified", "rating"]
-        read_only_fields = ["id", "owner", "is_verified"]
+        fields = [
+            "id", "owner", "name", "description", "category", "phone", "email",
+            "website", "location", "logo", "cover", "logo_url", "cover_url",
+            "is_published", "is_verified", "rating", "follower_count", "is_following",
+        ]
+        read_only_fields = ["id", "owner", "is_verified", "logo_url", "cover_url", "follower_count", "is_following"]
 
 
 class BusinessViewSet(OwnedViewSet):
@@ -558,6 +583,22 @@ class BusinessViewSet(OwnedViewSet):
 
     serializer_class = BusinessSerializer
 
+    @action(detail=True, methods=["post", "delete"])
+    def follow(self, request, pk=None):
+        business = self.get_object()
+        if business.owner_id == request.user.id:
+            raise ValidationError("You cannot follow your own business.")
+        if request.method == "POST":
+            if not business.is_published:
+                raise ValidationError("This business is not published.")
+            BusinessFollow.objects.get_or_create(business=business, follower=request.user)
+        else:
+            BusinessFollow.objects.filter(business=business, follower=request.user).delete()
+        return Response({
+            "following": request.method == "POST",
+            "follower_count": business.followers.count(),
+        })
+
     def get_queryset(self):
         return (
             Business.objects.filter(Q(owner=self.request.user) | Q(is_published=True))
@@ -569,6 +610,18 @@ class BusinessViewSet(OwnedViewSet):
 class ListingSerializer(OwnedSerializer):
     business_name = serializers.CharField(source="business.name", read_only=True, default=None)
     seller_rating = serializers.SerializerMethodField()
+    images = serializers.SerializerMethodField()
+
+    def get_images(self, listing):
+        request = self.context.get("request")
+        return [
+            {
+                "id": str(item.id),
+                "url": request.build_absolute_uri(item.image.url) if request and item.image else None,
+                "position": item.position,
+            }
+            for item in listing.images.all()
+        ]
 
     def get_seller_rating(self, listing):
         cache = self.context.setdefault("seller_ratings", {})
@@ -630,6 +683,7 @@ class ListingSerializer(OwnedSerializer):
             "latitude",
             "longitude",
             "distance_km",
+            "images",
         ]
         read_only_fields = ["id", "owner"]
 
@@ -693,7 +747,27 @@ class ListingViewSet(OwnedViewSet):
     def perform_create(self, serializer, **options):
         business = serializer.validated_data.get("business")
         check_posting(self.request.user, business.pk if business else None)
-        serializer.save(owner=self.request.user, **options)
+        listing = serializer.save(owner=self.request.user, **options)
+        if business and listing.is_published:
+            follower_ids = list(
+                BusinessFollow.objects.filter(business=business)
+                .exclude(follower_id__in=blocked_ids(self.request.user))
+                .exclude(follower=self.request.user)
+                .values_list("follower_id", flat=True)
+            )
+            if follower_ids:
+                Notification.objects.bulk_create([
+                    Notification(
+                        user_id=user_id,
+                        actor=self.request.user,
+                        kind="business_listing",
+                        text=f"{business.name} published a new listing: {listing.title}"[:300],
+                        target_type="listing",
+                        target_id=listing.id,
+                    )
+                    for user_id in follower_ids
+                ])
+                invalidate_inboxes(follower_ids)
 
     @transaction.atomic
     def update(self, request, *args, **kwargs):
@@ -710,6 +784,39 @@ class ListingViewSet(OwnedViewSet):
         obj.save(update_fields=["is_published", "is_hidden"])
 
     serializer_class = ListingSerializer
+
+    @action(detail=True, methods=["get", "post"], parser_classes=[MultiPartParser])
+    def images(self, request, pk=None):
+        listing = self.get_object()
+        if request.method == "GET":
+            return Response(self.get_serializer(listing).data["images"])
+        self.check_owner(listing)
+        upload = request.FILES.get("image")
+        if upload is None or upload.size > 8 * 1024 * 1024:
+            raise ValidationError({"image": "Choose an image smaller than 8 MB."})
+        try:
+            cleaned = clean_photo(upload, max_dimension=1600)
+        except (ValueError, OSError, SyntaxError):
+            raise ValidationError({"image": "Choose a valid JPEG, PNG, WebP or GIF image."}) from None
+        if listing.images.count() >= 8:
+            raise ValidationError({"image": "A listing can have up to 8 photos."})
+        image = ListingImage(listing=listing, position=listing.images.count())
+        image.image.save("listing.jpg", cleaned, save=True)
+        request._request._echo_uploaded_image = True
+        return Response({
+            "id": str(image.id),
+            "url": request.build_absolute_uri(image.image.url),
+            "position": image.position,
+        }, status=201)
+
+    @action(detail=True, methods=["delete"], url_path=r"images/(?P<image_id>[0-9a-fA-F-]{36})")
+    def delete_image(self, request, pk=None, image_id=None):
+        listing = self.get_object()
+        self.check_owner(listing)
+        image = get_object_or_404(listing.images, pk=image_id)
+        image.image.delete(save=False)
+        image.delete()
+        return Response(status=204)
 
     def get_queryset(self):
         from math import isfinite
@@ -1433,36 +1540,6 @@ class GroupViewSet(OwnedViewSet):
                 ),
             }
         )
-
-    @action(detail=True, methods=["post"], url_path="publish-message")
-    @transaction.atomic
-    def publish_message(self, request, pk=None):
-        """Publish only the requesting member's own text into their Community feed."""
-        group = self.get_object()
-        message_id = serializers.UUIDField().run_validation(request.data.get("message_id"))
-        message = get_object_or_404(
-            visible_group_messages(group, request.user).filter(author=request.user),
-            pk=message_id,
-        )
-        if message.voice_file or not message.body.strip():
-            raise ValidationError("Only your own text messages can be published to Community.")
-        audience = serializers.ChoiceField(
-            choices=["followers", "contacts", "public"], required=False
-        ).run_validation(request.data.get("audience", "followers"))
-        publish_key = request.data.get("publish_key")
-        if publish_key:
-            publish_key = serializers.UUIDField().run_validation(publish_key)
-            existing = Post.objects.filter(author=request.user, publish_key=publish_key).first()
-            if existing:
-                return Response(PostSerializer(existing, context=self.get_serializer_context()).data)
-        post = Post.objects.create(
-            author=request.user,
-            body=f"{message.body.strip()}\n\nShared from {group.name}",
-            audience=audience,
-            publish_key=publish_key or uuid4(),
-        )
-        record_active(request.user)
-        return Response(PostSerializer(post, context=self.get_serializer_context()).data, status=201)
 
     @action(detail=True, methods=["get", "post"], url_path="introductions")
     def introductions(self, request, pk=None):
