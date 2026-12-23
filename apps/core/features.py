@@ -62,7 +62,7 @@ from apps.marketplace.reputation import check_posting, reputation
 from apps.moderation.cases import capture_evidence
 from apps.moderation.models import Report
 from apps.notifications.models import Notification, Reminder
-from apps.notifications.realtime import invalidate_inbox
+from apps.notifications.realtime import invalidate_inbox, invalidate_inboxes
 from apps.orders.models import Order, SellerRating
 from apps.profiles.family import communication_allowed, family_allows
 from apps.profiles.permissions import can_call, can_message, can_view_profile, is_blocked_either_direction
