@@ -588,8 +588,7 @@ class BusinessViewSet(OwnedViewSet):
             raise ValidationError({"file": "Choose a valid JPEG, PNG, WebP or GIF image."}) from None
         field = getattr(business, kind)
         field.save(f"{kind}.jpg", cleaned, save=True)
-        url = request.build_absolute_uri(field.url)
-        return Response({f"{kind}_url": url})
+        return Response({f"{kind}_path": f"businesses/{business.id}/media/{kind}/"})
 
     @action(detail=True, methods=["get"], url_path=r"media/(?P<kind>logo|cover)")
     def media_file(self, request, pk=None, kind=None):
@@ -827,7 +826,7 @@ class ListingViewSet(OwnedViewSet):
         image.image.save("listing.jpg", cleaned, save=True)
         return Response({
             "id": str(image.id),
-            "url": request.build_absolute_uri(image.image.url),
+            "path": f"marketplace/listings/{listing.id}/images/{image.id}/",
             "position": image.position,
         }, status=201)
 
