@@ -29,4 +29,8 @@ class Migration(migrations.Migration):
             field=models.DateTimeField(blank=True, null=True),
         ),
         migrations.RunPython(mark_existing_notifications_delivered, migrations.RunPython.noop),
+        migrations.AddIndex(
+            model_name="notification",
+            index=models.Index(fields=["push_sent_at", "push_next_attempt_at"], name="notification_push_queue_idx"),
+        ),
     ]
