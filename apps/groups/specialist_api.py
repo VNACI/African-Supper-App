@@ -38,7 +38,20 @@ WORKFLOWS = {
     "event_responsibility": ("events", "responsibilities", False),
 }
 
-MONEY_KINDS = {"osusu_contribution", "community_fundraiser", "event_budget_item"}
+MONEY_KINDS = {"osusu_contribution", "community_fundraiser", "event_budget_item", "business_sales_target"}
+DEFAULT_STATUSES = {
+    "osusu_cycle": "open", "osusu_contribution": "pending",
+    "academic_research": "open", "academic_submission": "submitted",
+    "association_application": "submitted", "association_election": "draft",
+    "association_candidate": "nominated", "association_resolution": "proposed",
+    "sports_fixture": "scheduled", "sports_training": "scheduled",
+    "sports_player_status": "available", "community_fundraiser": "draft",
+    "project_milestone": "not_started", "event_budget_item": "planned",
+    "religious_prayer_request": "open", "business_sales_target": "planned",
+    "family_responsibility": "open", "community_volunteer": "registered",
+    "project_deliverable": "submitted", "event_venue_option": "proposed",
+    "event_responsibility": "open",
+}
 DATE_KINDS = {"osusu_cycle", "academic_research", "association_election", "sports_fixture", "sports_training"}
 ALLOWED_STATUSES = {
     "osusu_cycle": {"open", "closed", "completed"},
@@ -129,7 +142,7 @@ class GroupSpecialistMixin:
         body = serializers.CharField(max_length=4000, allow_blank=True, required=False).run_validation(
             request.data.get("body", "")
         )
-        status_value = request.data.get("status", "open")
+        status_value = request.data.get("status", DEFAULT_STATUSES[kind])
         if status_value not in ALLOWED_STATUSES[kind]:
             raise ValidationError({"status": "Invalid status for this workflow."})
         metadata = request.data.get("metadata", {})
@@ -150,10 +163,13 @@ class GroupSpecialistMixin:
         member = request.user
         if kind == "osusu_contribution":
             cycle_id = metadata.get("cycle_id")
-            if not cycle_id or not group.specialist_records.filter(
+            cycle = group.specialist_records.filter(
                 pk=cycle_id, kind="osusu_cycle", status="open"
-            ).exists():
+            ).first() if cycle_id else None
+            if cycle is None:
                 raise ValidationError({"metadata": "Choose an open savings cycle in this group."})
+            if amount is None or currency != cycle.currency:
+                raise ValidationError({"currency": "Contribution currency must match the savings cycle."})
             status_value = "pending"
         if kind == "academic_submission":
             research_id = metadata.get("research_id")
@@ -183,12 +199,16 @@ class GroupSpecialistMixin:
                 return None
             return serializers.DateTimeField().run_validation(raw)
 
+        starts_at = optional_datetime("starts_at")
+        ends_at = optional_datetime("ends_at")
+        due_at = optional_datetime("due_at")
+        if starts_at and ends_at and ends_at <= starts_at:
+            raise ValidationError({"ends_at": "End time must be after start time."})
         row = GroupSpecialistRecord.objects.create(
             group=group, kind=kind, title=title, body=body, status=status_value,
             amount=amount, currency=currency, metadata=metadata, created_by=request.user,
             member=member if kind in {"osusu_contribution", "academic_submission", "association_application", "association_candidate", "sports_player_status"} else None,
-            starts_at=optional_datetime("starts_at"), ends_at=optional_datetime("ends_at"),
-            due_at=optional_datetime("due_at"),
+            starts_at=starts_at, ends_at=ends_at, due_at=due_at,
         )
         return Response(self._specialist_record_data(row, request.user), status=201)
 
