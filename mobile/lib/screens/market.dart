@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
@@ -8,6 +9,59 @@ import '../ui.dart';
 import 'community.dart';
 import 'people.dart';
 import 'organizer.dart';
+
+class _MarketImage extends StatefulWidget {
+  const _MarketImage({
+    required this.api,
+    required this.path,
+    this.width,
+    this.height,
+    this.fit = BoxFit.cover,
+  });
+
+  final SankofaApi api;
+  final String path;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+
+  @override
+  State<_MarketImage> createState() => _MarketImageState();
+}
+
+class _MarketImageState extends State<_MarketImage> {
+  late Future<Uint8List> image;
+
+  @override
+  void initState() {
+    super.initState();
+    image = widget.api.download(widget.path);
+  }
+
+  @override
+  void didUpdateWidget(covariant _MarketImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.path != widget.path || oldWidget.api != widget.api) {
+      image = widget.api.download(widget.path);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List>(
+        future: image,
+        builder: (context, snapshot) {
+          if (snapshot.hasData) {
+            return Image.memory(snapshot.data!,
+                width: widget.width, height: widget.height, fit: widget.fit);
+          }
+          return SizedBox(
+            width: widget.width,
+            height: widget.height,
+            child: const Center(child: Icon(Icons.image_outlined)),
+          );
+        },
+      );
+}
 
 Future<bool> listingForm(BuildContext c, SankofaApi api,
     [Json? p, Json? business]) async {
@@ -198,7 +252,7 @@ class _MarketState extends State<MarketPage> {
                             const SizedBox(width: EchoSpace.sm),
                         itemBuilder: (context, index) {
                           final business = businesses[index];
-                          final logo = '${business['logo_url'] ?? ''}';
+                          final logo = '${business['logo_path'] ?? ''}';
                           return SizedBox(
                             width: 154,
                             child: Card(
@@ -211,12 +265,10 @@ class _MarketState extends State<MarketPage> {
                                     Row(children: [
                                       CircleAvatar(
                                         radius: 18,
-                                        backgroundImage: logo.isNotEmpty
-                                            ? NetworkImage(logo)
-                                            : null,
+                                        backgroundColor: Theme.of(c).colorScheme.surfaceContainerHighest,
                                         child: logo.isEmpty
                                             ? const Icon(Icons.storefront, size: 18)
-                                            : null,
+                                            : ClipOval(child: _MarketImage(api: widget.api, path: logo, width: 36, height: 36)),
                                       ),
                                       const SizedBox(width: EchoSpace.xs),
                                       Expanded(
@@ -366,16 +418,7 @@ class _MarketState extends State<MarketPage> {
                               final image = obj((p['images'] as List)[index]);
                               return ClipRRect(
                                 borderRadius: BorderRadius.circular(12),
-                                child: Image.network(
-                                  '${image['url']}',
-                                  width: 112,
-                                  height: 96,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => const SizedBox(
-                                    width: 112,
-                                    child: Icon(Icons.broken_image_outlined),
-                                  ),
-                                ),
+                                child: _MarketImage(api: widget.api, path: '${image['path']}', width: 112, height: 96, fit: BoxFit.cover),
                               );
                             },
                           ),
@@ -766,10 +809,10 @@ class _BusinessState extends State<BusinessesPage> {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if ('${b['cover_url'] ?? ''}'.isNotEmpty)
+                        if ('${b['cover_path'] ?? ''}'.isNotEmpty)
                           ClipRRect(
                             borderRadius: BorderRadius.circular(14),
-                            child: Image.network('${b['cover_url']}',
+                            child: _MarketImage(api: widget.api, path: '${b['cover_path']}',
                                 height: 100, width: double.infinity,
                                 fit: BoxFit.cover),
                           ),
@@ -777,7 +820,7 @@ class _BusinessState extends State<BusinessesPage> {
                           CircleAvatar(
                             radius: 24,
                             backgroundImage:
-                                '${b['logo_url'] ?? ''}'.isNotEmpty
+                                '${b['logo_path'] ?? ''}'.isNotEmpty
                                     ? NetworkImage('${b['logo_url']}')
                                     : null,
                             child: '${b['logo_url'] ?? ''}'.isEmpty
