@@ -12,7 +12,9 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 PKG = "org.sankofa.sankofa_connect"
-BASE = os.environ.get("ECHO_API_BASE_URL", "https://sankofa-connect-api.onrender.com/api/v1/").rstrip("/") + "/"
+DEFAULT_API_BASE = "https://sankofa-connect-api.onrender.com/api/v1/"
+BASE = os.environ.get("ECHO_API_BASE_URL") or DEFAULT_API_BASE
+BASE = BASE.rstrip("/") + "/"
 
 
 def adb(*args):
