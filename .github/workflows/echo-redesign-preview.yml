@@ -24,7 +24,7 @@ jobs:
           cache: pip
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.5'
+          flutter-version: '3.35.6'
           channel: stable
           cache: true
       - run: pip install -r requirements-dev.txt
@@ -42,6 +42,17 @@ jobs:
         run: |
           git worktree add --detach "$RUNNER_TEMP/echo-baseline" 4079b91ed9887c33d264fd65d6b0b5e98b979360
           cp mobile/preview/redesign_comparison.dart "$RUNNER_TEMP/echo-baseline/mobile/preview/"
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          baseline = Path(os.environ["RUNNER_TEMP"]) / "echo-baseline/mobile"
+          pubspec = baseline / "pubspec.yaml"
+          pubspec_text = pubspec.read_text().replace("intl: 0.19.0", "intl: 0.20.2")
+          pubspec.write_text(pubspec_text)
+          design = baseline / "lib/design_system.dart"
+          design_text = design.read_text().replace("dialogTheme: DialogTheme(", "dialogTheme: DialogThemeData(").replace("cardTheme: CardTheme(", "cardTheme: CardThemeData(")
+          design.write_text(design_text)
+          PY
           tester="$FLUTTER_ROOT/bin/cache/artifacts/engine/linux-x64/flutter_tester"
           mv "$tester" "$tester.comparison"
           trap 'mv -f "$tester.comparison" "$tester"' EXIT
