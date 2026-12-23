@@ -591,6 +591,12 @@ class GroupSpecialistWorkflowTests(APITestCase):
         })
         self.assertEqual(contribution.status_code, 201, contribution.data)
         self.assertEqual(contribution.data["status"], "pending")
+        visible = self.client.get(endpoint + "specialist/?kind=osusu_cycle")
+        self.assertEqual(visible.status_code, 200, visible.data)
+        self.assertEqual(len(visible.data["results"]), 1)
+        member_summary = self.client.get(endpoint + "specialist-summary/")
+        self.assertEqual(member_summary.status_code, 200, member_summary.data)
+        self.assertEqual(member_summary.data["record_scope"], "member")
         self.assertEqual(self.client.post(
             endpoint + f"specialist/{contribution.data['id']}/confirm/", {"status": "confirmed"}
         ).status_code, 403)
@@ -600,6 +606,8 @@ class GroupSpecialistWorkflowTests(APITestCase):
         )
         self.assertEqual(confirmed.status_code, 200, confirmed.data)
         self.assertEqual(confirmed.data["status"], "confirmed")
+        summary = self.client.get(endpoint + "specialist-summary/")
+        self.assertEqual(summary.data["confirmed_totals"], {"SLE": "500.00"})
 
     def test_association_election_accepts_one_private_ballot_per_member(self):
         endpoint = self.create_group("association")
