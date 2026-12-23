@@ -625,8 +625,14 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
         {'key': 'polls', 'label': 'Planning polls', 'title': 'Event polls', 'path': 'polls/', 'icon': Icons.poll_outlined},
       ],
     };
-    final configured = templateWorkflows[group['group_type']] ??
-        templateWorkflows['community']!;
+    final rawTemplateId = '${template['id'] ?? group['group_type'] ?? 'community'}';
+    final templateId = switch (rawTemplateId) {
+      'church' => 'religious',
+      'general' => 'community',
+      _ => rawTemplateId,
+    };
+    final configured =
+        templateWorkflows[templateId] ?? templateWorkflows['community']!;
     final visibleActions = configured.where((item) {
       return legacyDefaults || enabled.contains(item['key']);
     }).toList();
