@@ -11,7 +11,6 @@ from apps.notifications.models import Notification
 
 
 def send_notification(device, notification, app):
-    import firebase_admin
     from firebase_admin import messaging
 
     body = (
