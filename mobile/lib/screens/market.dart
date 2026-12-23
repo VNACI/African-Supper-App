@@ -842,6 +842,12 @@ class _BusinessState extends State<BusinessesPage> {
                         if (b['location'] != null &&
                             '${b['location']}'.isNotEmpty)
                           Text('${b['location']}'),
+                        if (b['phone'] != null && '${b['phone']}'.isNotEmpty)
+                          Text('Phone: ${b['phone']}'),
+                        if (b['email'] != null && '${b['email']}'.isNotEmpty)
+                          Text('Email: ${b['email']}'),
+                        if (b['website'] != null && '${b['website']}'.isNotEmpty)
+                          Text('Website: ${b['website']}'),
                         if (b['rating']?['average'] != null)
                           Text(
                               'Business rating: ${b['rating']['average']} / 5'),
