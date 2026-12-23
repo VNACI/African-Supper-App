@@ -666,11 +666,10 @@ class _PostState extends State<PostCard> {
     final body = '${p['body'] ?? ''}';
     final bodyStyle = theme.textTheme.bodyLarge?.copyWith(height: 1.36);
     return Container(
-        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
           color: AppTheme.warmPanel(c),
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-          borderRadius: BorderRadius.circular(22),
+          border: Border(
+              bottom: BorderSide(color: theme.colorScheme.outlineVariant)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(
