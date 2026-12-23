@@ -248,7 +248,7 @@ class _PersonState extends State<PersonPage> {
                         children: [
                           Row(children: [
                             PhotoAvatar(
-                                api: widget.api, person: person!, size: 56),
+                                api: widget.api, person: person!, size: 68),
                             const SizedBox(width: EchoSpace.md),
                             Expanded(
                                 child: Column(
@@ -324,22 +324,31 @@ class _PersonState extends State<PersonPage> {
                       '${EchoWords.echoes} and ${EchoWords.reEchoes}')),
               if ((following || canFollow) &&
                   person!['is_blocked_by_me'] != true)
-                OutlinedButton(
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.tonalIcon(
                     onPressed: busy
                         ? null
                         : () async {
                             setState(() => busy = true);
                             await attempt(c, () async {
                               final data = obj(await widget.api.request(
-                                  'social/follow/${widget.id}/',
-                                  method: following ? 'DELETE' : 'POST'));
-                              if (mounted)
+                                'social/follow/${widget.id}/',
+                                method: following ? 'DELETE' : 'POST',
+                              ));
+                              if (mounted) {
                                 setState(() =>
                                     following = data['following'] == true);
+                              }
                             });
                             if (mounted) setState(() => busy = false);
                           },
-                    child: Text(following ? 'Unfollow' : 'Follow')),
+                    icon: Icon(following
+                        ? Icons.person_remove_alt_1
+                        : Icons.person_add_alt_1),
+                    label: Text(following ? 'Following' : 'Follow'),
+                  ),
+                ),
               if (widget.id != widget.api.userId &&
                   person!['is_blocked_by_me'] != true)
                 OutlinedButton(
