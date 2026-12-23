@@ -96,3 +96,27 @@ class BirthdayPreference(BaseModel):
             models.CheckConstraint(condition=models.Q(month__range=(1, 12)), name="birthday_valid_month"),
             models.CheckConstraint(condition=models.Q(day__range=(1, 31)), name="birthday_valid_day"),
         ]
+
+
+class NotificationPushDelivery(BaseModel):
+    """Idempotent FCM delivery queue for every private inbox notification."""
+
+    notification = models.ForeignKey(Notification, on_delete=models.CASCADE)
+    device = models.ForeignKey("authentication.Device", on_delete=models.CASCADE)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["notification", "device"], name="unique_notification_push")
+        ]
+
+
+class AppReleaseState(models.Model):
+    """Persistent cursor for stable public app releases."""
+
+    key = models.CharField(max_length=32, primary_key=True)
+    build = models.PositiveIntegerField()
+    tag = models.CharField(max_length=100)
+    updated_at = models.DateTimeField(auto_now=True)

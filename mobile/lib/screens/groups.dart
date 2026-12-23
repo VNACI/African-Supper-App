@@ -15,6 +15,7 @@ import 'chat.dart';
 import 'group_invitations.dart';
 import 'people.dart';
 import 'organizer.dart';
+import 'group_voice_room.dart';
 
 final _inviteId = RegExp(
     r'^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$',
@@ -720,6 +721,132 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
   }
 }
 
+class GroupIntroductionsPage extends StatefulWidget {
+  const GroupIntroductionsPage({super.key, required this.api, required this.group});
+  final SankofaApi api;
+  final Json group;
+
+  @override
+  State<GroupIntroductionsPage> createState() => _GroupIntroductionsPageState();
+}
+
+class _GroupIntroductionsPageState extends State<GroupIntroductionsPage> {
+  late Future<List<Json>> introductions = load();
+  bool saving = false;
+
+  Future<List<Json>> load() async {
+    final response = obj(await widget.api.request(
+        'groups/${widget.group['id']}/introductions/'));
+    return (response['results'] as List? ?? [])
+        .map((value) => obj(value))
+        .toList();
+  }
+
+  Future<void> introduce([Json? current]) async {
+    if (saving) return;
+    await edit(
+      context,
+      title: current == null ? 'Introduce yourself' : 'Update your introduction',
+      fields: [
+        Field('headline', 'Headline', initial: '${current?['headline'] ?? ''}', max: 100),
+        Field('introduction', 'A little about you', initial: '${current?['introduction'] ?? ''}', max: 1000, lines: 4),
+        Field('interests', 'Interests', initial: '${current?['interests'] ?? ''}', max: 500),
+      ],
+      save: (values) async {
+        setState(() => saving = true);
+        try {
+          await widget.api.request(
+            'groups/${widget.group['id']}/introductions/',
+            method: 'POST',
+            data: values,
+          );
+          if (mounted) setState(() => introductions = load());
+        } finally {
+          if (mounted) setState(() => saving = false);
+        }
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Frame(
+        title: 'Member introductions',
+        child: FutureBuilder<List<Json>>(
+          future: introductions,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return Center(
+                child: TextButton(
+                  onPressed: () => setState(() => introductions = load()),
+                  child: const Text('Could not load introductions. Retry'),
+                ),
+              );
+            }
+            final rows = snapshot.data ?? const <Json>[];
+            return RefreshIndicator(
+              onRefresh: () async => setState(() => introductions = load()),
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  const Text(
+                    'Get to know the people in this group. Your introduction is visible only to group members.',
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: saving
+                        ? null
+                        : () {
+                            final mine = rows.where((row) => row['is_mine'] == true);
+                            introduce(mine.isEmpty ? null : mine.first);
+                          },
+                    icon: const Icon(Icons.person_add_alt_1),
+                    label: Text(rows.any((row) => row['is_mine'] == true)
+                        ? 'Edit my introduction'
+                        : 'Introduce yourself'),
+                  ),
+                  const SizedBox(height: 12),
+                  if (rows.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text('No introductions yet. Be the first to say hello.'),
+                    ),
+                  ...rows.map((row) => Card(
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.all(12),
+                          title: Text(personName(row)),
+                          subtitle: Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if ('${row['headline'] ?? ''}'.isNotEmpty)
+                                  Text('${row['headline']}', style: Theme.of(context).textTheme.labelLarge),
+                                const SizedBox(height: 4),
+                                Text('${row['introduction'] ?? ''}'),
+                                if ('${row['interests'] ?? ''}'.isNotEmpty) ...[
+                                  const SizedBox(height: 6),
+                                  Text('Interests: ${row['interests']}'),
+                                ],
+                              ],
+                            ),
+                          ),
+                          trailing: row['is_mine'] == true
+                              ? const Icon(Icons.edit_outlined)
+                              : null,
+                          onTap: row['is_mine'] == true ? () => introduce(row) : null,
+                        ),
+                      )),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+}
+
 class GroupDetails extends StatefulWidget {
   const GroupDetails({super.key, required this.api, required this.group});
   final SankofaApi api;
@@ -845,7 +972,7 @@ class _GroupDetailsState extends State<GroupDetails> {
     final templateConfig = obj(group['template_config']);
     final optionalFeatures =
         (templateConfig['optional_features'] as List? ?? [])
-            .where((feature) => feature == 'polls')
+            .where((feature) => ['polls', 'audio_rooms', 'voice_discussions'].contains(feature))
             .cast<String>()
             .toList();
     final enabledSections =
@@ -904,6 +1031,21 @@ class _GroupDetailsState extends State<GroupDetails> {
                   label: 'Chat',
                   onTap: () => go(c, groupChat(widget.api, group)),
                 ),
+                _workspaceAction(
+                  icon: Icons.waving_hand_outlined,
+                  label: 'Introductions',
+                  onTap: () => go(c, GroupIntroductionsPage(api: widget.api, group: group)),
+                ),
+                if (enabledSections.contains('audio_rooms') ||
+                    enabledSections.contains('voice_discussions'))
+                  _workspaceAction(
+                    icon: Icons.mic_none,
+                    label: 'Voice rooms',
+                    onTap: () => go(
+                      c,
+                      GroupVoiceRoomsPage(api: widget.api, group: group),
+                    ),
+                  ),
                 if (legacyDefaults || enabledSections.contains('announcements'))
                   _workspaceAction(
                     icon: Icons.campaign_outlined,

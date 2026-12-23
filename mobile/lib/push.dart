@@ -30,7 +30,7 @@ class ReminderPush {
     try {
       final available = obj(await api.request('reminders/push-device/'));
       if (available['available'] != true) throw ApiException('Phone alerts are not configured on this server yet.');
-      if (!c.mounted || !await confirm(c, 'Enable reminder alerts?', 'A device registration identifier will be shared with Google Firebase to deliver generic alerts. Message text and reminder titles are not sent.')) return;
+      if (!c.mounted || !await confirm(c, 'Enable Echo device notifications?', 'A device registration identifier will be shared with Google Firebase to deliver generic Echo alerts. Private message text and notification details are not sent.')) return;
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(options: const FirebaseOptions(
           apiKey: key, appId: appId, messagingSenderId: sender, projectId: project));
@@ -54,9 +54,9 @@ class ReminderPush {
       });
       final messenger = c.mounted ? ScaffoldMessenger.of(c) : null;
       _foreground = FirebaseMessaging.onMessage.listen((_) {
-        if (api.signedIn && messenger != null && messenger.mounted) messenger.showSnackBar(const SnackBar(content: Text('You have a reminder. Open Reminders to view it.')));
+        if (api.signedIn && messenger != null && messenger.mounted) messenger.showSnackBar(const SnackBar(content: Text('You have a new Echo notification. Open Echo to view it.')));
       });
-      if (c.mounted) notice(c, 'This phone is registered for reminder alerts');
+      if (c.mounted) notice(c, 'This phone is registered for Echo notifications');
     } finally { _busy = false; }
   }
 

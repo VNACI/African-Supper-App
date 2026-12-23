@@ -19,6 +19,10 @@ permissions:
 env:
   # Keep the current API until the Oracle endpoint is configured.
   API_BASE_URL: ${{ vars.ECHO_API_BASE_URL || 'https://sankofa-connect-api.onrender.com/api/v1/' }}
+  FIREBASE_API_KEY: ${{ vars.ECHO_FIREBASE_API_KEY || '' }}
+  FIREBASE_APP_ID: ${{ vars.ECHO_FIREBASE_APP_ID || '' }}
+  FIREBASE_SENDER_ID: ${{ vars.ECHO_FIREBASE_SENDER_ID || '' }}
+  FIREBASE_PROJECT_ID: ${{ vars.ECHO_FIREBASE_PROJECT_ID || '' }}
 jobs:
   release:
     outputs:
@@ -37,19 +41,43 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.5'
+          flutter-version: '3.35.4'
           channel: stable
           cache: true
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
       - run: flutter create --platforms=android --org=org.sankofa --project-name=sankofa_connect .
+      - name: Configure Firebase native messaging for background delivery
+        env:
+          FIREBASE_ANDROID_JSON_BASE64: ${{ secrets.ECHO_FIREBASE_ANDROID_JSON_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${FIREBASE_ANDROID_JSON_BASE64:-}" ]; then
+            echo "Firebase native configuration is not present; device push remains unavailable in this candidate."
+            exit 0
+          fi
+          printf '%s' "$FIREBASE_ANDROID_JSON_BASE64" | base64 --decode > android/app/google-services.json
+          python3 - <<'PY'
+          from pathlib import Path
+          settings = Path('android/settings.gradle')
+          text = settings.read_text()
+          plugin = '    id "com.google.gms.google-services" version "4.4.2" apply false'
+          if plugin not in text:
+              text = text.replace('    id "org.jetbrains.kotlin.android"', plugin + '\n    id "org.jetbrains.kotlin.android"')
+          settings.write_text(text)
+          app = Path('android/app/build.gradle')
+          text = app.read_text()
+          if 'id "com.google.gms.google-services"' not in text:
+              text = text.replace('    id "dev.flutter.flutter-gradle-plugin"', '    id "dev.flutter.flutter-gradle-plugin"\n    id "com.google.gms.google-services"')
+          app.write_text(text)
+          PY
       - name: Configure Android network permission and disable backup
         run: |
           python3 - <<'PY'
           from pathlib import Path
           p = Path('android/app/src/main/AndroidManifest.xml')
-          s = p.read_text().replace('<application', '<uses-permission android:name="android.permission.INTERNET" /><uses-permission android:name="android.permission.RECORD_AUDIO" /><uses-permission android:name="android.permission.READ_CONTACTS" />\n    <application android:allowBackup="false"')
+          s = p.read_text().replace('<application', '<uses-permission android:name="android.permission.INTERNET" /><uses-permission android:name="android.permission.RECORD_AUDIO" /><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /><uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" /><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /><uses-permission android:name="android.permission.READ_CONTACTS" />\n    <application android:allowBackup="false"')
           s = s.replace('</application>', '<meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" /><meta-data android:name="firebase_analytics_collection_enabled" android:value="false" /></application>')
           s = s.replace('</activity>', """
               <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
@@ -63,7 +91,7 @@ jobs:
           </activity>""", 1)
           p.write_text(s)
           gradle = Path('android/app/build.gradle')
-          gradle.write_text(gradle.read_text().replace('compileSdk = flutter.compileSdkVersion', 'compileSdk = 35').replace('minSdk = flutter.minSdkVersion', 'minSdk = 23'))
+          gradle.write_text(gradle.read_text().replace('compileSdk = flutter.compileSdkVersion', 'compileSdk = 36').replace('minSdk = flutter.minSdkVersion', 'minSdk = 23'))
           PY
       - uses: actions/setup-python@v5
         with:
@@ -105,7 +133,12 @@ jobs:
           PYSIGN
           built=false
           for attempt in 1 2 3; do
-            if flutter build apk --release --build-number="$((GITHUB_RUN_NUMBER + 100))" --dart-define=API_BASE_URL="$API_BASE_URL"; then
+            if flutter build apk --release --build-number="$((GITHUB_RUN_NUMBER + 100))" \
+              --dart-define=API_BASE_URL="$API_BASE_URL" \
+              --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY" \
+              --dart-define=FIREBASE_APP_ID="$FIREBASE_APP_ID" \
+              --dart-define=FIREBASE_SENDER_ID="$FIREBASE_SENDER_ID" \
+              --dart-define=FIREBASE_PROJECT_ID="$FIREBASE_PROJECT_ID"; then
               built=true
               break
             fi

@@ -785,6 +785,26 @@ class _ChatState extends State<ChatPage> with WidgetsBindingObserver {
       await showMessageTranslation(context, m['body'] as String);
       return;
     }
+    if (v == 'publish_group_message') {
+      if (!await confirm(
+          context,
+          'Publish to Community?',
+          'Your message will be shared with your followers, with the group name shown as its source.',
+          action: 'Publish message') || !mounted) return;
+      await attempt(context, () async {
+        await widget.api.request(
+          'groups/${widget.id}/publish-message/',
+          method: 'POST',
+          data: {
+            'message_id': m['id'],
+            'audience': 'followers',
+            'publish_key': newUploadId(),
+          },
+        );
+        if (mounted) notice(context, 'Message published to Community.');
+      });
+      return;
+    }
     if (v == 'copy') {
       await Clipboard.setData(ClipboardData(text: '${m['body'] ?? ''}'));
       return;
@@ -841,8 +861,16 @@ class _ChatState extends State<ChatPage> with WidgetsBindingObserver {
               m['body'] is String &&
               (m['body'] as String).trim().isNotEmpty)
             const PopupMenuItem(
-                value: 'translate', child: EchoLabel('Translate with Google')),
+                value: 'translate', child: EchoLabel('Translate to my language')),
           const PopupMenuItem(value: 'forward', child: EchoLabel('Forward')),
+          if (widget.group &&
+              m['author'] == widget.api.userId &&
+              m['message_type'] == 'text' &&
+              (m['body'] as String? ?? '').trim().isNotEmpty)
+            const PopupMenuItem(
+                value: 'publish_group_message',
+                child: EchoLabel('Publish to Community')),
+
           if (widget.group &&
               (m['author'] == widget.api.userId ||
                   ['admin', 'owner'].contains(chatPerson['role'])))

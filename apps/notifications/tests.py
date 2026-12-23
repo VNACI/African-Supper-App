@@ -10,7 +10,13 @@ from rest_framework.test import APITestCase
 from apps.authentication.models import Device
 from apps.groups.models import Group, GroupMessage, Membership
 from apps.messaging.models import Conversation, DeletedForUser, Message
-from apps.notifications.models import Notification, PushDelivery, Reminder
+from apps.notifications.models import (
+    AppReleaseState,
+    Notification,
+    NotificationPushDelivery,
+    PushDelivery,
+    Reminder,
+)
 
 
 class ReminderTests(APITestCase):
@@ -86,6 +92,42 @@ class ReminderTests(APITestCase):
         )
         self.assertIsNone(response.data["completed_at"])
 
+    @override_settings(PUSH_NOTIFICATIONS_ENABLED=True)
+    @patch(
+        "apps.notifications.management.commands.notify_app_updates.latest_stable_release",
+        return_value=(120, "android-test-120", "https://example.invalid/release"),
+    )
+    def test_release_monitor_notifies_after_a_new_stable_build(self, _release):
+        Device.objects.create(
+            user=self.a, device_id="release-device", platform="android", push_token="registered-token"
+        )
+        call_command("notify_app_updates", verbosity=0)
+        self.assertEqual(AppReleaseState.objects.get(key="stable_android").build, 120)
+        _release.return_value = (121, "android-test-121", "https://example.invalid/release")
+        call_command("notify_app_updates", verbosity=0)
+        notice = Notification.objects.get(kind="app_update", user=self.a)
+        self.assertIn("build 121", notice.text)
+        self.assertEqual(NotificationPushDelivery.objects.filter(notification=notice).count(), 1)
+        self.assertEqual(AppReleaseState.objects.get(key="stable_android").build, 121)
+
+    @override_settings(PUSH_NOTIFICATIONS_ENABLED=True)
+    def test_new_inbox_notifications_queue_generic_device_push(self):
+        Device.objects.create(
+            user=self.a, device_id="notification-device", platform="android", push_token="registered-token"
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            Notification.objects.create(
+                user=self.a,
+                kind="chat",
+                text="You have a new message.",
+                target_type="chat",
+                target_id=self.chat.id,
+            )
+        delivery = NotificationPushDelivery.objects.get()
+        self.assertEqual(delivery.device.user, self.a)
+        self.assertEqual(delivery.notification.kind, "chat")
+        self.assertIsNone(delivery.sent_at)
+
     @override_settings(REMINDER_PUSH_ENABLED=True)
     def test_delivery_idempotency_and_revocation(self):
         device = Device.objects.create(
@@ -126,7 +168,7 @@ class ReminderTests(APITestCase):
         self.assertIsNotNone(PushDelivery.objects.get().sent_at)
         self.assertEqual(Notification.objects.filter(kind="reminder").count(), 1)
 
-    @override_settings(REMINDER_PUSH_ENABLED=True)
+    @override_settings(PUSH_NOTIFICATIONS_ENABLED=True)
     def test_push_registration_uses_authenticated_session_only(self):
         d = Device.objects.create(user=self.a, device_id="mine", platform="android")
         other = Device.objects.create(user=self.b, device_id="other", platform="android")

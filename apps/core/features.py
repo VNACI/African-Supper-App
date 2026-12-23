@@ -40,6 +40,7 @@ from apps.groups.models import (
     GroupAnnouncement,
     GroupEvent,
     GroupEventAttendance,
+    GroupIntroduction,
     GroupLibraryFile,
     GroupMessage,
     GroupPoll,
@@ -47,6 +48,8 @@ from apps.groups.models import (
     GroupPollVote,
     GroupTask,
     GroupTaskAssignment,
+    GroupVoiceParticipant,
+    GroupVoiceRoom,
     Membership,
 )
 from apps.groups.template_registry import (
@@ -1098,6 +1101,7 @@ class GroupViewSet(OwnedViewSet):
             raise PermissionDenied("This group template is unavailable.")
         aliases = {
             "tasks": ("tasks", "assignments"),
+            "audio_rooms": ("audio_rooms", "voice_discussions"),
             "events": ("events", "event_schedule"),
             "library": ("library", "documents"),
             "polls": ("polls", "team_polls"),
@@ -1429,6 +1433,210 @@ class GroupViewSet(OwnedViewSet):
                 ),
             }
         )
+
+    @action(detail=True, methods=["post"], url_path="publish-message")
+    @transaction.atomic
+    def publish_message(self, request, pk=None):
+        """Publish only the requesting member's own text into their Community feed."""
+        group = self.get_object()
+        message_id = serializers.UUIDField().run_validation(request.data.get("message_id"))
+        message = get_object_or_404(
+            visible_group_messages(group, request.user).filter(author=request.user),
+            pk=message_id,
+        )
+        if message.voice_file or not message.body.strip():
+            raise ValidationError("Only your own text messages can be published to Community.")
+        audience = serializers.ChoiceField(
+            choices=["followers", "contacts", "public"], required=False
+        ).run_validation(request.data.get("audience", "followers"))
+        publish_key = request.data.get("publish_key")
+        if publish_key:
+            publish_key = serializers.UUIDField().run_validation(publish_key)
+            existing = Post.objects.filter(author=request.user, publish_key=publish_key).first()
+            if existing:
+                return Response(PostSerializer(existing, context=self.get_serializer_context()).data)
+        post = Post.objects.create(
+            author=request.user,
+            body=f"{message.body.strip()}\n\nShared from {group.name}",
+            audience=audience,
+            publish_key=publish_key or uuid4(),
+        )
+        record_active(request.user)
+        return Response(PostSerializer(post, context=self.get_serializer_context()).data, status=201)
+
+    @action(detail=True, methods=["get", "post"], url_path="introductions")
+    def introductions(self, request, pk=None):
+        group = self.get_object()
+        if request.method == "GET":
+            rows = (
+                group.introductions.filter(user__is_active=True)
+                .select_related("user__profile")
+                .order_by("-updated_at")
+            )
+            return self.get_paginated_response(
+                [
+                    {
+                        **creator_data(row.user, request),
+                        "id": str(row.id),
+                        "headline": row.headline,
+                        "introduction": row.introduction,
+                        "interests": row.interests,
+                        "updated_at": row.updated_at,
+                        "is_mine": row.user_id == request.user.id,
+                    }
+                    for row in self.paginate_queryset(rows)
+                ]
+            )
+        headline = serializers.CharField(max_length=100, required=False, allow_blank=True).run_validation(
+            request.data.get("headline", "")
+        )
+        introduction = (
+            serializers.CharField(max_length=1000)
+            .run_validation(request.data.get("introduction", ""))
+            .strip()
+        )
+        interests = (
+            serializers.CharField(max_length=500, required=False, allow_blank=True)
+            .run_validation(request.data.get("interests", ""))
+            .strip()
+        )
+        if not introduction:
+            raise ValidationError({"introduction": "Write a short introduction before saving."})
+        row, created = GroupIntroduction.objects.update_or_create(
+            group=group,
+            user=request.user,
+            defaults={"headline": headline.strip(), "introduction": introduction, "interests": interests},
+        )
+        return Response(
+            {
+                "id": str(row.id),
+                "headline": row.headline,
+                "introduction": row.introduction,
+                "interests": row.interests,
+                "updated_at": row.updated_at,
+            },
+            status=201 if created else 200,
+        )
+
+    @action(detail=True, methods=["get", "post"], url_path="voice-rooms")
+    @transaction.atomic
+    def voice_rooms(self, request, pk=None):
+        group = self.get_object()
+        self.require_template_feature(group, "audio_rooms")
+        if request.method == "GET":
+            rooms = group.voice_rooms.filter(status=GroupVoiceRoom.Status.ACTIVE).select_related("creator")
+            return Response(
+                {
+                    "results": [
+                        {
+                            "id": str(room.id),
+                            "title": room.title,
+                            "creator_id": str(room.creator_id),
+                            "started_at": room.started_at,
+                            "max_participants": room.max_participants,
+                            "participant_count": room.participants.filter(left_at__isnull=True).count(),
+                        }
+                        for room in rooms
+                    ]
+                }
+            )
+        self.require_admin(group)
+        title = serializers.CharField(max_length=160).run_validation(request.data.get("title")).strip()
+        if not title:
+            raise ValidationError({"title": "Enter a room title."})
+        capacity = serializers.IntegerField(min_value=2, max_value=4, required=False).run_validation(
+            request.data.get("max_participants", 4)
+        )
+        room = GroupVoiceRoom.objects.create(
+            group=group,
+            creator=request.user,
+            title=title,
+            max_participants=capacity,
+            started_at=timezone.now(),
+        )
+        GroupVoiceParticipant.objects.create(room=room, user=request.user, joined_at=timezone.now())
+        return Response(
+            {
+                "id": str(room.id),
+                "title": room.title,
+                "creator_id": str(room.creator_id),
+                "started_at": room.started_at,
+                "max_participants": room.max_participants,
+                "participant_count": 1,
+            },
+            status=201,
+        )
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="voice-rooms/(?P<room_id>[^/.]+)/join",
+    )
+    @transaction.atomic
+    def join_voice_room(self, request, pk=None, room_id=None):
+        group = self.get_object()
+        self.require_template_feature(group, "audio_rooms")
+        room = get_object_or_404(
+            GroupVoiceRoom.objects.select_for_update(),
+            pk=serializers.UUIDField().run_validation(room_id),
+            group=group,
+            status=GroupVoiceRoom.Status.ACTIVE,
+        )
+        active = room.participants.filter(left_at__isnull=True)
+        participant = room.participants.filter(user=request.user).first()
+        if participant and participant.left_at is None:
+            participant_ids = list(
+                room.participants.filter(left_at__isnull=True).values_list("user_id", flat=True)
+            )
+            return Response(
+                {
+                    "joined": True,
+                    "room_id": str(room.id),
+                    "participant_count": len(participant_ids),
+                    "participant_ids": [str(user_id) for user_id in participant_ids],
+                }
+            )
+        if active.count() >= room.max_participants:
+            raise ValidationError("This voice room is full.")
+        if participant:
+            participant.joined_at = timezone.now()
+            participant.left_at = None
+            participant.is_muted = False
+            participant.save(update_fields=["joined_at", "left_at", "is_muted", "updated_at"])
+        else:
+            GroupVoiceParticipant.objects.create(room=room, user=request.user, joined_at=timezone.now())
+        participant_ids = list(
+            room.participants.filter(left_at__isnull=True).values_list("user_id", flat=True)
+        )
+        return Response(
+            {
+                "joined": True,
+                "room_id": str(room.id),
+                "participant_count": len(participant_ids),
+                "participant_ids": [str(user_id) for user_id in participant_ids],
+            }
+        )
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="voice-rooms/(?P<room_id>[^/.]+)/leave",
+    )
+    @transaction.atomic
+    def leave_voice_room(self, request, pk=None, room_id=None):
+        group = self.get_object()
+        self.require_template_feature(group, "audio_rooms")
+        room = get_object_or_404(GroupVoiceRoom, pk=room_id, group=group)
+        participant = room.participants.filter(user=request.user, left_at__isnull=True).first()
+        if participant:
+            participant.left_at = timezone.now()
+            participant.save(update_fields=["left_at", "updated_at"])
+        if room.creator_id == request.user.id and room.status == GroupVoiceRoom.Status.ACTIVE:
+            room.status = GroupVoiceRoom.Status.ENDED
+            room.ended_at = timezone.now()
+            room.save(update_fields=["status", "ended_at", "updated_at"])
+            room.participants.filter(left_at__isnull=True).update(left_at=timezone.now())
+        return Response({"left": True, "room_ended": room.status == GroupVoiceRoom.Status.ENDED})
 
     @action(detail=True, methods=["get", "post"], url_path="announcements")
     @transaction.atomic
@@ -2521,7 +2729,9 @@ class ReminderViewSet(OwnedViewSet):
 
         from apps.authentication.models import Device
 
-        enabled = getattr(settings, "REMINDER_PUSH_ENABLED", False)
+        enabled = getattr(
+            settings, "PUSH_NOTIFICATIONS_ENABLED", getattr(settings, "REMINDER_PUSH_ENABLED", False)
+        )
         if request.method == "GET":
             return Response({"available": enabled})
         session_id = request.auth.get("session_id") if request.auth else None

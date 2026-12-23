@@ -14,17 +14,23 @@
   using approximate public trading coordinates. No GPS permission or device tracking.
   Coordinates are optional and limited to two decimal places. Nearby search explicitly
   excludes unlocated listings. Distances are straight-line estimates, not road routes.
-- Android notification opt-in/opt-out with Firebase configuration gating and generic
-  notification content. Firebase SDK initialization occurs only after consent.
+- Android device notification opt-in/opt-out with Firebase configuration gating and
+  generic notification content for chat, group, Community, Marketplace and system events.
+  Firebase SDK initialization occurs only after consent.
+- A separate idempotent FCM queue for new inbox notifications, with generic lock-screen
+  text and bounded retries. Stable Android releases are checked by `notify_app_updates`;
+  newly published builds create an in-app update notice and device push for registered users.
 - A server-side push queue with bounded retry and session-revocation checks.
 
 ## Deployment requirements
 
-Run migrations, then schedule BOTH commands every minute:
+Run migrations, then schedule these commands against the same production database:
 
 ```
 python manage.py deliver_reminders
 python manage.py send_reminder_push
+python manage.py send_notification_push
+python manage.py notify_app_updates  # every 5 minutes; baseline defaults to build 120
 ```
 
 In-app delivery is available without Firebase. To enable Android push:
@@ -32,19 +38,26 @@ In-app delivery is available without Firebase. To enable Android push:
 1. Install `requirements-push.txt` on the worker.
 2. Set `GOOGLE_APPLICATION_CREDENTIALS` to a server-only service-account credential
    file with permission to send FCM messages. Never commit the file or put it in Flutter.
-3. Enable the project's FCM HTTP v1 service and set `REMINDER_PUSH_ENABLED=true`.
-4. Build Android with `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_SENDER_ID`,
-   and `FIREBASE_PROJECT_ID` as dart-defines for the registered Android app.
+3. Enable the project's FCM HTTP v1 service and set `PUSH_NOTIFICATIONS_ENABLED=true` (or keep the legacy `REMINDER_PUSH_ENABLED=true` flag for reminder-only rollout).
+4. Configure repository Actions variables `ECHO_FIREBASE_API_KEY`, `ECHO_FIREBASE_APP_ID`,
+   `ECHO_FIREBASE_SENDER_ID` and `ECHO_FIREBASE_PROJECT_ID` for the registered Android app.
+   Also store the base64-encoded matching `google-services.json` as the Actions secret
+   `ECHO_FIREBASE_ANDROID_JSON_BASE64`. The signed Android workflow installs the native
+   Firebase configuration and passes the client values as build-time defines. Missing
+   values leave device push unavailable in that build; they must never be replaced with
+   service-account credentials.
 5. The Android manifest must include INTERNET and POST_NOTIFICATIONS permissions,
    and `firebase_messaging_auto_init_enabled=false` plus
    `firebase_analytics_collection_enabled=false` metadata under application.
    The CI workflow adds the metadata; firebase_messaging merges its notification permission.
-6. Sign in and explicitly enable phone alerts under Afri Remind. Test allowed/denied
-   permissions, foreground/background, token rotation, logout and device revocation.
+6. Sign in and explicitly enable Echo device notifications from the Notifications inbox.
+   Test allowed/denied permissions, foreground/background/terminated delivery, token
+   rotation, logout and device revocation.
 
-FCM receives only the device registration and a generic alert, never reminder titles,
-message bodies or precise locations. Tapping an OS notification opens the app; open
-Afri Remind after signing in. In-app reminder notifications also open Afri Remind.
+FCM receives the device registration, a generic alert and opaque notification routing
+identifiers only; message bodies, sender identities, reminder titles and private content
+are never sent. Tapping an OS notification opens Echo; open the Notifications inbox to
+view the private notification. Update notices open the official website's download page.
 The in-memory login session may require signing in again after process termination.
 Push delivery is best effort, not an alarm guarantee. Failed sends retry up to five
 attempts. A crash after provider acceptance but before recording success can resend;

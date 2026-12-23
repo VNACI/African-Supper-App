@@ -21,6 +21,7 @@ from apps.groups.models import (
 )
 from apps.notifications.models import Notification
 from apps.profiles.models import BlockedUser, FamilyLink
+from apps.social.models import Post
 
 User = get_user_model()
 
@@ -187,6 +188,7 @@ class GroupWorkspaceTests(APITestCase):
                 "tasks",
                 "polls",
                 "library",
+                "audio_rooms",
             ],
         )
         Membership.objects.create(group=self.group, user=self.owner, accepted=True)
@@ -497,3 +499,69 @@ class GroupWorkspaceTests(APITestCase):
 
         event_list = self.client.get(self.path + "events/")
         self.assertEqual(event_list.data["results"][0]["my_status"], "going")
+
+    def test_member_introductions_are_private_to_group_members(self):
+        self.client.force_authenticate(self.member)
+        saved = self.client.post(
+            self.path + "introductions/",
+            {
+                "headline": "Volunteer coordinator",
+                "introduction": "I help organize local learning activities.",
+                "interests": "Education, mentoring",
+            },
+        )
+        self.assertEqual(saved.status_code, 201, saved.data)
+        self.client.force_authenticate(self.owner)
+        listing = self.client.get(self.path + "introductions/")
+        self.assertEqual(listing.status_code, 200)
+        self.assertEqual(listing.data["results"][0]["headline"], "Volunteer coordinator")
+        self.client.force_authenticate(self.outside)
+        self.assertEqual(self.client.get(self.path + "introductions/").status_code, 404)
+
+    def test_voice_room_creation_join_capacity_and_owner_end(self):
+        created = self.client.post(
+            self.path + "voice-rooms/",
+            {"title": "Community catch-up", "max_participants": 2},
+        )
+        self.assertEqual(created.status_code, 201, created.data)
+        room_id = created.data["id"]
+        self.client.force_authenticate(self.member)
+        joined = self.client.post(self.path + f"voice-rooms/{room_id}/join/")
+        self.assertEqual(joined.status_code, 200, joined.data)
+        self.assertEqual(joined.data["participant_count"], 2)
+
+        Membership.objects.create(group=self.group, user=self.outside, accepted=True)
+        full = self.client
+        full.force_authenticate(self.outside)
+        rejected = full.post(self.path + f"voice-rooms/{room_id}/join/")
+        self.assertEqual(rejected.status_code, 400)
+
+        self.client.force_authenticate(self.owner)
+        left = self.client.post(self.path + f"voice-rooms/{room_id}/leave/")
+        self.assertEqual(left.status_code, 200, left.data)
+        self.assertTrue(left.data["room_ended"])
+        self.assertEqual(self.client.get(self.path + "voice-rooms/").data["results"], [])
+
+    def test_group_message_publishing_requires_original_author_and_sets_audience(self):
+        self.client.force_authenticate(self.member)
+        message = self.client.post(
+            self.path + "messages/",
+            {"body": "Our group is organizing a free community class."},
+        )
+        self.assertEqual(message.status_code, 201, message.data)
+        published = self.client.post(
+            self.path + "publish-message/",
+            {"message_id": message.data["id"], "audience": "followers"},
+        )
+        self.assertEqual(published.status_code, 201, published.data)
+        post = Post.objects.get(pk=published.data["id"])
+        self.assertEqual(post.author, self.member)
+        self.assertEqual(post.audience, "followers")
+        self.assertIn("Shared from Community workspace", post.body)
+
+        self.client.force_authenticate(self.owner)
+        denied = self.client.post(
+            self.path + "publish-message/",
+            {"message_id": message.data["id"], "audience": "public"},
+        )
+        self.assertEqual(denied.status_code, 404)

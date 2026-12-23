@@ -12,6 +12,10 @@ envVarGroups:
     value: 'False'
   - key: REMINDER_PUSH_ENABLED
     value: 'False'
+  - key: PUSH_NOTIFICATIONS_ENABLED
+    value: 'False'
+  - key: ECHO_RELEASE_BASELINE_BUILD
+    value: '120'
   - key: WALLET_TRANSFERS_ENABLED
     value: 'False'
   - key: TRUST_PROXY_SSL_HEADER

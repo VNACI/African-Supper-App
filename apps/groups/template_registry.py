@@ -164,6 +164,7 @@ GROUP_TEMPLATE_REGISTRY = {
             "tasks",
             "polls",
             "library",
+            "audio_rooms",
         ],
         "enabled_features": [
             "announcements",
@@ -174,7 +175,7 @@ GROUP_TEMPLATE_REGISTRY = {
             "polls",
             "library",
         ],
-        "optional_features": ["fundraising"],
+        "optional_features": ["fundraising", "audio_rooms"],
         "permissions": {"announcements": "admins", "polls": "members"},
         "onboarding": ["group_name"],
         "introduction_sections": ["announcements", "projects", "events", "tasks", "polls", "library"],

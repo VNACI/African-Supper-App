@@ -259,3 +259,50 @@ class GroupLibraryFile(BaseModel):
     class Meta:
         ordering = ["-is_pinned", "-created_at"]
         indexes = [models.Index(fields=["group", "is_deleted", "is_pinned"], name="group_library_active_idx")]
+
+
+class GroupIntroduction(BaseModel):
+    """A member-authored introduction visible only inside its group."""
+
+    group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="introductions")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    headline = models.CharField(max_length=100, blank=True)
+    introduction = models.CharField(max_length=1000)
+    interests = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["group", "user"], name="unique_group_member_introduction")
+        ]
+
+
+class GroupVoiceRoom(BaseModel):
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Active"
+        ENDED = "ended", "Ended"
+
+    group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="voice_rooms")
+    creator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    title = models.CharField(max_length=160)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.ACTIVE)
+    max_participants = models.PositiveSmallIntegerField(default=4)
+    started_at = models.DateTimeField()
+    ended_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+        indexes = [models.Index(fields=["group", "status"], name="group_voice_room_active_idx")]
+
+
+class GroupVoiceParticipant(BaseModel):
+    room = models.ForeignKey(GroupVoiceRoom, on_delete=models.CASCADE, related_name="participants")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    joined_at = models.DateTimeField()
+    left_at = models.DateTimeField(null=True, blank=True)
+    is_muted = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["room", "user"], name="unique_group_voice_participant")
+        ]
+        indexes = [models.Index(fields=["room", "left_at"], name="grp_voice_part_live_idx")]
