@@ -30,7 +30,10 @@ class RenderSettingsTests(SimpleTestCase):
                 "assert s.MEDIA_ROOT == '/var/data/media'; "
                 "assert not s.PHONE_OTP_ENABLED; "
                 "assert not s.EMAIL_OTP_ENABLED; "
-                "assert s.STORAGES['default']['BACKEND'] == 'django.core.files.storage.FileSystemStorage'",
+                "assert s.STORAGES['default']['BACKEND'] == 'django.core.files.storage.FileSystemStorage'; "
+                "assert s.CACHES['default']['OPTIONS']['max_connections'] == 4; "
+                "assert s.CACHES['default']['OPTIONS']['pool_class'] == 'redis.BlockingConnectionPool'; "
+                "assert s.CHANNEL_LAYERS['default']['CONFIG']['hosts'][0]['max_connections'] == 8",
             ],
             env=environment,
             check=True,
