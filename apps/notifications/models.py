@@ -14,6 +14,9 @@ class Notification(BaseModel):
     read_at = models.DateTimeField(null=True, blank=True)
     target_type = models.CharField(max_length=20, blank=True)
     target_id = models.UUIDField(null=True, blank=True)
+    push_sent_at = models.DateTimeField(null=True, blank=True)
+    push_attempts = models.PositiveSmallIntegerField(default=0)
+    push_next_attempt_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         indexes = [
