@@ -476,7 +476,7 @@ class PostCard extends StatefulWidget {
 }
 
 class _PostState extends State<PostCard> {
-  bool busy = false, expandedBody = false;
+  bool busy = false, followBusy = false, expandedBody = false;
   Json actionChanges = {};
   Json get p => {...widget.post, ...actionChanges};
 
@@ -535,6 +535,44 @@ class _PostState extends State<PostCard> {
       notice(context, e);
     } finally {
       if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> toggleFollow() async {
+    if (followBusy) return;
+    final wasFollowing = p['is_following_by_me'] == true;
+    setState(() {
+      followBusy = true;
+      actionChanges = {
+        ...actionChanges,
+        'is_following_by_me': !wasFollowing,
+      };
+    });
+    try {
+      final response = obj(await widget.api.request(
+        'social/follow/\${p['author'] ?? p['owner']}/',
+        method: wasFollowing ? 'DELETE' : 'POST',
+      ));
+      if (mounted) {
+        setState(() {
+          actionChanges = {
+            ...actionChanges,
+            'is_following_by_me': response['following'] == true,
+          };
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          actionChanges = {
+            ...actionChanges,
+            'is_following_by_me': wasFollowing,
+          };
+        });
+        notice(context, error);
+      }
+    } finally {
+      if (mounted) setState(() => followBusy = false);
     }
   }
 
@@ -628,10 +666,11 @@ class _PostState extends State<PostCard> {
     final body = '${p['body'] ?? ''}';
     final bodyStyle = theme.textTheme.bodyLarge?.copyWith(height: 1.36);
     return Container(
+        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
           color: AppTheme.warmPanel(c),
-          border: Border(
-              bottom: BorderSide(color: theme.colorScheme.outlineVariant)),
+          border: Border.all(color: theme.colorScheme.outlineVariant),
+          borderRadius: BorderRadius.circular(22),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(
@@ -699,6 +738,24 @@ class _PostState extends State<PostCard> {
                                       )),
                                     ]),
                                   ]))),
+                      if (!mine &&
+                          !widget.story &&
+                          (p['can_follow'] == true ||
+                              p['is_following_by_me'] == true))
+                        TextButton(
+                          onPressed: followBusy ? null : toggleFollow,
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
+                          child: Text(
+                            followBusy
+                                ? '…'
+                                : p['is_following_by_me'] == true
+                                    ? 'Following'
+                                    : 'Follow',
+                          ),
+                        ),
                       PopupMenuButton<String>(
                           tooltip: 'Echo options',
                           icon: const Icon(Icons.more_horiz, size: 20),
