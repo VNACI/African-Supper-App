@@ -136,7 +136,7 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
             initial: initialCurrency ??
                 (currencies.isEmpty ? '' : currencies.keys.first),
             options: currencies),
-        Field('stock', 'Available quantity',
+        Field('stock', 'Available quantity / booking slots',
             initial: '${initial['stock'] ?? 1}',
             type: TextInputType.number,
             validate: (v) => int.tryParse(v) != null && int.parse(v) >= 0
