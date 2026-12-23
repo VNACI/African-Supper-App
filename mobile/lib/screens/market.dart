@@ -319,7 +319,7 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
     final savedListing = obj(await api.request(
         'marketplace/listings/${p == null ? '' : '${p['id']}/'}',
         method: p == null ? 'POST' : 'PATCH',
-        replayable: p == null,
+        replayable: p == null && photoSelection.value.isEmpty,
         data: {
           ...d,
           if (p == null) 'submission_key': submission,
@@ -335,16 +335,19 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
       throw ApiException('The listing was saved, but its photo upload could not start. Reopen the listing and add photos.');
     }
     for (final file in List<XFile>.of(photoSelection.value)) {
-      await api.upload(
-        'marketplace/listings/$listingId/images/',
-        await file.readAsBytes(),
-        file.name,
-        file.mimeType ?? 'image/jpeg',
-        field: 'image',
-        responseTimeout: const Duration(seconds: 90),
-        onProgress: (value) => photoProgress.value = value,
-      );
-      photoProgress.value = null;
+      try {
+        await api.upload(
+          'marketplace/listings/$listingId/images/',
+          await file.readAsBytes(),
+          file.name,
+          file.mimeType ?? 'image/jpeg',
+          field: 'image',
+          responseTimeout: const Duration(seconds: 90),
+          onProgress: (value) => photoProgress.value = value,
+        );
+      } finally {
+        photoProgress.value = null;
+      }
       photoSelection.value = photoSelection.value
           .where((item) => item.path != file.path)
           .toList();
