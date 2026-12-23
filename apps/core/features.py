@@ -545,7 +545,7 @@ class BusinessSerializer(OwnedSerializer):
         model = Business
         fields = [
             "id", "owner", "name", "description", "category", "phone", "email",
-            "website", "location", "logo", "cover", "logo_path", "cover_path",
+            "website", "location", "logo_path", "cover_path",
             "is_published", "is_verified", "rating", "follower_count", "is_following",
         ]
         read_only_fields = ["id", "owner", "is_verified", "logo_path", "cover_path", "follower_count", "is_following"]
