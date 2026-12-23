@@ -717,17 +717,13 @@ class GroupSpecialistWorkflowTests(APITestCase):
                 "business",
                 "business_sales_target",
                 "Quarterly sales target",
-                {
-                    "extra_sections": ["sales_targets"]
-                },
+                {"extra_sections": ["sales_targets"]},
             ),
             (
                 "family",
                 "family_responsibility",
                 "Prepare family reunion",
-                {
-                    "extra_sections": ["responsibilities"]
-                },
+                {"extra_sections": ["responsibilities"]},
             ),
             ("community", "community_volunteer", "Volunteer registration", {}),
             ("project", "project_deliverable", "Prototype handoff", {}),
@@ -735,9 +731,7 @@ class GroupSpecialistWorkflowTests(APITestCase):
                 "sports",
                 "sports_player_status",
                 "Player availability",
-                {
-                    "extra_sections": ["player_coordination"]
-                },
+                {"extra_sections": ["player_coordination"]},
             ),
             ("events", "event_venue_option", "Community hall", {}),
         ]
