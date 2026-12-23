@@ -32,7 +32,7 @@ jobs:
       - name: Check Black formatting for changed Python files
         run: |
           git fetch origin main
-          files=$(git diff --name-only --diff-filter=ACMRT origin/main...HEAD -- '*.py' | grep -v '/migrations/')
+          files=$(git diff --name-only --diff-filter=ACMRT origin/main...HEAD -- '*.py' | grep -v '/migrations/' || true)
           if [ -n "$files" ]; then
             printf '%s\n' "$files" | xargs black --check --diff
           else

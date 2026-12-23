@@ -59,11 +59,11 @@ jobs:
           api-level: 30
           arch: x86_64
           disable-animations: true
-          emulator-options: -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -netspeed edge -netdelay 300
+          emulator-options: -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 -cores 2 -netspeed edge -netdelay 300
           script: |
             adb install app-release.apk
-            adb shell wm size 1080x2200
-            adb shell wm density 280
+            adb shell wm size 720x1280
+            adb shell wm density 200
             python3 tools/android_connection_check.py
       - name: Retain verified package for device testing
         uses: actions/upload-artifact@v4
