@@ -105,7 +105,14 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
               })
           : null,
       fields: [
-        Field('title', 'Item name', initial: '${initial['title'] ?? ''}'),
+        Field('listing_type', 'What are you offering?',
+            initial: '${initial['listing_type'] ?? 'product'}',
+            options: const {'product': 'Product', 'service': 'Service'}),
+        Field('category', 'Category',
+            initial: '${initial['category'] ?? ''}',
+            required: false,
+            max: 60),
+        Field('title', 'Listing title', initial: '${initial['title'] ?? ''}'),
         Field('description', 'Description',
             initial: '${initial['description'] ?? ''}',
             required: false,
@@ -442,7 +449,7 @@ class _MarketState extends State<MarketPage> {
                         title: Text('${p['title']}',
                             style: Theme.of(c).textTheme.titleMedium),
                         subtitle: Text(
-                            '${widget.api.currency(p['currency'])} ${p['price']}\n${p['stock']} available · ${p['trading_area'] ?? ''}${p['distance_km'] != null ? ' · ~${(p['distance_km'] as num).toStringAsFixed(1)} km' : ''}${p['is_published'] == true ? '' : ' · Draft'}'),
+                            '${p['listing_type'] == 'service' ? 'Service' : 'Product'}${p['category'] == null || p['category'] == '' ? '' : ' · ${p['category']}'}\n${widget.api.currency(p['currency'])} ${p['price']} · ${p['stock']} available${p['trading_area'] == null || p['trading_area'] == '' ? '' : ' · ${p['trading_area']}'}${p['distance_km'] != null ? ' · ~${(p['distance_km'] as num).toStringAsFixed(1)} km' : ''}${p['is_published'] == true ? '' : ' · Draft'}'),
                         onTap: () async {
                           await go(
                               c, ListingPage(api: widget.api, id: p['id']));
