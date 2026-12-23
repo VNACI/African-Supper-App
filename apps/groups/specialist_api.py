@@ -11,7 +11,11 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from apps.groups.models import GroupSpecialistAttendance, GroupSpecialistRecord, GroupSpecialistVote
+from apps.groups.models import (
+    GroupSpecialistAttendance,
+    GroupSpecialistRecord,
+    GroupSpecialistVote,
+)
 
 
 WORKFLOWS = {
