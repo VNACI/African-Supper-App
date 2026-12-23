@@ -673,7 +673,7 @@ class GroupSpecialistWorkflowTests(APITestCase):
             ("family", "family_responsibility", "Prepare family reunion", {"extra_sections": ["announcements", "birthdays", "calendar", "responsibilities", "events", "polls"]}),
             ("community", "community_volunteer", "Volunteer registration", {}),
             ("project", "project_deliverable", "Prototype handoff", {}),
-            ("sports", "sports_player_status", "Player availability", {}),
+            ("sports", "sports_player_status", "Player availability", {"extra_sections": ["fixtures", "training", "announcements", "attendance", "competitions", "polls", "player_coordination", "team_polls"]}),
             ("events", "event_venue_option", "Community hall", {}),
         ]
         for template, kind, title, options in cases:
