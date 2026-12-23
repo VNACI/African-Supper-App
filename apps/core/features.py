@@ -529,28 +529,26 @@ class BusinessSerializer(OwnedSerializer):
     rating = serializers.SerializerMethodField()
     follower_count = serializers.IntegerField(read_only=True)
     is_following = serializers.BooleanField(read_only=True)
-    logo_url = serializers.SerializerMethodField()
-    cover_url = serializers.SerializerMethodField()
+    logo_path = serializers.SerializerMethodField()
+    cover_path = serializers.SerializerMethodField()
 
     def get_rating(self, business):
         return reputation(business.owner_id, business.id)
 
-    def get_logo_url(self, business):
-        request = self.context.get("request")
-        return request.build_absolute_uri(business.logo.url) if request and business.logo else None
+    def get_logo_path(self, business):
+        return f"businesses/{business.id}/media/logo/" if business.logo else None
 
-    def get_cover_url(self, business):
-        request = self.context.get("request")
-        return request.build_absolute_uri(business.cover.url) if request and business.cover else None
+    def get_cover_path(self, business):
+        return f"businesses/{business.id}/media/cover/" if business.cover else None
 
     class Meta:
         model = Business
         fields = [
             "id", "owner", "name", "description", "category", "phone", "email",
-            "website", "location", "logo", "cover", "logo_url", "cover_url",
+            "website", "location", "logo", "cover", "logo_path", "cover_path",
             "is_published", "is_verified", "rating", "follower_count", "is_following",
         ]
-        read_only_fields = ["id", "owner", "is_verified", "logo_url", "cover_url", "follower_count", "is_following"]
+        read_only_fields = ["id", "owner", "is_verified", "logo_path", "cover_path", "follower_count", "is_following"]
 
 
 class BusinessViewSet(OwnedViewSet):
@@ -592,6 +590,14 @@ class BusinessViewSet(OwnedViewSet):
         field.save(f"{kind}.jpg", cleaned, save=True)
         url = request.build_absolute_uri(field.url)
         return Response({f"{kind}_url": url})
+
+    @action(detail=True, methods=["get"], url_path=r"media/(?P<kind>logo|cover)")
+    def media_file(self, request, pk=None, kind=None):
+        business = self.get_object()
+        field = getattr(business, kind)
+        return private_media_response(
+            request, field, "image/jpeg", f"business-{kind}.jpg"
+        )
 
     @action(detail=True, methods=["post", "delete"])
     def follow(self, request, pk=None):
@@ -635,7 +641,7 @@ class ListingSerializer(OwnedSerializer):
         return [
             {
                 "id": str(item.id),
-                "url": request.build_absolute_uri(item.image.url) if request and item.image else None,
+                "path": f"marketplace/listings/{listing.id}/images/{item.id}/" if item.image else None,
                 "position": item.position,
             }
             for item in listing.images.all()
@@ -826,11 +832,15 @@ class ListingViewSet(OwnedViewSet):
             "position": image.position,
         }, status=201)
 
-    @action(detail=True, methods=["delete"], url_path=r"images/(?P<image_id>[0-9a-fA-F-]{36})")
-    def delete_image(self, request, pk=None, image_id=None):
+    @action(detail=True, methods=["get", "delete"], url_path=r"images/(?P<image_id>[0-9a-fA-F-]{36})")
+    def image_detail(self, request, pk=None, image_id=None):
         listing = self.get_object()
-        self.check_owner(listing)
         image = get_object_or_404(listing.images, pk=image_id)
+        if request.method == "GET":
+            return private_media_response(
+                request, image.image, "image/jpeg", "listing-photo.jpg"
+            )
+        self.check_owner(listing)
         image.image.delete(save=False)
         image.delete()
         return Response(status=204)
