@@ -637,7 +637,6 @@ class ListingSerializer(OwnedSerializer):
     images = serializers.SerializerMethodField()
 
     def get_images(self, listing):
-        request = self.context.get("request")
         return [
             {
                 "id": str(item.id),
