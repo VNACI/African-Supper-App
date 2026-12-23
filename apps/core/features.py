@@ -128,11 +128,7 @@ class PostSerializer(PublishSerializer):
         if obj.author_id == request.user.id:
             return False
         profile = getattr(obj.author, "profile", None)
-        return bool(
-            profile
-            and profile.allow_followers
-            and can_view_profile(request.user.id, profile)
-        )
+        return bool(profile and profile.allow_followers)
 
     def create(self, validated_data):
         media_ids = validated_data.pop("media_ids", [])
