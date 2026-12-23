@@ -292,3 +292,27 @@ class MarketplaceStorefrontTests(APITestCase):
             format="multipart",
         )
         self.assertEqual(denied.status_code, 403)
+
+    def test_followers_are_notified_when_a_draft_is_first_published(self):
+        self.client.force_authenticate(self.buyer)
+        self.client.post(f"/api/v1/businesses/{self.business_id}/follow/")
+        self.client.force_authenticate(self.seller)
+        listing = self.client.post("/api/v1/marketplace/listings/", {
+            "business": self.business_id,
+            "title": "Fresh ginger",
+            "description": "Local ginger",
+            "price": "12.00",
+            "currency": self.currency.id,
+            "stock": 8,
+            "is_published": False,
+        })
+        self.assertEqual(listing.status_code, 201, listing.data)
+        self.assertFalse(Notification.objects.filter(user=self.buyer, kind="business_listing").exists())
+        published = self.client.patch(
+            f"/api/v1/marketplace/listings/{listing.data['id']}/",
+            {"is_published": True},
+        )
+        self.assertEqual(published.status_code, 200, published.data)
+        self.assertEqual(
+            Notification.objects.filter(user=self.buyer, kind="business_listing").count(), 1
+        )
