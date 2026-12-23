@@ -1,3 +1,5 @@
+import uuid
+
 import django.db.models.deletion
 from django.db import migrations, models
 
@@ -12,7 +14,7 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="ListingImage",
             fields=[
-                ("id", models.UUIDField(primary_key=True, serialize=False, editable=False, default=__import__("uuid").uuid4)),
+                ("id", models.UUIDField(primary_key=True, serialize=False, editable=False, default=uuid.uuid4)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
                 ("image", models.ImageField(upload_to="marketplace/listings/")),
