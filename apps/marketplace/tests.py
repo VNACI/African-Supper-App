@@ -196,7 +196,6 @@ class MarketplaceReputationTests(APITestCase):
         self.assertEqual(self.client.post("/api/v1/marketplace/listings/", self.payload).status_code, 403)
 
 
-
 class MarketplaceStorefrontTests(APITestCase):
     def setUp(self):
         user = get_user_model()
@@ -204,13 +203,16 @@ class MarketplaceStorefrontTests(APITestCase):
         self.buyer = user.objects.create_user(email="store-follower@example.invalid")
         self.currency = Currency.objects.create(code="SLE", name="Leone")
         self.client.force_authenticate(self.seller)
-        response = self.client.post("/api/v1/businesses/", {
-            "name": "Freetown Foods",
-            "description": "Fresh local produce",
-            "category": "Food",
-            "location": "Freetown",
-            "is_published": True,
-        })
+        response = self.client.post(
+            "/api/v1/businesses/",
+            {
+                "name": "Freetown Foods",
+                "description": "Fresh local produce",
+                "category": "Food",
+                "location": "Freetown",
+                "is_published": True,
+            },
+        )
         self.assertEqual(response.status_code, 201, response.data)
         self.business_id = response.data["id"]
 
@@ -229,15 +231,18 @@ class MarketplaceStorefrontTests(APITestCase):
         self.assertEqual(BusinessFollow.objects.filter(business_id=self.business_id).count(), 1)
 
         self.client.force_authenticate(self.seller)
-        response = self.client.post("/api/v1/marketplace/listings/", {
-            "business": self.business_id,
-            "title": "Fresh cassava",
-            "description": "Locally harvested",
-            "price": "25.00",
-            "currency": self.currency.id,
-            "stock": 5,
-            "is_published": True,
-        })
+        response = self.client.post(
+            "/api/v1/marketplace/listings/",
+            {
+                "business": self.business_id,
+                "title": "Fresh cassava",
+                "description": "Locally harvested",
+                "price": "25.00",
+                "currency": self.currency.id,
+                "stock": 5,
+                "is_published": True,
+            },
+        )
         self.assertEqual(response.status_code, 201, response.data)
         notification = Notification.objects.get(user=self.buyer, kind="business_listing")
         self.assertEqual(notification.target_type, "listing")
@@ -261,15 +266,18 @@ class MarketplaceStorefrontTests(APITestCase):
             200,
         )
 
-        listing = self.client.post("/api/v1/marketplace/listings/", {
-            "business": self.business_id,
-            "title": "Palm oil",
-            "description": "Fresh palm oil",
-            "price": "45.00",
-            "currency": self.currency.id,
-            "stock": 3,
-            "is_published": True,
-        })
+        listing = self.client.post(
+            "/api/v1/marketplace/listings/",
+            {
+                "business": self.business_id,
+                "title": "Palm oil",
+                "description": "Fresh palm oil",
+                "price": "45.00",
+                "currency": self.currency.id,
+                "stock": 3,
+                "is_published": True,
+            },
+        )
         self.assertEqual(listing.status_code, 201, listing.data)
         image = self.client.post(
             f"/api/v1/marketplace/listings/{listing.data['id']}/images/",
@@ -297,15 +305,18 @@ class MarketplaceStorefrontTests(APITestCase):
         self.client.force_authenticate(self.buyer)
         self.client.post(f"/api/v1/businesses/{self.business_id}/follow/")
         self.client.force_authenticate(self.seller)
-        listing = self.client.post("/api/v1/marketplace/listings/", {
-            "business": self.business_id,
-            "title": "Fresh ginger",
-            "description": "Local ginger",
-            "price": "12.00",
-            "currency": self.currency.id,
-            "stock": 8,
-            "is_published": False,
-        })
+        listing = self.client.post(
+            "/api/v1/marketplace/listings/",
+            {
+                "business": self.business_id,
+                "title": "Fresh ginger",
+                "description": "Local ginger",
+                "price": "12.00",
+                "currency": self.currency.id,
+                "stock": 8,
+                "is_published": False,
+            },
+        )
         self.assertEqual(listing.status_code, 201, listing.data)
         self.assertFalse(Notification.objects.filter(user=self.buyer, kind="business_listing").exists())
         published = self.client.patch(
@@ -313,6 +324,4 @@ class MarketplaceStorefrontTests(APITestCase):
             {"is_published": True},
         )
         self.assertEqual(published.status_code, 200, published.data)
-        self.assertEqual(
-            Notification.objects.filter(user=self.buyer, kind="business_listing").count(), 1
-        )
+        self.assertEqual(Notification.objects.filter(user=self.buyer, kind="business_listing").count(), 1)

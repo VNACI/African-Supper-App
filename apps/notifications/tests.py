@@ -195,9 +195,7 @@ class NotificationPushTests(APITestCase):
         with (
             patch("firebase_admin.get_app", side_effect=ValueError),
             patch("firebase_admin.initialize_app", return_value=object()),
-            patch(
-                "apps.notifications.management.commands.send_notification_push.send_notification"
-            ) as send,
+            patch("apps.notifications.management.commands.send_notification_push.send_notification") as send,
         ):
             call_command("send_notification_push", verbosity=0)
         send.assert_called_once()
@@ -212,8 +210,6 @@ class NotificationPushTests(APITestCase):
             phone_number="+23276000889", password="Testing-Password-42!"
         )
         Notification.objects.create(user=user, kind="business_listing", text="New listing")
-        with patch(
-            "apps.notifications.management.commands.send_notification_push.send_notification"
-        ) as send:
+        with patch("apps.notifications.management.commands.send_notification_push.send_notification") as send:
             call_command("send_notification_push", verbosity=0)
         send.assert_not_called()

@@ -306,4 +306,3 @@ class GroupVoiceParticipant(BaseModel):
             models.UniqueConstraint(fields=["room", "user"], name="unique_group_voice_participant")
         ]
         indexes = [models.Index(fields=["room", "left_at"], name="grp_voice_part_live_idx")]
-

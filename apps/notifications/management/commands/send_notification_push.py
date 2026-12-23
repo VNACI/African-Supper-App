@@ -92,9 +92,7 @@ class Command(BaseCommand):
                     item.push_sent_at = timezone.now()
                     item.push_next_attempt_at = None
                 else:
-                    item.push_next_attempt_at = timezone.now() + timedelta(
-                        minutes=2 ** item.push_attempts
-                    )
+                    item.push_next_attempt_at = timezone.now() + timedelta(minutes=2**item.push_attempts)
                 item.save(update_fields=["push_attempts", "push_sent_at", "push_next_attempt_at"])
 
         self.stdout.write("Notification push queue processed")

@@ -20,7 +20,9 @@ class Business(BaseModel):
 
 
 class BusinessFollow(BaseModel):
-    follower = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="business_follows")
+    follower = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="business_follows"
+    )
     business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="followers")
 
     class Meta:

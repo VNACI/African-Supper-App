@@ -544,11 +544,32 @@ class BusinessSerializer(OwnedSerializer):
     class Meta:
         model = Business
         fields = [
-            "id", "owner", "name", "description", "category", "phone", "email",
-            "website", "location", "logo_path", "cover_path",
-            "is_published", "is_verified", "rating", "follower_count", "is_following",
+            "id",
+            "owner",
+            "name",
+            "description",
+            "category",
+            "phone",
+            "email",
+            "website",
+            "location",
+            "logo_path",
+            "cover_path",
+            "is_published",
+            "is_verified",
+            "rating",
+            "follower_count",
+            "is_following",
         ]
-        read_only_fields = ["id", "owner", "is_verified", "logo_path", "cover_path", "follower_count", "is_following"]
+        read_only_fields = [
+            "id",
+            "owner",
+            "is_verified",
+            "logo_path",
+            "cover_path",
+            "follower_count",
+            "is_following",
+        ]
 
 
 class BusinessViewSet(OwnedViewSet):
@@ -597,9 +618,7 @@ class BusinessViewSet(OwnedViewSet):
     def media_file(self, request, pk=None, kind=None):
         business = self.get_object()
         field = getattr(business, kind)
-        return private_media_response(
-            request, field, "image/jpeg", f"business-{kind}.jpg"
-        )
+        return private_media_response(request, field, "image/jpeg", f"business-{kind}.jpg")
 
     @action(detail=True, methods=["post", "delete"])
     def follow(self, request, pk=None):
@@ -612,10 +631,12 @@ class BusinessViewSet(OwnedViewSet):
             BusinessFollow.objects.get_or_create(business=business, follower=request.user)
         else:
             BusinessFollow.objects.filter(business=business, follower=request.user).delete()
-        return Response({
-            "following": request.method == "POST",
-            "follower_count": business.followers.count(),
-        })
+        return Response(
+            {
+                "following": request.method == "POST",
+                "follower_count": business.followers.count(),
+            }
+        )
 
     def get_queryset(self):
         return (
@@ -624,9 +645,7 @@ class BusinessViewSet(OwnedViewSet):
             .annotate(
                 follower_count=Count("followers", distinct=True),
                 is_following=Exists(
-                    BusinessFollow.objects.filter(
-                        business_id=OuterRef("pk"), follower=self.request.user
-                    )
+                    BusinessFollow.objects.filter(business_id=OuterRef("pk"), follower=self.request.user)
                 ),
             )
             .order_by("-created_at")
@@ -779,17 +798,19 @@ class ListingViewSet(OwnedViewSet):
             .values_list("follower_id", flat=True)
         )
         if follower_ids:
-            Notification.objects.bulk_create([
-                Notification(
-                    user_id=user_id,
-                    actor=self.request.user,
-                    kind="business_listing",
-                    text=f"{business.name} published a new listing: {listing.title}"[:300],
-                    target_type="listing",
-                    target_id=listing.id,
-                )
-                for user_id in follower_ids
-            ])
+            Notification.objects.bulk_create(
+                [
+                    Notification(
+                        user_id=user_id,
+                        actor=self.request.user,
+                        kind="business_listing",
+                        text=f"{business.name} published a new listing: {listing.title}"[:300],
+                        target_type="listing",
+                        target_id=listing.id,
+                    )
+                    for user_id in follower_ids
+                ]
+            )
             invalidate_inboxes(follower_ids)
 
     @transaction.atomic
@@ -838,20 +859,21 @@ class ListingViewSet(OwnedViewSet):
             raise ValidationError({"image": "A listing can have up to 8 photos."})
         image = ListingImage(listing=listing, position=listing.images.count())
         image.image.save("listing.jpg", cleaned, save=True)
-        return Response({
-            "id": str(image.id),
-            "path": f"marketplace/listings/{listing.id}/images/{image.id}/",
-            "position": image.position,
-        }, status=201)
+        return Response(
+            {
+                "id": str(image.id),
+                "path": f"marketplace/listings/{listing.id}/images/{image.id}/",
+                "position": image.position,
+            },
+            status=201,
+        )
 
     @action(detail=True, methods=["get", "delete"], url_path=r"images/(?P<image_id>[0-9a-fA-F-]{36})")
     def image_detail(self, request, pk=None, image_id=None):
         listing = self.get_object()
         image = get_object_or_404(listing.images, pk=image_id)
         if request.method == "GET":
-            return private_media_response(
-                request, image.image, "image/jpeg", "listing-photo.jpg"
-            )
+            return private_media_response(request, image.image, "image/jpeg", "listing-photo.jpg")
         self.check_owner(listing)
         image.image.delete(save=False)
         image.delete()
@@ -1585,30 +1607,38 @@ class GroupViewSet(OwnedViewSet):
     def introductions(self, request, pk=None):
         group = self.get_object()
         if request.method == "GET":
-            rows = group.introductions.filter(user__is_active=True).select_related("user__profile").order_by(
-                "-updated_at"
+            rows = (
+                group.introductions.filter(user__is_active=True)
+                .select_related("user__profile")
+                .order_by("-updated_at")
             )
-            return self.get_paginated_response([
-                {
-                    **creator_data(row.user, request),
-                    "id": str(row.id),
-                    "headline": row.headline,
-                    "introduction": row.introduction,
-                    "interests": row.interests,
-                    "updated_at": row.updated_at,
-                    "is_mine": row.user_id == request.user.id,
-                }
-                for row in self.paginate_queryset(rows)
-            ])
+            return self.get_paginated_response(
+                [
+                    {
+                        **creator_data(row.user, request),
+                        "id": str(row.id),
+                        "headline": row.headline,
+                        "introduction": row.introduction,
+                        "interests": row.interests,
+                        "updated_at": row.updated_at,
+                        "is_mine": row.user_id == request.user.id,
+                    }
+                    for row in self.paginate_queryset(rows)
+                ]
+            )
         headline = serializers.CharField(max_length=100, required=False, allow_blank=True).run_validation(
             request.data.get("headline", "")
         )
-        introduction = serializers.CharField(max_length=1000).run_validation(
-            request.data.get("introduction", "")
-        ).strip()
-        interests = serializers.CharField(max_length=500, required=False, allow_blank=True).run_validation(
-            request.data.get("interests", "")
-        ).strip()
+        introduction = (
+            serializers.CharField(max_length=1000)
+            .run_validation(request.data.get("introduction", ""))
+            .strip()
+        )
+        interests = (
+            serializers.CharField(max_length=500, required=False, allow_blank=True)
+            .run_validation(request.data.get("interests", ""))
+            .strip()
+        )
         if not introduction:
             raise ValidationError({"introduction": "Write a short introduction before saving."})
         row, created = GroupIntroduction.objects.update_or_create(
@@ -1634,17 +1664,21 @@ class GroupViewSet(OwnedViewSet):
         self.require_template_feature(group, "audio_rooms")
         if request.method == "GET":
             rooms = group.voice_rooms.filter(status=GroupVoiceRoom.Status.ACTIVE).select_related("creator")
-            return Response({"results": [
+            return Response(
                 {
-                    "id": str(room.id),
-                    "title": room.title,
-                    "creator_id": str(room.creator_id),
-                    "started_at": room.started_at,
-                    "max_participants": room.max_participants,
-                    "participant_count": room.participants.filter(left_at__isnull=True).count(),
+                    "results": [
+                        {
+                            "id": str(room.id),
+                            "title": room.title,
+                            "creator_id": str(room.creator_id),
+                            "started_at": room.started_at,
+                            "max_participants": room.max_participants,
+                            "participant_count": room.participants.filter(left_at__isnull=True).count(),
+                        }
+                        for room in rooms
+                    ]
                 }
-                for room in rooms
-            ]})
+            )
         self.require_admin(group)
         title = serializers.CharField(max_length=160).run_validation(request.data.get("title")).strip()
         if not title:
@@ -1693,12 +1727,14 @@ class GroupViewSet(OwnedViewSet):
             participant_ids = list(
                 room.participants.filter(left_at__isnull=True).values_list("user_id", flat=True)
             )
-            return Response({
-                "joined": True,
-                "room_id": str(room.id),
-                "participant_count": len(participant_ids),
-                "participant_ids": [str(user_id) for user_id in participant_ids],
-            })
+            return Response(
+                {
+                    "joined": True,
+                    "room_id": str(room.id),
+                    "participant_count": len(participant_ids),
+                    "participant_ids": [str(user_id) for user_id in participant_ids],
+                }
+            )
         if active.count() >= room.max_participants:
             raise ValidationError("This voice room is full.")
         if participant:
@@ -1711,12 +1747,14 @@ class GroupViewSet(OwnedViewSet):
         participant_ids = list(
             room.participants.filter(left_at__isnull=True).values_list("user_id", flat=True)
         )
-        return Response({
-            "joined": True,
-            "room_id": str(room.id),
-            "participant_count": len(participant_ids),
-            "participant_ids": [str(user_id) for user_id in participant_ids],
-        })
+        return Response(
+            {
+                "joined": True,
+                "room_id": str(room.id),
+                "participant_count": len(participant_ids),
+                "participant_ids": [str(user_id) for user_id in participant_ids],
+            }
+        )
 
     @action(
         detail=True,
@@ -2830,7 +2868,9 @@ class ReminderViewSet(OwnedViewSet):
 
         from apps.authentication.models import Device
 
-        enabled = getattr(settings, "REMINDER_PUSH_ENABLED", False) or getattr(settings, "PUSH_NOTIFICATIONS_ENABLED", False)
+        enabled = getattr(settings, "REMINDER_PUSH_ENABLED", False) or getattr(
+            settings, "PUSH_NOTIFICATIONS_ENABLED", False
+        )
         if request.method == "GET":
             return Response({"available": enabled})
         session_id = request.auth.get("session_id") if request.auth else None

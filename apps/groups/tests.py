@@ -565,4 +565,3 @@ class GroupWorkspaceTests(APITestCase):
             {"message_id": message.data["id"], "audience": "public"},
         )
         self.assertEqual(denied.status_code, 404)
-
