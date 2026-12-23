@@ -147,25 +147,39 @@ DATABASES = {
 # Cache / Redis
 # ---------------------------------------------------------------------------
 REDIS_URL = env("REDIS_URL", default="redis://127.0.0.1:6379/0")
+# The free Redis service has a strict client limit. Bound both independent
+# connection pools so bursts of HTTP cache operations and WebSocket traffic
+# cannot exhaust every server-side client slot.
+REDIS_CACHE_MAX_CONNECTIONS = env.int("REDIS_CACHE_MAX_CONNECTIONS", default=4)
+REDIS_CHANNEL_MAX_CONNECTIONS = env.int("REDIS_CHANNEL_MAX_CONNECTIONS", default=8)
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",
         "LOCATION": REDIS_URL,
+        "OPTIONS": {
+            "pool_class": "redis.BlockingConnectionPool",
+            "max_connections": REDIS_CACHE_MAX_CONNECTIONS,
+            "timeout": 1,
+        },
     }
 }
 
 # ---------------------------------------------------------------------------
 # Channels (Sprint 4: WebSocket real-time messaging)
 # ---------------------------------------------------------------------------
-# Redis-backed channel layer so group_send (e.g. "conversation.<id>")
-# fan-out works correctly across multiple ASGI worker processes, not just
-# within a single process's memory - required for real delivery/typing/
-# presence broadcast once more than one worker is running.
+# Reuse a bounded Redis pool per ASGI event loop. Without max_connections,
+# the pool can grow with request concurrency until a small hosted Redis plan
+# rejects new clients for the entire API.
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {
-            "hosts": [REDIS_URL],
+            "hosts": [
+                {
+                    "address": REDIS_URL,
+                    "max_connections": REDIS_CHANNEL_MAX_CONNECTIONS,
+                }
+            ],
         },
     }
 }
