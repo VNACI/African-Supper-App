@@ -557,3 +557,99 @@ class GroupWorkspaceTests(APITestCase):
         self.assertFalse(
             Post.objects.filter(author=self.member, body__contains="Private group planning").exists()
         )
+
+
+class GroupSpecialistWorkflowTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner, cls.member, cls.outsider = [
+            User.objects.create_user(email=f"specialist-{n}@example.test") for n in range(3)
+        ]
+
+    def create_group(self, template):
+        self.client.force_authenticate(self.owner)
+        response = self.client.post("/api/v1/groups/", {"name": f"{template} workspace", "group_type": template})
+        self.assertEqual(response.status_code, 201, response.data)
+        endpoint = f"/api/v1/groups/{response.data['id']}/"
+        self.client.post(endpoint + "invite/", {"user_id": str(self.member.id)})
+        self.client.force_authenticate(self.member)
+        self.assertEqual(self.client.post(endpoint + "accept/").status_code, 200)
+        return endpoint
+
+    def test_osusu_contribution_requires_cycle_and_admin_confirmation(self):
+        endpoint = self.create_group("osusu")
+        self.client.force_authenticate(self.owner)
+        cycle = self.client.post(endpoint + "specialist/", {
+            "kind": "osusu_cycle", "title": "January savings", "amount": "500",
+            "currency": "SLE", "status": "open",
+        })
+        self.assertEqual(cycle.status_code, 201, cycle.data)
+        self.client.force_authenticate(self.member)
+        contribution = self.client.post(endpoint + "specialist/", {
+            "kind": "osusu_contribution", "title": "January contribution",
+            "amount": "500", "currency": "SLE", "metadata": {"cycle_id": cycle.data["id"]},
+        })
+        self.assertEqual(contribution.status_code, 201, contribution.data)
+        self.assertEqual(contribution.data["status"], "pending")
+        self.assertEqual(self.client.post(
+            endpoint + f"specialist/{contribution.data['id']}/confirm/", {"status": "confirmed"}
+        ).status_code, 403)
+        self.client.force_authenticate(self.owner)
+        confirmed = self.client.post(
+            endpoint + f"specialist/{contribution.data['id']}/confirm/", {"status": "confirmed"}
+        )
+        self.assertEqual(confirmed.status_code, 200, confirmed.data)
+        self.assertEqual(confirmed.data["status"], "confirmed")
+
+    def test_association_election_accepts_one_private_ballot_per_member(self):
+        endpoint = self.create_group("association")
+        self.client.force_authenticate(self.owner)
+        election = self.client.post(endpoint + "specialist/", {
+            "kind": "association_election", "title": "Chairperson election", "status": "open",
+        })
+        self.assertEqual(election.status_code, 201, election.data)
+        self.client.force_authenticate(self.member)
+        candidate = self.client.post(endpoint + "specialist/", {
+            "kind": "association_candidate", "title": "Candidate A",
+            "metadata": {"election_id": election.data["id"]},
+        })
+        self.assertEqual(candidate.status_code, 201, candidate.data)
+        self.client.force_authenticate(self.owner)
+        approved = self.client.patch(endpoint + f"specialist/{candidate.data['id']}/", {"status": "approved"})
+        self.assertEqual(approved.status_code, 200, approved.data)
+        self.client.force_authenticate(self.member)
+        first = self.client.post(
+            endpoint + f"specialist/{election.data['id']}/vote/", {"candidate_id": candidate.data["id"]}
+        )
+        self.assertEqual(first.status_code, 201, first.data)
+        second = self.client.post(
+            endpoint + f"specialist/{election.data['id']}/vote/", {"candidate_id": candidate.data["id"]}
+        )
+        self.assertEqual(second.status_code, 400, second.data)
+
+    def test_academic_submission_must_reference_project_in_same_group(self):
+        endpoint = self.create_group("academic")
+        self.client.force_authenticate(self.owner)
+        project = self.client.post(endpoint + "specialist/", {
+            "kind": "academic_research", "title": "Community water access study",
+        })
+        self.assertEqual(project.status_code, 201, project.data)
+        self.client.force_authenticate(self.member)
+        submission = self.client.post(endpoint + "specialist/", {
+            "kind": "academic_submission", "title": "Literature review",
+            "metadata": {"research_id": project.data["id"]},
+        })
+        self.assertEqual(submission.status_code, 201, submission.data)
+        self.assertEqual(submission.data["status"], "submitted")
+        invalid = self.client.post(endpoint + "specialist/", {
+            "kind": "academic_submission", "title": "Invalid submission",
+            "metadata": {"research_id": str(self.outsider.id)},
+        })
+        self.assertEqual(invalid.status_code, 400, invalid.data)
+
+    def test_workflow_cannot_be_used_from_wrong_template(self):
+        endpoint = self.create_group("sports")
+        response = self.client.post(endpoint + "specialist/", {
+            "kind": "osusu_cycle", "title": "Not a savings group", "amount": "10",
+        })
+        self.assertEqual(response.status_code, 403, response.data)
