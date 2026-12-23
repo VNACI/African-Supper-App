@@ -101,6 +101,8 @@ class PostSerializer(PublishSerializer):
     liked_by_me = serializers.SerializerMethodField()
     saved_by_me = serializers.SerializerMethodField()
     reposted_by_me = serializers.SerializerMethodField()
+    is_following_by_me = serializers.SerializerMethodField()
+    can_follow = serializers.SerializerMethodField()
     repost_count = serializers.IntegerField(source="reposts.count", read_only=True)
     reposted_by = serializers.SerializerMethodField()
 
@@ -113,6 +115,24 @@ class PostSerializer(PublishSerializer):
 
     def get_reposted_by_me(self, obj):
         return obj.reposts.filter(user=self.context["request"].user).exists()
+
+    def get_is_following_by_me(self, obj):
+        if hasattr(obj, "followed_by_viewer"):
+            return bool(obj.followed_by_viewer)
+        return Follow.objects.filter(
+            follower=self.context["request"].user, author_id=obj.author_id
+        ).exists()
+
+    def get_can_follow(self, obj):
+        request = self.context["request"]
+        if obj.author_id == request.user.id:
+            return False
+        profile = getattr(obj.author, "profile", None)
+        return bool(
+            profile
+            and profile.allow_followers
+            and can_view_profile(request.user.id, profile)
+        )
 
     def create(self, validated_data):
         media_ids = validated_data.pop("media_ids", [])
@@ -155,6 +175,8 @@ class PostSerializer(PublishSerializer):
             "publish_key",
             "reposted_by",
             "reposted_by_me",
+            "is_following_by_me",
+            "can_follow",
             "repost_count",
         ]
         read_only_fields = ["id", "author", "created_at"]
@@ -194,11 +216,12 @@ class PostViewSet(PublishViewMixin, OwnedViewSet):
     def get_queryset(self):
         user = self.request.user
         saves = Bookmark.objects.filter(post=OuterRef("pk"), user=user)
+        follows = Follow.objects.filter(follower=user, author_id=OuterRef("author_id"))
         posts = (
             visible_posts(user)
             .select_related("author__profile")
             .prefetch_related("media")
-            .annotate(saved_by_viewer=Exists(saves))
+            .annotate(saved_by_viewer=Exists(saves), followed_by_viewer=Exists(follows))
         )
         if self.action != "list":
             return posts
