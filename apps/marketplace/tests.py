@@ -325,3 +325,22 @@ class MarketplaceStorefrontTests(APITestCase):
         )
         self.assertEqual(published.status_code, 200, published.data)
         self.assertEqual(Notification.objects.filter(user=self.buyer, kind="business_listing").count(), 1)
+
+    def test_vendor_can_publish_a_service_listing(self):
+        response = self.client.post(
+            "/api/v1/marketplace/listings/",
+            {
+                "business": self.business_id,
+                "title": "Home electrical repairs",
+                "description": "Residential electrical repair service",
+                "listing_type": "service",
+                "category": "Home Services",
+                "price": "150.00",
+                "currency": self.currency.id,
+                "stock": 4,
+                "is_published": True,
+            },
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["listing_type"], "service")
+        self.assertEqual(response.data["category"], "Home Services")
