@@ -542,26 +542,18 @@ class GroupWorkspaceTests(APITestCase):
         self.assertTrue(left.data["room_ended"])
         self.assertEqual(self.client.get(self.path + "voice-rooms/").data["results"], [])
 
-    def test_group_message_publishing_requires_original_author_and_sets_audience(self):
+    def test_group_messages_cannot_be_published_to_community(self):
         self.client.force_authenticate(self.member)
         message = self.client.post(
             self.path + "messages/",
-            {"body": "Our group is organizing a free community class."},
+            {"body": "Private group planning stays inside this group."},
         )
         self.assertEqual(message.status_code, 201, message.data)
-        published = self.client.post(
+        response = self.client.post(
             self.path + "publish-message/",
             {"message_id": message.data["id"], "audience": "followers"},
         )
-        self.assertEqual(published.status_code, 201, published.data)
-        post = Post.objects.get(pk=published.data["id"])
-        self.assertEqual(post.author, self.member)
-        self.assertEqual(post.audience, "followers")
-        self.assertIn("Shared from Community workspace", post.body)
-
-        self.client.force_authenticate(self.owner)
-        denied = self.client.post(
-            self.path + "publish-message/",
-            {"message_id": message.data["id"], "audience": "public"},
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(
+            Post.objects.filter(author=self.member, body__contains="Private group planning").exists()
         )
-        self.assertEqual(denied.status_code, 404)
