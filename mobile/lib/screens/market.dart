@@ -48,23 +48,23 @@ class _MarketImageState extends State<_MarketImage> {
 
   @override
   Widget build(BuildContext context) => FutureBuilder<Uint8List>(
-    future: image,
-    builder: (context, snapshot) {
-      if (snapshot.hasData) {
-        return Image.memory(
-          snapshot.data!,
-          width: widget.width,
-          height: widget.height,
-          fit: widget.fit,
-        );
-      }
-      return SizedBox(
-        width: widget.width,
-        height: widget.height,
-        child: const Center(child: Icon(Icons.image_outlined)),
+        future: image,
+        builder: (context, snapshot) {
+          if (snapshot.hasData) {
+            return Image.memory(
+              snapshot.data!,
+              width: widget.width,
+              height: widget.height,
+              fit: widget.fit,
+            );
+          }
+          return SizedBox(
+            width: widget.width,
+            height: widget.height,
+            child: const Center(child: Icon(Icons.image_outlined)),
+          );
+        },
       );
-    },
-  );
 }
 
 class _ListingPhotoPicker extends StatelessWidget {
@@ -97,157 +97,159 @@ class _ListingPhotoPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<List<XFile>>(
-    valueListenable: selection,
-    builder: (context, files, _) {
-      final scheme = Theme.of(context).colorScheme;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+        valueListenable: selection,
+        builder: (context, files, _) {
+          final scheme = Theme.of(context).colorScheme;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Listing photos',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Add clear photos to help buyers understand your offer.',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                '${files.length}/$maxPhotos',
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-            ],
-          ),
-          ValueListenableBuilder<double?>(
-            valueListenable: progress,
-            builder: (context, value, _) => value == null
-                ? const SizedBox.shrink()
-                : Padding(
-                    padding: const EdgeInsets.only(bottom: EchoSpace.sm),
+              Row(
+                children: [
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Uploading listing photos…'),
-                        const SizedBox(height: EchoSpace.xs),
-                        LinearProgressIndicator(value: value),
+                        Text(
+                          'Listing photos',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Add clear photos to help buyers understand your offer.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                       ],
                     ),
                   ),
-          ),
-          const SizedBox(height: EchoSpace.sm),
-          if (files.isEmpty)
-            InkWell(
-              onTap: maxPhotos == 0 ? null : () => choose(context),
-              borderRadius: BorderRadius.circular(18),
-              child: Container(
-                height: 116,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerLow,
+                  Text(
+                    '${files.length}/$maxPhotos',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                ],
+              ),
+              ValueListenableBuilder<double?>(
+                valueListenable: progress,
+                builder: (context, value, _) => value == null
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(bottom: EchoSpace.sm),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Uploading listing photos…'),
+                            const SizedBox(height: EchoSpace.xs),
+                            LinearProgressIndicator(value: value),
+                          ],
+                        ),
+                      ),
+              ),
+              const SizedBox(height: EchoSpace.sm),
+              if (files.isEmpty)
+                InkWell(
+                  onTap: maxPhotos == 0 ? null : () => choose(context),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: scheme.outlineVariant),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.add_photo_alternate_outlined,
-                      size: 30,
-                      color: scheme.primary,
+                  child: Container(
+                    height: 116,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: scheme.outlineVariant),
                     ),
-                    const SizedBox(height: EchoSpace.xs),
-                    Text(
-                      'Choose photos',
-                      style: Theme.of(context).textTheme.labelLarge,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.add_photo_alternate_outlined,
+                          size: 30,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(height: EchoSpace.xs),
+                        Text(
+                          'Choose photos',
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                        Text(
+                          'Up to $maxPhotos images · optional',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
                     ),
-                    Text(
-                      'Up to $maxPhotos images · optional',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else ...[
-            SizedBox(
-              height: 116,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: files.length + (files.length < maxPhotos ? 1 : 0),
-                separatorBuilder: (_, __) =>
-                    const SizedBox(width: EchoSpace.sm),
-                itemBuilder: (context, index) {
-                  if (index == files.length) {
-                    return SizedBox(
-                      width: 104,
-                      child: OutlinedButton(
-                        onPressed: () => choose(context),
-                        child: const Icon(Icons.add_photo_alternate_outlined),
-                      ),
-                    );
-                  }
-                  final file = files[index];
-                  return SizedBox(
-                    width: 104,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          FutureBuilder<Uint8List>(
-                            future: file.readAsBytes(),
-                            builder: (context, snapshot) => snapshot.hasData
-                                ? Image.memory(
-                                    snapshot.data!,
-                                    fit: BoxFit.cover,
-                                  )
-                                : Container(
-                                    color: scheme.surfaceContainerHigh,
-                                    child: const Center(
-                                      child: Icon(Icons.image_outlined),
-                                    ),
-                                  ),
+                  ),
+                )
+              else ...[
+                SizedBox(
+                  height: 116,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount:
+                        files.length + (files.length < maxPhotos ? 1 : 0),
+                    separatorBuilder: (_, __) =>
+                        const SizedBox(width: EchoSpace.sm),
+                    itemBuilder: (context, index) {
+                      if (index == files.length) {
+                        return SizedBox(
+                          width: 104,
+                          child: OutlinedButton(
+                            onPressed: () => choose(context),
+                            child:
+                                const Icon(Icons.add_photo_alternate_outlined),
                           ),
-                          Positioned(
-                            top: 4,
-                            right: 4,
-                            child: IconButton.filledTonal(
-                              tooltip: 'Remove photo',
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () {
-                                selection.value = files
-                                    .where((item) => item.path != file.path)
-                                    .toList();
-                              },
-                              icon: const Icon(Icons.close, size: 16),
-                            ),
+                        );
+                      }
+                      final file = files[index];
+                      return SizedBox(
+                        width: 104,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              FutureBuilder<Uint8List>(
+                                future: file.readAsBytes(),
+                                builder: (context, snapshot) => snapshot.hasData
+                                    ? Image.memory(
+                                        snapshot.data!,
+                                        fit: BoxFit.cover,
+                                      )
+                                    : Container(
+                                        color: scheme.surfaceContainerHigh,
+                                        child: const Center(
+                                          child: Icon(Icons.image_outlined),
+                                        ),
+                                      ),
+                              ),
+                              Positioned(
+                                top: 4,
+                                right: 4,
+                                child: IconButton.filledTonal(
+                                  tooltip: 'Remove photo',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () {
+                                    selection.value = files
+                                        .where((item) => item.path != file.path)
+                                        .toList();
+                                  },
+                                  icon: const Icon(Icons.close, size: 16),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: EchoSpace.xs),
-            Text(
-              'Tap + to add more, or × to remove a photo.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: EchoSpace.xs),
+                Text(
+                  'Tap + to add more, or × to remove a photo.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ],
+          );
+        },
       );
-    },
-  );
 }
 
 Future<bool> listingForm(
@@ -257,9 +259,8 @@ Future<bool> listingForm(
   Json? business,
 ]) async {
   final scope = business?['id'] as String? ?? 'individual';
-  final saved = p == null
-      ? await api.listingDraft(scope)
-      : const <String, dynamic>{};
+  final saved =
+      p == null ? await api.listingDraft(scope) : const <String, dynamic>{};
   final submission = saved['submission_key'] as String? ?? const Uuid().v4();
   String? savedListingId = saved['listing_id'] as String?;
   var uploadedImageCount =
@@ -301,8 +302,8 @@ Future<bool> listingForm(
       title: business != null
           ? 'Post for ${business['name']}'
           : p == null
-          ? 'Create listing'
-          : 'Edit listing',
+              ? 'Create listing'
+              : 'Edit listing',
       description: currencies.isEmpty
           ? 'Reconnect to choose a currency. You can prepare this listing on your phone.'
           : 'Optional coordinates describe a public trading area and use two decimal places.',
@@ -314,11 +315,11 @@ Future<bool> listingForm(
       fieldGap: 9,
       saveDraft: (p == null || resumingDraft) && api.canOpenOffline
           ? (fields) => api.saveListingDraft(scope, {
-              'submission_key': submission,
-              'fields': fields,
-              if (savedListingId != null) 'listing_id': savedListingId,
-              'uploaded_image_count': uploadedImageCount,
-            })
+                'submission_key': submission,
+                'fields': fields,
+                if (savedListingId != null) 'listing_id': savedListingId,
+                'uploaded_image_count': uploadedImageCount,
+              })
           : null,
       fields: [
         Field(
@@ -374,8 +375,7 @@ Future<bool> listingForm(
         Field(
           'currency',
           'Currency',
-          initial:
-              initialCurrency ??
+          initial: initialCurrency ??
               (currencies.isEmpty ? '' : currencies.keys.first),
           options: currencies,
         ),
@@ -408,12 +408,10 @@ Future<bool> listingForm(
               ...d,
               if (p == null) 'submission_key': submission,
               if (business != null) 'business': business['id'],
-              'latitude': '${d['latitude']}'.trim().isEmpty
-                  ? null
-                  : d['latitude'],
-              'longitude': '${d['longitude']}'.trim().isEmpty
-                  ? null
-                  : d['longitude'],
+              'latitude':
+                  '${d['latitude']}'.trim().isEmpty ? null : d['latitude'],
+              'longitude':
+                  '${d['longitude']}'.trim().isEmpty ? null : d['longitude'],
               'stock': int.parse(d['stock']),
               'is_published': d['is_published'] == 'true',
             },
@@ -499,25 +497,22 @@ class _MarketState extends State<MarketPage> {
   }
 
   String get searchPath => Uri(
-    path: 'marketplace/listings/',
-    queryParameters: {
-      if (query.isNotEmpty) 'q': query,
-      if (inStock) 'available': 'true',
-      if (area.isNotEmpty) 'area': area,
-      if (lat.isNotEmpty) 'lat': lat,
-      if (lon.isNotEmpty) 'lon': lon,
-    },
-  ).toString();
+        path: 'marketplace/listings/',
+        queryParameters: {
+          if (query.isNotEmpty) 'q': query,
+          if (inStock) 'available': 'true',
+          if (area.isNotEmpty) 'area': area,
+          if (lat.isNotEmpty) 'lat': lat,
+          if (lon.isNotEmpty) 'lon': lon,
+        },
+      ).toString();
 
   @override
   void initState() {
     super.initState();
-    widget.api
-        .allCountries()
-        .then((_) {
-          if (mounted) setState(() {});
-        })
-        .catchError((_) {});
+    widget.api.allCountries().then((_) {
+      if (mounted) setState(() {});
+    }).catchError((_) {});
     loadBusinesses();
   }
 
@@ -528,9 +523,8 @@ class _MarketState extends State<MarketPage> {
       final data = rows(await widget.api.request('businesses/'));
       if (mounted) {
         setState(
-          () => businesses = data
-              .where((b) => b['is_published'] == true)
-              .toList(),
+          () => businesses =
+              data.where((b) => b['is_published'] == true).toList(),
         );
       }
     } catch (_) {
@@ -549,316 +543,324 @@ class _MarketState extends State<MarketPage> {
 
   @override
   Widget build(BuildContext c) => Stack(
-    children: [
-      PageList(
-        key: list,
-        api: widget.api,
-        path: searchPath,
-        cacheOnPhone: true,
-        publicCacheOnly: true,
-        cacheFilter: (item) =>
-            item['is_published'] == true && item['owner'] != widget.api.userId,
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 76),
-        header: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (businesses.isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.only(bottom: EchoSpace.xs),
-                child: Text(
-                  'Businesses to follow',
-                  style: Theme.of(c).textTheme.titleMedium,
-                ),
-              ),
-              SizedBox(
-                height: 126,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: businesses.length,
-                  separatorBuilder: (_, __) =>
-                      const SizedBox(width: EchoSpace.sm),
-                  itemBuilder: (context, index) {
-                    final business = businesses[index];
-                    final logo = '${business['logo_path'] ?? ''}';
-                    return SizedBox(
-                      width: 154,
-                      child: Card(
-                        margin: EdgeInsets.zero,
-                        child: Padding(
-                          padding: const EdgeInsets.all(EchoSpace.sm),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
+        children: [
+          PageList(
+            key: list,
+            api: widget.api,
+            path: searchPath,
+            cacheOnPhone: true,
+            publicCacheOnly: true,
+            cacheFilter: (item) =>
+                item['is_published'] == true &&
+                item['owner'] != widget.api.userId,
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 76),
+            header: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (businesses.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: EchoSpace.xs),
+                    child: Text(
+                      'Businesses to follow',
+                      style: Theme.of(c).textTheme.titleMedium,
+                    ),
+                  ),
+                  SizedBox(
+                    height: 126,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: businesses.length,
+                      separatorBuilder: (_, __) =>
+                          const SizedBox(width: EchoSpace.sm),
+                      itemBuilder: (context, index) {
+                        final business = businesses[index];
+                        final logo = '${business['logo_path'] ?? ''}';
+                        return SizedBox(
+                          width: 154,
+                          child: Card(
+                            margin: EdgeInsets.zero,
+                            child: Padding(
+                              padding: const EdgeInsets.all(EchoSpace.sm),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  CircleAvatar(
-                                    radius: 18,
-                                    backgroundColor: Theme.of(
-                                      c,
-                                    ).colorScheme.surfaceContainerHighest,
-                                    child: logo.isEmpty
-                                        ? const Icon(Icons.storefront, size: 18)
-                                        : ClipOval(
-                                            child: _MarketImage(
-                                              api: widget.api,
-                                              path: logo,
-                                              width: 36,
-                                              height: 36,
-                                            ),
-                                          ),
+                                  Row(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 18,
+                                        backgroundColor: Theme.of(
+                                          c,
+                                        ).colorScheme.surfaceContainerHighest,
+                                        child: logo.isEmpty
+                                            ? const Icon(Icons.storefront,
+                                                size: 18)
+                                            : ClipOval(
+                                                child: _MarketImage(
+                                                  api: widget.api,
+                                                  path: logo,
+                                                  width: 36,
+                                                  height: 36,
+                                                ),
+                                              ),
+                                      ),
+                                      const SizedBox(width: EchoSpace.xs),
+                                      Expanded(
+                                        child: Text(
+                                          '${business['name']}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style:
+                                              Theme.of(c).textTheme.labelLarge,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: EchoSpace.xs),
-                                  Expanded(
-                                    child: Text(
-                                      '${business['name']}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(c).textTheme.labelLarge,
+                                  const Spacer(),
+                                  Text(
+                                    '${business['follower_count'] ?? 0} followers',
+                                    style: Theme.of(c).textTheme.labelSmall,
+                                  ),
+                                  SizedBox(
+                                    height: 30,
+                                    child: TextButton(
+                                      onPressed:
+                                          business['owner'] == widget.api.userId
+                                              ? null
+                                              : () => attempt(
+                                                    c,
+                                                    () => toggleBusinessFollow(
+                                                        business),
+                                                  ),
+                                      child: Text(
+                                        business['is_following'] == true
+                                            ? 'Following'
+                                            : 'Follow',
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
-                              const Spacer(),
-                              Text(
-                                '${business['follower_count'] ?? 0} followers',
-                                style: Theme.of(c).textTheme.labelSmall,
-                              ),
-                              SizedBox(
-                                height: 30,
-                                child: TextButton(
-                                  onPressed:
-                                      business['owner'] == widget.api.userId
-                                      ? null
-                                      : () => attempt(
-                                          c,
-                                          () => toggleBusinessFollow(business),
-                                        ),
-                                  child: Text(
-                                    business['is_following'] == true
-                                        ? 'Following'
-                                        : 'Follow',
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-            TextField(
-              controller: search,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: tr(c, 'Search items'),
-                prefixIcon: const Icon(Icons.storefront_outlined),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: EchoSpace.md,
-                ),
-                suffixIcon: IconButton(
-                  tooltip: tr(c, 'Search marketplace'),
-                  icon: const Icon(Icons.search),
-                  onPressed: () => setState(() => query = search.text.trim()),
-                ),
-              ),
-              onSubmitted: (v) => setState(() => query = v.trim()),
-            ),
-            Wrap(
-              spacing: EchoSpace.sm,
-              children: [
-                FilterChip(
-                  label: const EchoLabel('In stock only'),
-                  selected: inStock,
-                  onSelected: (v) => setState(() => inStock = v),
-                ),
-                ActionChip(
-                  avatar: const Icon(Icons.location_on_outlined, size: 18),
-                  label: Text(
-                    lat.isNotEmpty
-                        ? tr(c, 'Nearest first')
-                        : area.isNotEmpty
-                        ? area
-                        : tr(c, 'Choose trading area'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  onPressed: () async {
-                    await edit(
-                      c,
-                      title: 'Search location',
-                      description:
-                          'Enter a public area name to filter, or both approximate coordinates to sort by distance. No device location is collected. Clear all fields to show all listings.',
-                      fields: [
-                        Field(
-                          'area',
-                          'Area name',
-                          initial: area,
-                          required: false,
-                        ),
-                        Field(
-                          'lat',
-                          'Latitude (optional)',
-                          initial: lat,
-                          required: false,
-                        ),
-                        Field(
-                          'lon',
-                          'Longitude (optional)',
-                          initial: lon,
-                          required: false,
-                        ),
-                      ],
-                      save: (d) async {
-                        final a = '${d['lat']}'.trim(),
-                            b = '${d['lon']}'.trim();
-                        if (a.isNotEmpty || b.isNotEmpty) {
-                          final x = double.tryParse(a), y = double.tryParse(b);
-                          if (x == null ||
-                              y == null ||
-                              !x.isFinite ||
-                              !y.isFinite ||
-                              x.abs() > 90 ||
-                              y.abs() > 180)
-                            throw ApiException(
-                              'Enter valid coordinates together.',
-                            );
-                        }
-                        setState(() {
-                          area = '${d['area']}'.trim();
-                          lat = a;
-                          lon = b;
-                        });
-                      },
-                    );
-                  },
-                ),
-              ],
-            ),
-            if (lat.isNotEmpty)
-              const Text(
-                'Distances are approximate. Listings without a location appear afterward.',
-              ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Wrap(
-                spacing: EchoSpace.sm,
-                children: [
-                  TextButton.icon(
-                    onPressed: () => go(c, BusinessesPage(api: widget.api)),
-                    icon: const Icon(Icons.storefront_outlined, size: 18),
-                    label: const EchoLabel('Businesses'),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => go(c, OrdersPage(api: widget.api)),
-                    icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                    label: const EchoLabel('Orders'),
-                  ),
-                  TextButton.icon(
-                    icon: const Icon(Icons.fact_check_outlined, size: 18),
-                    label: const EchoLabel('Marketplace appeals'),
-                    onPressed: () =>
-                        go(c, MarketplaceAppealsPage(api: widget.api)),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        empty: 'Your local marketplace',
-        hint: 'Create a listing to offer something to your community.',
-        tile: (p, reload) => Padding(
-          padding: const EdgeInsets.only(bottom: 2),
-          child: Card(
-            margin: const EdgeInsets.only(bottom: EchoSpace.sm),
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(22),
-              side: BorderSide(color: Theme.of(c).colorScheme.outlineVariant),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (p['images'] is List && (p['images'] as List).isNotEmpty)
-                  SizedBox(
-                    height: 172,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(
-                        EchoSpace.md,
-                        EchoSpace.md,
-                        EchoSpace.md,
-                        0,
-                      ),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: (p['images'] as List).length,
-                      separatorBuilder: (_, __) =>
-                          const SizedBox(width: EchoSpace.sm),
-                      itemBuilder: (context, index) {
-                        final image = obj((p['images'] as List)[index]);
-                        return ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: _MarketImage(
-                            api: widget.api,
-                            path: '${image['path']}',
-                            width: 224,
-                            height: 160,
-                            fit: BoxFit.cover,
+                            ),
                           ),
                         );
                       },
                     ),
                   ),
-                ListTile(
-                  onLongPress: () =>
-                      remindAbout(c, widget.api, 'listing', p['id']),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: EchoSpace.md,
-                    vertical: 10,
-                  ),
-                  leading: Container(
-                    padding: const EdgeInsets.all(EchoSpace.sm),
-                    decoration: BoxDecoration(
-                      color: Theme.of(c).colorScheme.tertiaryContainer,
-                      borderRadius: BorderRadius.circular(EchoSpace.md),
+                ],
+                TextField(
+                  controller: search,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: tr(c, 'Search items'),
+                    prefixIcon: const Icon(Icons.storefront_outlined),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: EchoSpace.md,
                     ),
-                    child: Icon(
-                      Icons.shopping_bag_outlined,
-                      color: Theme.of(c).colorScheme.onTertiaryContainer,
+                    suffixIcon: IconButton(
+                      tooltip: tr(c, 'Search marketplace'),
+                      icon: const Icon(Icons.search),
+                      onPressed: () =>
+                          setState(() => query = search.text.trim()),
                     ),
                   ),
-                  title: Text(
-                    '${p['title']}',
-                    style: Theme.of(c).textTheme.titleMedium,
+                  onSubmitted: (v) => setState(() => query = v.trim()),
+                ),
+                Wrap(
+                  spacing: EchoSpace.sm,
+                  children: [
+                    FilterChip(
+                      label: const EchoLabel('In stock only'),
+                      selected: inStock,
+                      onSelected: (v) => setState(() => inStock = v),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(Icons.location_on_outlined, size: 18),
+                      label: Text(
+                        lat.isNotEmpty
+                            ? tr(c, 'Nearest first')
+                            : area.isNotEmpty
+                                ? area
+                                : tr(c, 'Choose trading area'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onPressed: () async {
+                        await edit(
+                          c,
+                          title: 'Search location',
+                          description:
+                              'Enter a public area name to filter, or both approximate coordinates to sort by distance. No device location is collected. Clear all fields to show all listings.',
+                          fields: [
+                            Field(
+                              'area',
+                              'Area name',
+                              initial: area,
+                              required: false,
+                            ),
+                            Field(
+                              'lat',
+                              'Latitude (optional)',
+                              initial: lat,
+                              required: false,
+                            ),
+                            Field(
+                              'lon',
+                              'Longitude (optional)',
+                              initial: lon,
+                              required: false,
+                            ),
+                          ],
+                          save: (d) async {
+                            final a = '${d['lat']}'.trim(),
+                                b = '${d['lon']}'.trim();
+                            if (a.isNotEmpty || b.isNotEmpty) {
+                              final x = double.tryParse(a),
+                                  y = double.tryParse(b);
+                              if (x == null ||
+                                  y == null ||
+                                  !x.isFinite ||
+                                  !y.isFinite ||
+                                  x.abs() > 90 ||
+                                  y.abs() > 180)
+                                throw ApiException(
+                                  'Enter valid coordinates together.',
+                                );
+                            }
+                            setState(() {
+                              area = '${d['area']}'.trim();
+                              lat = a;
+                              lon = b;
+                            });
+                          },
+                        );
+                      },
+                    ),
+                  ],
+                ),
+                if (lat.isNotEmpty)
+                  const Text(
+                    'Distances are approximate. Listings without a location appear afterward.',
                   ),
-                  subtitle: Text(
-                    '${p['listing_type'] == 'service' ? 'Service' : 'Product'}${p['category'] == null || p['category'] == '' ? '' : ' · ${p['category']}'}\n${widget.api.currency(p['currency'])} ${p['price']} · ${p['stock']} available${p['trading_area'] == null || p['trading_area'] == '' ? '' : ' · ${p['trading_area']}'}${p['distance_km'] != null ? ' · ~${(p['distance_km'] as num).toStringAsFixed(1)} km' : ''}${p['is_published'] == true ? '' : ' · Draft'}',
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Wrap(
+                    spacing: EchoSpace.sm,
+                    children: [
+                      TextButton.icon(
+                        onPressed: () => go(c, BusinessesPage(api: widget.api)),
+                        icon: const Icon(Icons.storefront_outlined, size: 18),
+                        label: const EchoLabel('Businesses'),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => go(c, OrdersPage(api: widget.api)),
+                        icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                        label: const EchoLabel('Orders'),
+                      ),
+                      TextButton.icon(
+                        icon: const Icon(Icons.fact_check_outlined, size: 18),
+                        label: const EchoLabel('Marketplace appeals'),
+                        onPressed: () =>
+                            go(c, MarketplaceAppealsPage(api: widget.api)),
+                      ),
+                    ],
                   ),
-                  onTap: () async {
-                    await go(c, ListingPage(api: widget.api, id: p['id']));
-                    reload();
-                  },
                 ),
               ],
             ),
+            empty: 'Your local marketplace',
+            hint: 'Create a listing to offer something to your community.',
+            tile: (p, reload) => Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Card(
+                margin: const EdgeInsets.only(bottom: EchoSpace.sm),
+                clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  side:
+                      BorderSide(color: Theme.of(c).colorScheme.outlineVariant),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (p['images'] is List && (p['images'] as List).isNotEmpty)
+                      SizedBox(
+                        height: 172,
+                        child: ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(
+                            EchoSpace.md,
+                            EchoSpace.md,
+                            EchoSpace.md,
+                            0,
+                          ),
+                          scrollDirection: Axis.horizontal,
+                          itemCount: (p['images'] as List).length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: EchoSpace.sm),
+                          itemBuilder: (context, index) {
+                            final image = obj((p['images'] as List)[index]);
+                            return ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: _MarketImage(
+                                api: widget.api,
+                                path: '${image['path']}',
+                                width: 224,
+                                height: 160,
+                                fit: BoxFit.cover,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ListTile(
+                      onLongPress: () =>
+                          remindAbout(c, widget.api, 'listing', p['id']),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: EchoSpace.md,
+                        vertical: 10,
+                      ),
+                      leading: Container(
+                        padding: const EdgeInsets.all(EchoSpace.sm),
+                        decoration: BoxDecoration(
+                          color: Theme.of(c).colorScheme.tertiaryContainer,
+                          borderRadius: BorderRadius.circular(EchoSpace.md),
+                        ),
+                        child: Icon(
+                          Icons.shopping_bag_outlined,
+                          color: Theme.of(c).colorScheme.onTertiaryContainer,
+                        ),
+                      ),
+                      title: Text(
+                        '${p['title']}',
+                        style: Theme.of(c).textTheme.titleMedium,
+                      ),
+                      subtitle: Text(
+                        '${p['listing_type'] == 'service' ? 'Service' : 'Product'}${p['category'] == null || p['category'] == '' ? '' : ' · ${p['category']}'}\n${widget.api.currency(p['currency'])} ${p['price']} · ${p['stock']} available${p['trading_area'] == null || p['trading_area'] == '' ? '' : ' · ${p['trading_area']}'}${p['distance_km'] != null ? ' · ~${(p['distance_km'] as num).toStringAsFixed(1)} km' : ''}${p['is_published'] == true ? '' : ' · Draft'}',
+                      ),
+                      onTap: () async {
+                        await go(c, ListingPage(api: widget.api, id: p['id']));
+                        reload();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
-      ),
-      PositionedDirectional(
-        end: EchoSpace.lg,
-        bottom: EchoSpace.lg,
-        child: EchoPrimaryAction(
-          label: 'Sell something',
-          icon: Icons.add,
-          showLabel: MediaQuery.textScalerOf(c).scale(14) <= 21,
-          onPressed: () => attempt(c, () async {
-            if (await listingForm(c, widget.api)) list.currentState?.reload();
-          }),
-        ),
-      ),
-    ],
-  );
+          PositionedDirectional(
+            end: EchoSpace.lg,
+            bottom: EchoSpace.lg,
+            child: EchoPrimaryAction(
+              label: 'Sell something',
+              icon: Icons.add,
+              showLabel: MediaQuery.textScalerOf(c).scale(14) <= 21,
+              onPressed: () => attempt(c, () async {
+                if (await listingForm(c, widget.api))
+                  list.currentState?.reload();
+              }),
+            ),
+          ),
+        ],
+      );
 }
 
 class ListingPage extends StatefulWidget {
@@ -933,8 +935,7 @@ class _ListingState extends State<ListingPage> {
               : 'Quantity',
           initial: '1',
           type: TextInputType.number,
-          validate: (v) =>
-              int.tryParse(v) != null &&
+          validate: (v) => int.tryParse(v) != null &&
                   int.parse(v) > 0 &&
                   int.parse(v) <= 1000
               ? null
@@ -966,160 +967,164 @@ class _ListingState extends State<ListingPage> {
 
   @override
   Widget build(BuildContext c) => Frame(
-    title: 'Listing',
-    child: p == null
-        ? Center(
-            child: error == null
-                ? const CircularProgressIndicator()
-                : TextButton(onPressed: load, child: Text(error!)),
-          )
-        : ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              if (p!['images'] is List && (p!['images'] as List).isNotEmpty)
-                SizedBox(
-                  height: 220,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: (p!['images'] as List).length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(width: EchoSpace.sm),
-                    itemBuilder: (context, index) {
-                      final image = obj((p!['images'] as List)[index]);
-                      return ClipRRect(
-                        borderRadius: BorderRadius.circular(18),
-                        child: _MarketImage(
-                          api: widget.api,
-                          path: '${image['path']}',
-                          width: 260,
-                          height: 220,
-                          fit: BoxFit.cover,
-                        ),
-                      );
-                    },
-                  ),
-                )
-              else
-                Container(
-                  height: 140,
-                  decoration: BoxDecoration(
-                    color: Theme.of(c).colorScheme.tertiaryContainer,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Icon(
-                    Icons.storefront_outlined,
-                    size: 64,
-                    color: Theme.of(c).colorScheme.onTertiaryContainer,
-                  ),
-                ),
-              const SizedBox(height: 24),
-              if (p!['business_name'] != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: EchoSpace.xs),
-                  child: Text('Sold by ${p!['business_name']}'),
-                ),
-              if (p!['seller_rating']?['average'] != null)
-                Text(
-                  'Seller rating: ${p!['seller_rating']['average']} / 5 · ${p!['seller_rating']['buyers']} buyers',
-                ),
-              const SizedBox(height: EchoSpace.sm),
-              Wrap(
-                spacing: EchoSpace.xs,
+        title: 'Listing',
+        child: p == null
+            ? Center(
+                child: error == null
+                    ? const CircularProgressIndicator()
+                    : TextButton(onPressed: load, child: Text(error!)),
+              )
+            : ListView(
+                padding: const EdgeInsets.all(24),
                 children: [
-                  Chip(
-                    label: Text(
-                      p!['listing_type'] == 'service' ? 'Service' : 'Product',
+                  if (p!['images'] is List && (p!['images'] as List).isNotEmpty)
+                    SizedBox(
+                      height: 220,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: (p!['images'] as List).length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(width: EchoSpace.sm),
+                        itemBuilder: (context, index) {
+                          final image = obj((p!['images'] as List)[index]);
+                          return ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: _MarketImage(
+                              api: widget.api,
+                              path: '${image['path']}',
+                              width: 260,
+                              height: 220,
+                              fit: BoxFit.cover,
+                            ),
+                          );
+                        },
+                      ),
+                    )
+                  else
+                    Container(
+                      height: 140,
+                      decoration: BoxDecoration(
+                        color: Theme.of(c).colorScheme.tertiaryContainer,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Icon(
+                        Icons.storefront_outlined,
+                        size: 64,
+                        color: Theme.of(c).colorScheme.onTertiaryContainer,
+                      ),
                     ),
-                    visualDensity: VisualDensity.compact,
+                  const SizedBox(height: 24),
+                  if (p!['business_name'] != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: EchoSpace.xs),
+                      child: Text('Sold by ${p!['business_name']}'),
+                    ),
+                  if (p!['seller_rating']?['average'] != null)
+                    Text(
+                      'Seller rating: ${p!['seller_rating']['average']} / 5 · ${p!['seller_rating']['buyers']} buyers',
+                    ),
+                  const SizedBox(height: EchoSpace.sm),
+                  Wrap(
+                    spacing: EchoSpace.xs,
+                    children: [
+                      Chip(
+                        label: Text(
+                          p!['listing_type'] == 'service'
+                              ? 'Service'
+                              : 'Product',
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      if ('${p!['category'] ?? ''}'.isNotEmpty)
+                        Chip(
+                          label: Text('${p!['category']}'),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                    ],
                   ),
-                  if ('${p!['category'] ?? ''}'.isNotEmpty)
-                    Chip(
-                      label: Text('${p!['category']}'),
-                      visualDensity: VisualDensity.compact,
+                  Text(
+                    '${p!['title']}',
+                    style: Theme.of(c).textTheme.headlineMedium,
+                  ),
+                  const SizedBox(height: EchoSpace.xs),
+                  Text(
+                    '${widget.api.currency(p!['currency'])} ${p!['price']}',
+                    style: TextStyle(
+                      fontSize: 24,
+                      color: Theme.of(c).colorScheme.secondary,
+                      fontWeight: FontWeight.bold,
                     ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('${p!['description']}',
+                      style: const TextStyle(height: 1.6)),
+                  const SizedBox(height: 16),
+                  Text(
+                    p!['listing_type'] == 'service'
+                        ? '${p!['stock']} booking slots available'
+                        : '${p!['stock']} in stock',
+                  ),
+                  if ('${p!['trading_area'] ?? ''}'.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: EchoSpace.xs),
+                      child: Text('${p!['trading_area']}'),
+                    ),
+                  const SizedBox(height: 24),
+                  if (p!['owner'] == widget.api.userId) ...[
+                    OutlinedButton.icon(
+                      onPressed: () => attempt(c, addPhotos),
+                      icon: const Icon(Icons.add_photo_alternate_outlined),
+                      label: Text(
+                        'Add photos · ${(p!['images'] as List?)?.length ?? 0}/8',
+                      ),
+                    ),
+                    FilledButton(
+                      onPressed: () => attempt(c, () async {
+                        if (await listingForm(c, widget.api, p)) await load();
+                      }),
+                      child: const Text('Edit listing'),
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        if (await confirm(
+                              c,
+                              'Remove listing?',
+                              'Existing orders remain in your history.',
+                            ) &&
+                            c.mounted)
+                          await attempt(c, () async {
+                            await widget.api.request(
+                              'marketplace/listings/${widget.id}/',
+                              method: 'DELETE',
+                            );
+                            if (c.mounted) Navigator.pop(c);
+                          });
+                      },
+                      child: const Text('Remove listing'),
+                    ),
+                  ] else ...[
+                    FilledButton(
+                      onPressed: p!['stock'] > 0 && p!['is_published'] == true
+                          ? order
+                          : null,
+                      child: Text(
+                        p!['stock'] > 0 ? 'Request order' : 'Out of stock',
+                      ),
+                    ),
+                    OutlinedButton(
+                      onPressed: () =>
+                          go(c, PersonPage(api: widget.api, id: p!['owner'])),
+                      child: const Text('View seller'),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          report(c, widget.api, 'listing', widget.id),
+                      child: const Text('Report listing'),
+                    ),
+                  ],
                 ],
               ),
-              Text(
-                '${p!['title']}',
-                style: Theme.of(c).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: EchoSpace.xs),
-              Text(
-                '${widget.api.currency(p!['currency'])} ${p!['price']}',
-                style: TextStyle(
-                  fontSize: 24,
-                  color: Theme.of(c).colorScheme.secondary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text('${p!['description']}', style: const TextStyle(height: 1.6)),
-              const SizedBox(height: 16),
-              Text(
-                p!['listing_type'] == 'service'
-                    ? '${p!['stock']} booking slots available'
-                    : '${p!['stock']} in stock',
-              ),
-              if ('${p!['trading_area'] ?? ''}'.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: EchoSpace.xs),
-                  child: Text('${p!['trading_area']}'),
-                ),
-              const SizedBox(height: 24),
-              if (p!['owner'] == widget.api.userId) ...[
-                OutlinedButton.icon(
-                  onPressed: () => attempt(c, addPhotos),
-                  icon: const Icon(Icons.add_photo_alternate_outlined),
-                  label: Text(
-                    'Add photos · ${(p!['images'] as List?)?.length ?? 0}/8',
-                  ),
-                ),
-                FilledButton(
-                  onPressed: () => attempt(c, () async {
-                    if (await listingForm(c, widget.api, p)) await load();
-                  }),
-                  child: const Text('Edit listing'),
-                ),
-                TextButton(
-                  onPressed: () async {
-                    if (await confirm(
-                          c,
-                          'Remove listing?',
-                          'Existing orders remain in your history.',
-                        ) &&
-                        c.mounted)
-                      await attempt(c, () async {
-                        await widget.api.request(
-                          'marketplace/listings/${widget.id}/',
-                          method: 'DELETE',
-                        );
-                        if (c.mounted) Navigator.pop(c);
-                      });
-                  },
-                  child: const Text('Remove listing'),
-                ),
-              ] else ...[
-                FilledButton(
-                  onPressed: p!['stock'] > 0 && p!['is_published'] == true
-                      ? order
-                      : null,
-                  child: Text(
-                    p!['stock'] > 0 ? 'Request order' : 'Out of stock',
-                  ),
-                ),
-                OutlinedButton(
-                  onPressed: () =>
-                      go(c, PersonPage(api: widget.api, id: p!['owner'])),
-                  child: const Text('View seller'),
-                ),
-                TextButton(
-                  onPressed: () => report(c, widget.api, 'listing', widget.id),
-                  child: const Text('Report listing'),
-                ),
-              ],
-            ],
-          ),
-  );
+      );
 }
 
 class OrdersPage extends StatelessWidget {
@@ -1128,111 +1133,121 @@ class OrdersPage extends StatelessWidget {
   final String? orderId;
   @override
   Widget build(BuildContext c) => Frame(
-    title: orderId == null ? 'Orders' : 'Order details',
-    child: PageList(
-      api: api,
-      path: orderId == null ? 'orders/' : 'orders/$orderId/',
-      singleItem: orderId != null,
-      empty: 'No orders yet',
-      hint: 'Your purchases and sales will appear here.',
-      header: const Note(
-        'Order requests reserve stock. Payments are not processed in the app yet.',
-      ),
-      tile: (o, reload) => Card(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${o['listing_title'] ?? 'Order'}',
-                style: Theme.of(c).textTheme.titleMedium,
-              ),
-              Text(
-                '${o['buyer'] == api.userId ? 'Purchase' : 'Sale'} · ${o['status']}',
-              ),
-              Text(
-                '${o['quantity']} items · ${api.currency(o['currency'])} ${o['total']}',
-              ),
-              Text(dateLabel(o['created_at'])),
-              Wrap(
+        title: orderId == null ? 'Orders' : 'Order details',
+        child: PageList(
+          api: api,
+          path: orderId == null ? 'orders/' : 'orders/$orderId/',
+          singleItem: orderId != null,
+          empty: 'No orders yet',
+          hint: 'Your purchases and sales will appear here.',
+          header: const Note(
+            'Order requests reserve stock. Payments are not processed in the app yet.',
+          ),
+          tile: (o, reload) => Card(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (o['stars'] != null) Text('Rated ${o['stars']} / 5'),
-                  if (o['status'] == 'completed' &&
-                      o['buyer'] == api.userId &&
-                      o['stars'] == null)
-                    TextButton(
-                      onPressed: () async {
-                        final saved = await edit(
-                          c,
-                          title: 'Rate this seller',
-                          action: 'Submit rating',
-                          fields: const [
-                            Field(
-                              'stars',
-                              'Your rating',
-                              options: {
-                                '1': '1 · Very poor',
-                                '2': '2 · Poor',
-                                '3': '3 · Fair',
-                                '4': '4 · Good',
-                                '5': '5 · Excellent',
-                              },
-                            ),
-                          ],
-                          save: (d) async {
-                            await api.request(
-                              'orders/${o['id']}/rate/',
-                              method: 'POST',
-                              data: {'stars': int.parse(d['stars'])},
-                            );
-                          },
-                        );
-                        if (saved) reload();
-                      },
-                      child: const Text('Rate seller'),
-                    ),
-                  for (final status in [
-                    if (o['status'] == 'pending' && o['seller'] == api.userId)
-                      'accepted',
-                    if (o['status'] == 'accepted' && o['buyer'] == api.userId)
-                      'completed',
-                    if (['pending', 'accepted'].contains(o['status']))
-                      'cancelled',
-                  ])
-                    TextButton(
-                      onPressed: () async {
-                        if (await confirm(
+                  Text(
+                    '${o['listing_title'] ?? 'Order'}',
+                    style: Theme.of(c).textTheme.titleMedium,
+                  ),
+                  Text(
+                    '${o['buyer'] == api.userId ? 'Purchase' : 'Sale'} · ${o['status']}',
+                  ),
+                  Text(
+                    '${o['quantity']} items · ${api.currency(o['currency'])} ${o['total']}',
+                  ),
+                  Text(dateLabel(o['created_at'])),
+                  Wrap(
+                    children: [
+                      if (o['stars'] != null) Text('Rated ${o['stars']} / 5'),
+                      if (o['status'] == 'completed' &&
+                          o['buyer'] == api.userId &&
+                          o['stars'] == null)
+                        TextButton(
+                          onPressed: () async {
+                            final saved = await edit(
                               c,
-                              '${{'accepted': 'Accept order', 'completed': 'Confirm receipt', 'cancelled': 'Cancel order'}[status]}?',
-                              status == 'completed'
-                                  ? 'Confirm only after you have received your items.'
-                                  : status == 'cancelled'
-                                  ? 'The reserved stock becomes available again.'
-                                  : 'You agree to fulfil this order.',
-                            ) &&
-                            c.mounted)
-                          await attempt(c, () async {
-                            await api.request(
-                              'orders/${o['id']}/transition/',
-                              method: 'POST',
-                              data: {'status': status},
+                              title: 'Rate this seller',
+                              action: 'Submit rating',
+                              fields: const [
+                                Field(
+                                  'stars',
+                                  'Your rating',
+                                  options: {
+                                    '1': '1 · Very poor',
+                                    '2': '2 · Poor',
+                                    '3': '3 · Fair',
+                                    '4': '4 · Good',
+                                    '5': '5 · Excellent',
+                                  },
+                                ),
+                              ],
+                              save: (d) async {
+                                await api.request(
+                                  'orders/${o['id']}/rate/',
+                                  method: 'POST',
+                                  data: {'stars': int.parse(d['stars'])},
+                                );
+                              },
                             );
-                            reload();
-                          });
-                      },
-                      child: Text(
-                        '${{'accepted': 'Accept', 'completed': 'Received', 'cancelled': 'Cancel'}[status]}',
-                      ),
-                    ),
+                            if (saved) reload();
+                          },
+                          child: const Text('Rate seller'),
+                        ),
+                      for (final status in [
+                        if (o['status'] == 'pending' &&
+                            o['seller'] == api.userId)
+                          'accepted',
+                        if (o['status'] == 'accepted' &&
+                            o['buyer'] == api.userId)
+                          'completed',
+                        if (['pending', 'accepted'].contains(o['status']))
+                          'cancelled',
+                      ])
+                        TextButton(
+                          onPressed: () async {
+                            if (await confirm(
+                                  c,
+                                  '${{
+                                    'accepted': 'Accept order',
+                                    'completed': 'Confirm receipt',
+                                    'cancelled': 'Cancel order'
+                                  }[status]}?',
+                                  status == 'completed'
+                                      ? 'Confirm only after you have received your items.'
+                                      : status == 'cancelled'
+                                          ? 'The reserved stock becomes available again.'
+                                          : 'You agree to fulfil this order.',
+                                ) &&
+                                c.mounted)
+                              await attempt(c, () async {
+                                await api.request(
+                                  'orders/${o['id']}/transition/',
+                                  method: 'POST',
+                                  data: {'status': status},
+                                );
+                                reload();
+                              });
+                          },
+                          child: Text(
+                            '${{
+                              'accepted': 'Accept',
+                              'completed': 'Received',
+                              'cancelled': 'Cancel'
+                            }[status]}',
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 class BusinessesPage extends StatefulWidget {
@@ -1305,184 +1320,185 @@ class _BusinessState extends State<BusinessesPage> {
           data: {...d, 'is_published': d['is_published'] == 'true'},
         );
       },
-    ))
-      list.currentState?.reload();
+    )) list.currentState?.reload();
   }
 
   @override
   Widget build(BuildContext c) => Frame(
-    title: 'Businesses',
-    fab: FloatingActionButton.extended(
-      onPressed: () => form(),
-      icon: const Icon(Icons.add),
-      label: const Text('Add business'),
-    ),
-    child: PageList(
-      key: list,
-      api: widget.api,
-      path: 'businesses/',
-      tile: (b, reload) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if ('${b['cover_path'] ?? ''}'.isNotEmpty)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: _MarketImage(
-                    api: widget.api,
-                    path: '${b['cover_path']}',
-                    height: 100,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              Row(
+        title: 'Businesses',
+        fab: FloatingActionButton.extended(
+          onPressed: () => form(),
+          icon: const Icon(Icons.add),
+          label: const Text('Add business'),
+        ),
+        child: PageList(
+          key: list,
+          api: widget.api,
+          path: 'businesses/',
+          tile: (b, reload) => Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundColor: Theme.of(
-                      c,
-                    ).colorScheme.surfaceContainerHighest,
-                    child: '${b['logo_path'] ?? ''}'.isEmpty
-                        ? const Icon(Icons.storefront)
-                        : ClipOval(
-                            child: _MarketImage(
-                              api: widget.api,
-                              path: '${b['logo_path']}',
-                              width: 48,
-                              height: 48,
-                            ),
-                          ),
-                  ),
-                  const SizedBox(width: EchoSpace.md),
-                  Expanded(
-                    child: Text(
-                      '${b['name']}',
-                      style: Theme.of(c).textTheme.titleLarge,
-                    ),
-                  ),
-                ],
-              ),
-              if (b['category'] != null && '${b['category']}'.isNotEmpty)
-                Text('${b['category']}'),
-              if (b['location'] != null && '${b['location']}'.isNotEmpty)
-                Text('${b['location']}'),
-              if (b['phone'] != null && '${b['phone']}'.isNotEmpty)
-                Text('Phone: ${b['phone']}'),
-              if (b['email'] != null && '${b['email']}'.isNotEmpty)
-                Text('Email: ${b['email']}'),
-              if (b['website'] != null && '${b['website']}'.isNotEmpty)
-                Text('Website: ${b['website']}'),
-              if (b['rating']?['average'] != null)
-                Text('Business rating: ${b['rating']['average']} / 5'),
-              if (b['owner'] == widget.api.userId && b['is_published'] == true)
-                TextButton.icon(
-                  onPressed: () => attempt(c, () async {
-                    await listingForm(c, widget.api, null, b);
-                  }),
-                  icon: const Icon(Icons.storefront),
-                  label: const Text('Post to marketplace'),
-                ),
-              if (b['is_verified'] == true) const Chip(label: Text('Verified')),
-              const SizedBox(height: EchoSpace.sm),
-              Text('${b['description']}'),
-              if (b['owner'] != widget.api.userId)
-                TextButton.icon(
-                  onPressed: () => attempt(c, () async {
-                    await widget.api.request(
-                      'businesses/${b['id']}/follow/',
-                      method: b['is_following'] == true ? 'DELETE' : 'POST',
-                    );
-                    reload();
-                  }),
-                  icon: Icon(
-                    b['is_following'] == true ? Icons.check : Icons.add,
-                  ),
-                  label: Text(
-                    b['is_following'] == true
-                        ? 'Following · ${b['follower_count'] ?? 0}'
-                        : 'Follow · ${b['follower_count'] ?? 0}',
-                  ),
-                ),
-              if (b['owner'] == widget.api.userId)
-                Wrap(
-                  children: [
-                    TextButton.icon(
-                      onPressed: () => attempt(c, () async {
-                        final file = await ImagePicker().pickImage(
-                          source: ImageSource.gallery,
-                          imageQuality: 85,
-                          maxWidth: 1600,
-                        );
-                        if (file == null) return;
-                        await widget.api.upload(
-                          'businesses/${b['id']}/media/',
-                          await file.readAsBytes(),
-                          file.name,
-                          file.mimeType ?? 'image/jpeg',
-                          fields: {'kind': 'logo'},
-                        );
-                        reload();
-                      }),
-                      icon: const Icon(Icons.add_a_photo_outlined),
-                      label: const Text('Upload logo'),
-                    ),
-                    TextButton.icon(
-                      onPressed: () => attempt(c, () async {
-                        final file = await ImagePicker().pickImage(
-                          source: ImageSource.gallery,
-                          imageQuality: 85,
-                          maxWidth: 1600,
-                        );
-                        if (file == null) return;
-                        await widget.api.upload(
-                          'businesses/${b['id']}/media/',
-                          await file.readAsBytes(),
-                          file.name,
-                          file.mimeType ?? 'image/jpeg',
-                          fields: {'kind': 'cover'},
-                        );
-                        reload();
-                      }),
-                      icon: const Icon(Icons.panorama_outlined),
-                      label: const Text('Upload cover'),
-                    ),
-                    TextButton(
-                      onPressed: () => form(b),
-                      child: Text(
-                        b['is_published'] == true
-                            ? 'Edit published business'
-                            : 'Edit draft',
+                  if ('${b['cover_path'] ?? ''}'.isNotEmpty)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: _MarketImage(
+                        api: widget.api,
+                        path: '${b['cover_path']}',
+                        height: 100,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
                       ),
                     ),
-                    TextButton(
-                      onPressed: () async {
-                        if (await confirm(
-                              c,
-                              'Delete business?',
-                              'This business profile will be removed.',
-                            ) &&
-                            c.mounted)
-                          await attempt(c, () async {
-                            await widget.api.request(
-                              'businesses/${b['id']}/',
-                              method: 'DELETE',
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 24,
+                        backgroundColor: Theme.of(
+                          c,
+                        ).colorScheme.surfaceContainerHighest,
+                        child: '${b['logo_path'] ?? ''}'.isEmpty
+                            ? const Icon(Icons.storefront)
+                            : ClipOval(
+                                child: _MarketImage(
+                                  api: widget.api,
+                                  path: '${b['logo_path']}',
+                                  width: 48,
+                                  height: 48,
+                                ),
+                              ),
+                      ),
+                      const SizedBox(width: EchoSpace.md),
+                      Expanded(
+                        child: Text(
+                          '${b['name']}',
+                          style: Theme.of(c).textTheme.titleLarge,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (b['category'] != null && '${b['category']}'.isNotEmpty)
+                    Text('${b['category']}'),
+                  if (b['location'] != null && '${b['location']}'.isNotEmpty)
+                    Text('${b['location']}'),
+                  if (b['phone'] != null && '${b['phone']}'.isNotEmpty)
+                    Text('Phone: ${b['phone']}'),
+                  if (b['email'] != null && '${b['email']}'.isNotEmpty)
+                    Text('Email: ${b['email']}'),
+                  if (b['website'] != null && '${b['website']}'.isNotEmpty)
+                    Text('Website: ${b['website']}'),
+                  if (b['rating']?['average'] != null)
+                    Text('Business rating: ${b['rating']['average']} / 5'),
+                  if (b['owner'] == widget.api.userId &&
+                      b['is_published'] == true)
+                    TextButton.icon(
+                      onPressed: () => attempt(c, () async {
+                        await listingForm(c, widget.api, null, b);
+                      }),
+                      icon: const Icon(Icons.storefront),
+                      label: const Text('Post to marketplace'),
+                    ),
+                  if (b['is_verified'] == true)
+                    const Chip(label: Text('Verified')),
+                  const SizedBox(height: EchoSpace.sm),
+                  Text('${b['description']}'),
+                  if (b['owner'] != widget.api.userId)
+                    TextButton.icon(
+                      onPressed: () => attempt(c, () async {
+                        await widget.api.request(
+                          'businesses/${b['id']}/follow/',
+                          method: b['is_following'] == true ? 'DELETE' : 'POST',
+                        );
+                        reload();
+                      }),
+                      icon: Icon(
+                        b['is_following'] == true ? Icons.check : Icons.add,
+                      ),
+                      label: Text(
+                        b['is_following'] == true
+                            ? 'Following · ${b['follower_count'] ?? 0}'
+                            : 'Follow · ${b['follower_count'] ?? 0}',
+                      ),
+                    ),
+                  if (b['owner'] == widget.api.userId)
+                    Wrap(
+                      children: [
+                        TextButton.icon(
+                          onPressed: () => attempt(c, () async {
+                            final file = await ImagePicker().pickImage(
+                              source: ImageSource.gallery,
+                              imageQuality: 85,
+                              maxWidth: 1600,
+                            );
+                            if (file == null) return;
+                            await widget.api.upload(
+                              'businesses/${b['id']}/media/',
+                              await file.readAsBytes(),
+                              file.name,
+                              file.mimeType ?? 'image/jpeg',
+                              fields: {'kind': 'logo'},
                             );
                             reload();
-                          });
-                      },
-                      child: const Text('Delete'),
+                          }),
+                          icon: const Icon(Icons.add_a_photo_outlined),
+                          label: const Text('Upload logo'),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => attempt(c, () async {
+                            final file = await ImagePicker().pickImage(
+                              source: ImageSource.gallery,
+                              imageQuality: 85,
+                              maxWidth: 1600,
+                            );
+                            if (file == null) return;
+                            await widget.api.upload(
+                              'businesses/${b['id']}/media/',
+                              await file.readAsBytes(),
+                              file.name,
+                              file.mimeType ?? 'image/jpeg',
+                              fields: {'kind': 'cover'},
+                            );
+                            reload();
+                          }),
+                          icon: const Icon(Icons.panorama_outlined),
+                          label: const Text('Upload cover'),
+                        ),
+                        TextButton(
+                          onPressed: () => form(b),
+                          child: Text(
+                            b['is_published'] == true
+                                ? 'Edit published business'
+                                : 'Edit draft',
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () async {
+                            if (await confirm(
+                                  c,
+                                  'Delete business?',
+                                  'This business profile will be removed.',
+                                ) &&
+                                c.mounted)
+                              await attempt(c, () async {
+                                await widget.api.request(
+                                  'businesses/${b['id']}/',
+                                  method: 'DELETE',
+                                );
+                                reload();
+                              });
+                          },
+                          child: const Text('Delete'),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 class MarketplaceAppealsPage extends StatefulWidget {
@@ -1497,45 +1513,47 @@ class _MarketplaceAppealsState extends State<MarketplaceAppealsPage> {
   final list = GlobalKey<PageListState>();
   @override
   Widget build(BuildContext c) => Frame(
-    title: widget.appealId == null ? 'Marketplace appeals' : 'Appeal decision',
-    fab: widget.appealId == null
-        ? FloatingActionButton.extended(
-            label: const Text('Request review'),
-            icon: const Icon(Icons.rate_review_outlined),
-            onPressed: () async {
-              final sent = await edit(
-                c,
-                title: 'Appeal posting restriction',
-                description:
-                    'Explain why your restriction should be reviewed and what you have corrected. Do not include passwords, private customer information or payment details. A reviewer will record a decision here.',
-                fields: const [
-                  Field('reason', 'Reason for appeal', max: 2000, lines: 5),
-                ],
-                save: (d) => widget.api.request(
-                  'marketplace/listings/appeals/',
-                  method: 'POST',
-                  data: d,
-                ),
-              );
-              if (sent) await list.currentState?.reload();
-            },
-          )
-        : null,
-    child: PageList(
-      key: list,
-      api: widget.api,
-      path: widget.appealId == null
-          ? 'marketplace/listings/appeals/'
-          : 'marketplace/listings/appeals/?id=${widget.appealId}',
-      empty: 'No appeals yet',
-      hint:
-          'Posting is paused at 2 stars or below from at least 3 buyers. You may request a review. Approval restores posting; old listings remain drafts. Ratings remain visible, and new purchases are monitored again.',
-      tile: (item, _) => Card(
-        child: ListTile(
-          title: Text('${item['status']}'),
-          subtitle: Text('${item['reason']}\n\n${item['review_reason'] ?? ''}'),
+        title:
+            widget.appealId == null ? 'Marketplace appeals' : 'Appeal decision',
+        fab: widget.appealId == null
+            ? FloatingActionButton.extended(
+                label: const Text('Request review'),
+                icon: const Icon(Icons.rate_review_outlined),
+                onPressed: () async {
+                  final sent = await edit(
+                    c,
+                    title: 'Appeal posting restriction',
+                    description:
+                        'Explain why your restriction should be reviewed and what you have corrected. Do not include passwords, private customer information or payment details. A reviewer will record a decision here.',
+                    fields: const [
+                      Field('reason', 'Reason for appeal', max: 2000, lines: 5),
+                    ],
+                    save: (d) => widget.api.request(
+                      'marketplace/listings/appeals/',
+                      method: 'POST',
+                      data: d,
+                    ),
+                  );
+                  if (sent) await list.currentState?.reload();
+                },
+              )
+            : null,
+        child: PageList(
+          key: list,
+          api: widget.api,
+          path: widget.appealId == null
+              ? 'marketplace/listings/appeals/'
+              : 'marketplace/listings/appeals/?id=${widget.appealId}',
+          empty: 'No appeals yet',
+          hint:
+              'Posting is paused at 2 stars or below from at least 3 buyers. You may request a review. Approval restores posting; old listings remain drafts. Ratings remain visible, and new purchases are monitored again.',
+          tile: (item, _) => Card(
+            child: ListTile(
+              title: Text('${item['status']}'),
+              subtitle:
+                  Text('${item['reason']}\n\n${item['review_reason'] ?? ''}'),
+            ),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }
