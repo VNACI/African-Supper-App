@@ -205,6 +205,9 @@ void main() {
           ),
           isTrue,
         );
+        // A failed multipart upload leaves the listing form open for retry.
+        // Requiring the form to close makes the visual test fail on upload errors.
+        expect(find.text('Save'), findsNothing);
         await capture('listing-uploaded');
       }
       await popPage();
