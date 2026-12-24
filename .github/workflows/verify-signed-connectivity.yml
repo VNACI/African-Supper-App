@@ -70,18 +70,18 @@ jobs:
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           sdkmanager --install "emulator" "platform-tools" "platforms;android-30" "system-images;android-30;google_apis;x86_64"
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          printf 'no\\n' | avdmanager create avd --force --name echo-slow-network --package "system-images;android-30;google_apis;x86_64"
-          "$ANDROID_HOME/emulator/emulator" -avd echo-slow-network \\
-            -no-window -noaudio -no-boot-anim -no-snapshot \\
-            -gpu swiftshader_indirect -memory 3072 -cores 2 \\
+          printf 'no\n' | avdmanager create avd --force --name echo-slow-network --package "system-images;android-30;google_apis;x86_64"
+          "$ANDROID_HOME/emulator/emulator" -avd echo-slow-network \
+            -no-window -noaudio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 3072 -cores 2 \
             -netspeed edge -netdelay 300 > emulator.log 2>&1 &
           emulator_pid=$!
           trap 'adb logcat -d > emulator-logcat.txt 2>&1 || true; adb emu kill >/dev/null 2>&1 || true; tail -100 emulator.log' EXIT
           adb start-server
           booted=false
           for attempt in $(seq 1 90); do
-            if adb -s emulator-5554 get-state >/dev/null 2>&1 && \\
-               [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')" = "1" ]; then
+            if adb -s emulator-5554 get-state >/dev/null 2>&1 && \
+               [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
               booted=true
               break
             fi
