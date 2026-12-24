@@ -45,7 +45,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       ECHO_API_BASE_URL: ${{ vars.ECHO_API_BASE_URL || 'https://sankofa-connect-api.onrender.com/api/v1/' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -63,14 +63,47 @@ jobs:
           fi
           command -v sdkmanager
           sdkmanager --install "build-tools;36.0.0"
-      - name: Sign up and sign in on a slow Android connection
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 30
-          arch: x86_64
-          disable-animations: true
-          emulator-options: -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 -cores 2 -netspeed edge -netdelay 300
-          script: bash tools/verify_signed_android_connectivity.sh
+      - name: Start Android emulator and verify slow-network sign-in
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          sdkmanager --install "emulator" "platform-tools" "platforms;android-30" "system-images;android-30;google_apis;x86_64"
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          printf 'no\\n' | avdmanager create avd --force --name echo-slow-network --package "system-images;android-30;google_apis;x86_64"
+          "$ANDROID_HOME/emulator/emulator" -avd echo-slow-network \\
+            -no-window -noaudio -no-boot-anim -no-snapshot \\
+            -gpu swiftshader_indirect -memory 3072 -cores 2 \\
+            -netspeed edge -netdelay 300 > emulator.log 2>&1 &
+          emulator_pid=$!
+          trap 'adb logcat -d > emulator-logcat.txt 2>&1 || true; adb emu kill >/dev/null 2>&1 || true; tail -100 emulator.log' EXIT
+          adb start-server
+          booted=false
+          for attempt in $(seq 1 90); do
+            if adb -s emulator-5554 get-state >/dev/null 2>&1 && \\
+               [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')" = "1" ]; then
+              booted=true
+              break
+            fi
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              echo "::error::Android emulator exited before boot completed."
+              tail -150 emulator.log
+              exit 1
+            fi
+            sleep 2
+          done
+          if [ "$booted" != true ]; then
+            echo "::error::Android emulator did not finish booting within 180 seconds."
+            tail -150 emulator.log
+            exit 1
+          fi
+          adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell wm size 720x1280
+          adb shell wm density 200
+          bash tools/verify_signed_android_connectivity.sh
       - name: Retain verified package for device testing
         uses: actions/upload-artifact@v4
         with:
