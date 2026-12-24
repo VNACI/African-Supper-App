@@ -27,9 +27,6 @@ jobs:
           flutter-version: '3.35.6'
           channel: stable
           cache: true
-      - name: Diagnose marketplace Dart formatting
-        working-directory: mobile
-        run: dart format --output=show lib/screens/market.dart | diff -u lib/screens/market.dart - || true
       - run: pip install -r requirements-dev.txt
       - name: Run real test API with synthetic accounts
         run: |
