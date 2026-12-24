@@ -13,6 +13,7 @@ import 'package:sankofa_connect/community/composer.dart';
 import 'package:sankofa_connect/experience.dart';
 import 'package:sankofa_connect/main.dart';
 import 'package:sankofa_connect/screens/chat.dart';
+import 'package:sankofa_connect/screens/market.dart';
 import 'package:sankofa_connect/screens/welcome.dart';
 import 'package:sankofa_connect/session_store.dart';
 import 'package:sankofa_connect/ui.dart';
@@ -37,6 +38,10 @@ void main() {
           (math.min(first, second) + 0.05);
     }
 
+    expect(AppTheme.light.colorScheme.primary, const Color(0xffE0652D));
+    expect(AppTheme.light.colorScheme.secondary, const Color(0xff1E7A5F));
+    expect(AppTheme.light.colorScheme.tertiary, const Color(0xffE8B33D));
+
     for (final theme in [AppTheme.light, AppTheme.dark]) {
       final scheme = theme.colorScheme;
       final fields = theme.inputDecorationTheme;
@@ -48,6 +53,46 @@ void main() {
       expect(contrast(scheme.onPrimary, scheme.primary),
           greaterThanOrEqualTo(4.5));
     }
+  });
+
+  test('marketplace image MIME detection trusts file signatures', () {
+    final pngBytes = Uint8List.fromList([
+      0x89,
+      0x50,
+      0x4e,
+      0x47,
+      0x0d,
+      0x0a,
+      0x1a,
+      0x0a,
+      0x00,
+      0x00,
+      0x00,
+      0x0d,
+      0x49,
+      0x48,
+      0x44,
+      0x52,
+    ]);
+    final mislabeled = XFile.fromData(
+      pngBytes,
+      path: 'photo.jpg',
+      name: 'photo.jpg',
+      mimeType: 'image/jpeg',
+    );
+    expect(marketplaceImageMimeType(mislabeled, pngBytes), 'image/png');
+
+    final documentBytes = Uint8List.fromList([0x25, 0x50, 0x44, 0x46]);
+    final document = XFile.fromData(
+      documentBytes,
+      path: 'notes.pdf',
+      name: 'notes.pdf',
+      mimeType: 'application/pdf',
+    );
+    expect(
+      () => marketplaceImageMimeType(document, documentBytes),
+      throwsA(isA<ApiException>()),
+    );
   });
 
   testWidgets('back from Community returns to the loaded Chats tab',

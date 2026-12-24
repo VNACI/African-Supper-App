@@ -344,3 +344,45 @@ class MarketplaceStorefrontTests(APITestCase):
         self.assertEqual(response.status_code, 201, response.data)
         self.assertEqual(response.data["listing_type"], "service")
         self.assertEqual(response.data["category"], "Home Services")
+
+    def test_listing_image_limit_and_edit_preserve_existing_media(self):
+        listing = self.client.post(
+            "/api/v1/marketplace/listings/",
+            {
+                "business": self.business_id,
+                "title": "Palm oil",
+                "description": "Fresh palm oil",
+                "price": "45.00",
+                "currency": self.currency.id,
+                "stock": 8,
+                "is_published": True,
+            },
+        )
+        self.assertEqual(listing.status_code, 201, listing.data)
+        listing_id = listing.data["id"]
+        image_url = f"/api/v1/marketplace/listings/{listing_id}/images/"
+
+        for index in range(8):
+            uploaded = self.client.post(
+                image_url,
+                {"image": self.photo(f"palm-oil-{index}.jpg")},
+                format="multipart",
+            )
+            self.assertEqual(uploaded.status_code, 201, uploaded.data)
+
+        self.assertEqual(ListingImage.objects.filter(listing_id=listing_id).count(), 8)
+        updated = self.client.patch(
+            f"/api/v1/marketplace/listings/{listing_id}/",
+            {"title": "Fresh palm oil"},
+        )
+        self.assertEqual(updated.status_code, 200, updated.data)
+        self.assertEqual(len(updated.data["images"]), 8)
+        self.assertEqual(ListingImage.objects.filter(listing_id=listing_id).count(), 8)
+
+        rejected = self.client.post(
+            image_url,
+            {"image": self.photo("ninth-photo.jpg")},
+            format="multipart",
+        )
+        self.assertEqual(rejected.status_code, 400)
+        self.assertEqual(ListingImage.objects.filter(listing_id=listing_id).count(), 8)

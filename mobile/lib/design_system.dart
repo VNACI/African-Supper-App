@@ -45,7 +45,7 @@ class EchoFeedback extends ThemeExtension<EchoFeedback> {
 }
 
 abstract final class AppTheme {
-  static const _ivory = Color(0xfffffbf5);
+  static const _ivory = Color(EchoPalette.surface);
   static final light = _build(Brightness.light);
   static final dark = _build(Brightness.dark);
 
@@ -71,25 +71,29 @@ abstract final class AppTheme {
         dark ? const Color(0xff141b17) : const Color(EchoPalette.background);
     final scheme = ColorScheme.fromSeed(
       brightness: brightness,
-      seedColor: const Color(EchoPalette.secondary),
-      primary: dark ? const Color(0xffa6e5c7) : const Color(0xff126345),
-      onPrimary: dark ? const Color(0xff0a3021) : Colors.white,
+      seedColor: const Color(EchoPalette.primary),
+      primary:
+          dark ? const Color(0xffffb596) : const Color(EchoPalette.primary),
+      onPrimary:
+          dark ? const Color(0xff381505) : const Color(EchoPalette.textPrimary),
       primaryContainer:
-          dark ? const Color(0xff244a38) : const Color(0xffd3ebdd),
+          dark ? const Color(0xff653320) : const Color(0xfffbe3d8),
       onPrimaryContainer:
-          dark ? const Color(0xffd2f7e3) : const Color(0xff0a402c),
-      secondary: dark ? const Color(0xff8cdbb9) : const Color(0xff126345),
+          dark ? const Color(0xffffdacc) : const Color(0xff60240b),
+      secondary:
+          dark ? const Color(0xff8cdbb9) : const Color(EchoPalette.secondary),
       onSecondary: dark ? const Color(0xff092b1d) : Colors.white,
       secondaryContainer:
           dark ? const Color(0xff224638) : const Color(0xffdfefe6),
       onSecondaryContainer:
           dark ? const Color(0xffc7f3db) : const Color(0xff124632),
-      tertiary: dark ? const Color(0xffffaf87) : const Color(0xffa63d17),
-      onTertiary: dark ? const Color(0xff381505) : Colors.white,
+      tertiary: dark ? const Color(0xfff5ca81) : const Color(EchoPalette.gold),
+      onTertiary:
+          dark ? const Color(0xff3b2a00) : const Color(EchoPalette.textPrimary),
       tertiaryContainer:
-          dark ? const Color(0xff653320) : const Color(0xffffe2d3),
+          dark ? const Color(0xff514017) : const Color(0xfff8edce),
       onTertiaryContainer:
-          dark ? const Color(0xffffdacc) : const Color(0xff60240b),
+          dark ? const Color(0xffffe7b0) : const Color(0xff4a3500),
       surface: dark ? const Color(0xff1b211e) : _ivory,
       surfaceContainerLow:
           dark ? const Color(0xff202823) : const Color(0xfff8f4ee),
@@ -97,11 +101,12 @@ abstract final class AppTheme {
           dark ? const Color(0xff344239) : const Color(0xffeee8df),
       onSurface:
           dark ? const Color(0xfff1f3ed) : const Color(EchoPalette.textPrimary),
-      onSurfaceVariant:
-          dark ? const Color(0xffbecac0) : const Color(0xff62564c),
+      onSurfaceVariant: dark
+          ? const Color(0xffbecac0)
+          : const Color(EchoPalette.textSecondary),
       outline: dark ? const Color(0xff89998e) : const Color(0xff796e64),
       outlineVariant: dark ? const Color(0xff3c4b41) : const Color(0xffe3dcd3),
-      error: dark ? const Color(0xffffb4ab) : const Color(0xffa72824),
+      error: dark ? const Color(0xffffb4ab) : const Color(EchoPalette.danger),
       onError: dark ? const Color(0xff530c08) : Colors.white,
     );
     final nav = navigationAccent(scheme);

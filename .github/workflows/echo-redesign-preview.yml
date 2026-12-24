@@ -68,7 +68,7 @@ jobs:
           chmod +x "$tester"
           (
             cd "$RUNNER_TEMP/echo-baseline/mobile"
-            ECHO_SCREENSHOT_DIRECTORY="$RUNNER_TEMP/echo-comparison/before" flutter test preview/redesign_comparison.dart --reporter expanded
+            ECHO_SCREENSHOT_DIRECTORY="$RUNNER_TEMP/echo-comparison/before" flutter test --dart-define=ECHO_VISUAL_BASELINE=true preview/redesign_comparison.dart --reporter expanded
           )
           (
             cd mobile
@@ -89,3 +89,11 @@ jobs:
                   print("PNG_DATA " + data[i:i+4096])
               print("SCREENSHOT_END")
           PY
+      - name: Upload visual comparison screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: echo-visual-comparison
+          path: ${{ runner.temp }}/echo-comparison/
+          if-no-files-found: warn
+          retention-days: 14
