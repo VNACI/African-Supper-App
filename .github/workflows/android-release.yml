@@ -52,7 +52,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           p = Path('android/app/src/main/AndroidManifest.xml')
-          s = p.read_text().replace('<application', '<uses-permission android:name="android.permission.INTERNET" /><uses-permission android:name="android.permission.RECORD_AUDIO" /><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /><uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" /><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /><uses-permission android:name="android.permission.READ_CONTACTS" />\\n    <application android:allowBackup="false"')
+          s = p.read_text().replace('<application', '<uses-permission android:name="android.permission.INTERNET" /><uses-permission android:name="android.permission.RECORD_AUDIO" /><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /><uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" /><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /><uses-permission android:name="android.permission.READ_CONTACTS" />\n    <application android:allowBackup="false"')
           s = s.replace('</application>', '<meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" /><meta-data android:name="firebase_analytics_collection_enabled" android:value="false" /></application>')
           s = s.replace('</activity>', """
               <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
@@ -175,7 +175,7 @@ jobs:
           info = (Path(os.environ['RUNNER_TEMP']) / 'sankofa-manifest.txt').read_text()
           brand = json.loads(Path('assets/branding/echo.json').read_text())
           assert f"application-label:'{brand['name']}'" in info
-          icons = re.findall(r"application-icon-(\\d+):'([^']+)'", info)
+          icons = re.findall(r"application-icon-(\d+):'([^']+)'", info)
           assert icons, "APK launcher icon was not resolved"
           with zipfile.ZipFile('build/app/outputs/flutter-apk/app-release.apk') as apk:
               for density, path in icons:
