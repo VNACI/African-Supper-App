@@ -44,6 +44,7 @@ jobs:
       contents: read
       actions: read
     env:
+      GH_TOKEN: ${{ github.token }}
       ECHO_API_BASE_URL: ${{ vars.ECHO_API_BASE_URL || 'https://sankofa-connect-api.onrender.com/api/v1/' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
