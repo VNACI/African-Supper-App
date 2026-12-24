@@ -81,23 +81,34 @@ jobs:
       - name: Boot emulator and run slow-network sign-in
         shell: bash
         timeout-minutes: 25
+        env:
+          ANDROID_AVD_HOME: ${{ runner.temp }}/android-avd
         run: |
           set -euo pipefail
-          printf 'no\n' | avdmanager create avd --force --name echo-slow-network --package "system-images;android-30;google_apis;x86_64"
+          mkdir -p "$ANDROID_AVD_HOME"
+          export ANDROID_AVD_HOME
+          printf 'no\n' | avdmanager create avd --force \
+            --name echo-slow-network \
+            --package "system-images;android-30;google_apis;x86_64" \
+            --device "pixel_2"
+          echo "Created AVD:"
+          avdmanager list avd
+          test -f "$ANDROID_AVD_HOME/echo-slow-network.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx "echo-slow-network"
           "$ANDROID_HOME/emulator/emulator" -avd echo-slow-network \
             -no-window -noaudio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -memory 3072 -cores 2 \
             -netspeed edge -netdelay 300 > emulator.log 2>&1 &
           emulator_pid=$!
           trap 'timeout 10s adb logcat -d > emulator-logcat.txt 2>&1 || true; timeout 10s adb emu kill >/dev/null 2>&1 || true; tail -100 emulator.log' EXIT
-          timeout 20s adb start-server
-          if ! timeout 180s adb -s emulator-5554 wait-for-device; then
-            echo "::error::Android emulator did not become available within 180 seconds."
-            tail -150 emulator.log
-            exit 1
-          fi
+          timeout 30s adb start-server
           booted=false
-          for attempt in $(seq 1 90); do
+          for attempt in $(seq 1 150); do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              echo "::error::Android emulator exited before becoming ready."
+              tail -150 emulator.log
+              exit 1
+            fi
             state=$(timeout 5s adb -s emulator-5554 get-state 2>/dev/null || true)
             if [ "$state" = "device" ]; then
               completed=$(timeout 5s adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
@@ -106,24 +117,20 @@ jobs:
                 break
               fi
             fi
-            if ! kill -0 "$emulator_pid" 2>/dev/null; then
-              echo "::error::Android emulator exited before boot completed."
-              tail -150 emulator.log
-              exit 1
-            fi
             sleep 2
           done
           if [ "$booted" != true ]; then
-            echo "::error::Android emulator did not finish booting within the boot-check window."
+            echo "::error::Android emulator did not become fully booted within 300 seconds."
+            adb devices -l || true
             tail -150 emulator.log
             exit 1
           fi
-          timeout 15s adb shell input keyevent 82
-          timeout 15s adb shell settings put global window_animation_scale 0
-          timeout 15s adb shell settings put global transition_animation_scale 0
-          timeout 15s adb shell settings put global animator_duration_scale 0
-          timeout 15s adb shell wm size 720x1280
-          timeout 15s adb shell wm density 200
+          adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell wm size 720x1280
+          adb shell wm density 200
           bash tools/verify_signed_android_connectivity.sh
       - name: Retain verified package for device testing
         uses: actions/upload-artifact@v4
