@@ -30,7 +30,6 @@ previous_badging=$("$aapt" dump badging previous-echo.apk)
 printf '%s\n' "$previous_badging" | grep -F "package: name='org.sankofa.sankofa_connect'"
 previous_code=$(printf '%s\n' "$previous_badging" | sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" | head -1)
 test -n "$previous_code" && test "$candidate_code" -gt "$previous_code"
-test "$candidate_code" -gt "$previous_code"
 adb install previous-echo.apk
 # Android 11+ restricts shell access to Android/data. Verify the actual
 # package-manager in-place upgrade instead of writing to a forbidden path.
