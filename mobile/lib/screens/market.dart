@@ -938,14 +938,20 @@ class _ListingState extends State<ListingPage> {
     );
     for (final file in files.take(8 - existing)) {
       final bytes = await file.readAsBytes();
-      await widget.api.upload(
+      final uploaded = obj(await widget.api.upload(
         'marketplace/listings/${widget.id}/images/',
         bytes,
         file.name,
         marketplaceImageMimeType(file, bytes),
         field: 'image',
         responseTimeout: const Duration(seconds: 90),
-      );
+      ));
+      final imageId = '${uploaded['id'] ?? ''}';
+      final imagePath = '${uploaded['path'] ?? ''}';
+      if (imageId.isEmpty ||
+          imagePath != 'marketplace/listings/${widget.id}/images/$imageId/') {
+        throw ApiException('The server did not confirm this listing photo. Please retry.');
+      }
     }
     if (files.isNotEmpty) await load();
   }
