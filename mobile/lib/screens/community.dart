@@ -985,6 +985,7 @@ class _CommentsState extends State<CommentsPage> {
   Widget build(BuildContext c) => Frame(
       title: 'Comments',
       fab: FloatingActionButton.extended(
+          heroTag: 'echo-comments-comment-fab',
           onPressed: () async {
             if (await edit(c, title: 'Add a comment', fields: const [
               Field('body', 'Your comment', max: 1000, lines: 4)
