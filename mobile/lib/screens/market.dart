@@ -359,7 +359,7 @@ Future<bool> listingForm(
           'description',
           'Description',
           initial: '${initial['description'] ?? ''}',
-          required: false,
+          required: true,
           max: 4000,
           lines: 4,
         ),
