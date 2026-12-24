@@ -49,35 +49,38 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
-          rsync -a --delete build/web/ ../web/public/app/
-          if [ -f ../web/public/app/main.dart.js ]; then gzip -kf ../web/public/app/main.dart.js; fi
-          if [ -f ../web/public/app/assets/NOTICES ]; then gzip -kf ../web/public/app/assets/NOTICES; fi
           git -C .. config user.name 'github-actions[bot]'
           git -C .. config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git -C .. add web/public/app
-          if git -C .. diff --cached --quiet; then
-            echo 'The deployed PWA bundle is already current.'
-          else
+          published=false
+          for attempt in 1 2 3 4; do
+            # Rebuild against the newest main so generated binary assets never
+            # need a rebase or a binary merge conflict.
+            git -C .. fetch origin main
+            git -C .. reset --hard origin/main
+            flutter create --platforms=web --project-name=sankofa_connect .
+            "$RUNNER_TEMP/echo-web-brand/bin/python" ../tools/android_brand.py --platform web
+            flutter pub get
+            flutter build web --release --base-href=/app/ --pwa-strategy=none --dart-define=API_BASE_URL="$API_BASE_URL"
+            rsync -a --delete build/web/ ../web/public/app/
+            if [ -f ../web/public/app/main.dart.js ]; then gzip -kf ../web/public/app/main.dart.js; fi
+            if [ -f ../web/public/app/assets/NOTICES ]; then gzip -kf ../web/public/app/assets/NOTICES; fi
+            git -C .. add web/public/app
+            if git -C .. diff --cached --quiet; then
+              echo 'The deployed PWA bundle is already current.'
+              published=true
+              break
+            fi
             git -C .. commit -m 'Publish latest Echo Flutter PWA bundle [skip ci]'
-            pushed=false
-            for attempt in 1 2 3 4; do
-              git -C .. fetch origin main
-              if ! git -C .. rebase origin/main; then
-                git -C .. rebase --abort || true
-                echo "::error::PWA publish could not safely rebase onto the latest main branch."
-                exit 1
-              fi
-              if git -C .. push origin HEAD:main; then
-                pushed=true
-                break
-              fi
-              if [ "$attempt" -lt 4 ]; then
-                echo "PWA publish push raced with another main commit; retrying ($attempt/4)."
-                sleep $((attempt * 5))
-              fi
-            done
-            test "$pushed" = true
-          fi
+            if git -C .. push origin HEAD:main; then
+              published=true
+              break
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              echo "PWA publish raced with another main commit; fetching and rebuilding ($attempt/4)."
+              sleep $((attempt * 5))
+            fi
+          done
+          test "$published" = true
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch' && inputs.upload_artifacts
         with:
