@@ -1,7 +1,7 @@
 name: Signed Android test release
 on:
   push:
-    branches: [main, feat/chat-video-experience, feat/connected-frontend, fix/signed-connectivity-avd-provisioning]
+    branches: [main, feat/chat-video-experience, feat/connected-frontend, fix/signed-connectivity-avd-provisioning, feat/direct-android-apk-download]
     paths:
       - mobile/**
       - tools/android_brand.py
@@ -201,7 +201,7 @@ jobs:
           compression-level: 0
           retention-days: 1
   verify-connectivity:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/signed-connectivity-avd-provisioning' || contains(github.event.head_commit.message, '[verify-android-connectivity]') || (github.event_name == 'workflow_dispatch' && inputs.verify_connectivity)
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/signed-connectivity-avd-provisioning' || github.ref == 'refs/heads/feat/direct-android-apk-download' || contains(github.event.head_commit.message, '[verify-android-connectivity]') || (github.event_name == 'workflow_dispatch' && inputs.verify_connectivity)
     needs: release
     uses: ./.github/workflows/verify-signed-connectivity.yml
     with:
