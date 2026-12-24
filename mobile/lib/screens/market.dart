@@ -950,7 +950,9 @@ class _ListingState extends State<ListingPage> {
       final imagePath = '${uploaded['path'] ?? ''}';
       if (imageId.isEmpty ||
           imagePath != 'marketplace/listings/${widget.id}/images/$imageId/') {
-        throw ApiException('The server did not confirm this listing photo. Please retry.');
+        throw ApiException(
+          'The server did not confirm this listing photo. Please retry.',
+        );
       }
     }
     if (files.isNotEmpty) await load();
