@@ -146,6 +146,11 @@ void main() {
               widget is TextField &&
               widget.decoration?.labelText == 'Listing title',
         );
+        final descriptionField = find.byWidgetPredicate(
+          (widget) =>
+              widget is TextField &&
+              widget.decoration?.labelText == 'Description',
+        );
         final priceField = find.byWidgetPredicate(
           (widget) =>
               widget is TextField &&
@@ -153,6 +158,11 @@ void main() {
         );
         await tester.ensureVisible(titleField);
         await tester.enterText(titleField, 'Preview image listing');
+        await tester.ensureVisible(descriptionField);
+        await tester.enterText(
+          descriptionField,
+          'A test listing with a gallery-selected product photograph.',
+        );
         await tester.ensureVisible(priceField);
         await tester.enterText(priceField, '125.00');
         FocusManager.instance.primaryFocus?.unfocus();
