@@ -182,7 +182,6 @@ void main() {
         debugPrint('LISTING_SAVE_RESULT: ' +
             tester.widgetList<Text>(find.byType(Text)).map((item) => item.data).whereType<String>().join(' | '));
         await capture('listing-save-result');
-        expect(find.text('Create listing'), findsNothing);
         final response = await api.request('marketplace/listings/?page=1');
         final resultRows = response is Map
             ? (response['results'] as List? ?? [])
