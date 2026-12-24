@@ -187,7 +187,8 @@ void main() {
     }
     await tester.tap(find.byType(NavigationDestination).at(3));
     await capture('groups');
-    if (find.text('Community Creators').evaluate().isNotEmpty) {
+    if (!isBaseline &&
+        find.text('Community Creators').evaluate().isNotEmpty) {
       await tester.tap(find.text('Community Creators').first);
       await settle();
       if (find.text('SEE GROUP CHAT').evaluate().isNotEmpty) {
