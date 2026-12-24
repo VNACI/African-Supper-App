@@ -239,7 +239,8 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
   if (resumingDraft) {
     try {
       p = obj(await api.request('marketplace/listings/$savedListingId/'));
-      uploadedImageCount = (p['images'] as List?)?.length ?? uploadedImageCount;
+      uploadedImageCount =
+          (p['images'] as List?)?.length ?? uploadedImageCount;
     } on ApiException catch (error) {
       if (!error.isConnectionIssue && error.status != 404) rethrow;
     }
