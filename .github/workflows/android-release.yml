@@ -43,6 +43,8 @@ jobs:
           flutter-version: '3.35.6'
           channel: stable
           cache: true
+      - name: Diagnose marketplace Dart formatting
+        run: dart format --output=show lib/screens/market.dart | diff -u lib/screens/market.dart - || true
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
