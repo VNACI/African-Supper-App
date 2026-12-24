@@ -64,12 +64,21 @@ IconData groupTemplateIcon(String templateId) => switch (templateId) {
       _ => Icons.groups_outlined,
     };
 
+Color groupTemplateAccent(String templateId, ColorScheme scheme) =>
+    switch (templateId) {
+      'religious' || 'church' || 'family' || 'sports' => scheme.tertiary,
+      'osusu' || 'business' || 'community' || 'events' => scheme.secondary,
+      'academic' || 'association' || 'project' => scheme.primary,
+      _ => scheme.primary,
+    };
+
 Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
   final response = obj(await api.request('groups/templates/'));
   final templates =
       (response['results'] as List? ?? []).map((item) => obj(item)).toList();
   if (!context.mounted || templates.isEmpty) return false;
 
+  final templatePage = ValueNotifier<int>(0);
   final selected = await showModalBottomSheet<Json>(
     context: context,
     isScrollControlled: true,
@@ -99,106 +108,174 @@ Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
             ),
             const SizedBox(height: EchoSpace.md),
             Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final cardWidth = (constraints.maxWidth * 0.82)
-                      .clamp(280.0, 360.0)
-                      .toDouble();
-                  return ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
-                    itemCount: templates.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(width: EchoSpace.md),
-                    itemBuilder: (context, index) {
-                      final item = templates[index];
-                      final features = (item['enabled_features'] as List? ?? [])
-                          .take(5)
-                          .map((feature) => '$feature')
-                          .toList();
-                      final scheme = Theme.of(context).colorScheme;
-                      return SizedBox(
-                        width: cardWidth,
-                        child: Card(
-                          clipBehavior: Clip.antiAlias,
-                          elevation: 0,
-                          color: scheme.surfaceContainerLow,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(26),
-                            side: BorderSide(color: scheme.outlineVariant),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final cardWidth = (constraints.maxWidth * 0.82)
+                            .clamp(280.0, 360.0)
+                            .toDouble();
+                        return NotificationListener<ScrollNotification>(
+                          onNotification: (notification) {
+                            if (notification is ScrollUpdateNotification) {
+                              final next = (notification.metrics.pixels /
+                                      (cardWidth + EchoSpace.md))
+                                  .round()
+                                  .clamp(0, templates.length - 1);
+                              if (templatePage.value != next) {
+                                templatePage.value = next;
+                              }
+                            }
+                            return false;
+                          },
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
+                            itemCount: templates.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: EchoSpace.md),
+                            itemBuilder: (context, index) {
+                              final item = templates[index];
+                              final features =
+                                  (item['enabled_features'] as List? ?? [])
+                                      .take(5)
+                                      .map((feature) => '$feature')
+                                      .toList();
+                              final scheme = Theme.of(context).colorScheme;
+                              final accent = groupTemplateAccent(
+                                  '${item['id']}', scheme);
+                              return SizedBox(
+                                width: cardWidth,
+                                child: Card(
+                                  clipBehavior: Clip.antiAlias,
+                                  elevation: 0,
+                                  color: scheme.surfaceContainerLow,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(26),
+                                    side: BorderSide(
+                                        color: accent.withOpacity(.38)),
+                                  ),
+                                  child: InkWell(
+                                    onTap: () =>
+                                        Navigator.pop(sheetContext, item),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(22),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Container(
+                                            width: 68,
+                                            height: 68,
+                                            decoration: BoxDecoration(
+                                              color: accent.withOpacity(.14),
+                                              borderRadius:
+                                                  BorderRadius.circular(22),
+                                            ),
+                                            child: Icon(
+                                              groupTemplateIcon(
+                                                  '${item['id']}'),
+                                              size: 34,
+                                              color: accent,
+                                            ),
+                                          ),
+                                          const Spacer(),
+                                          Text(
+                                            '${item['name'] ?? 'Group'}',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .headlineSmall
+                                                ?.copyWith(
+                                                    fontWeight: FontWeight.w700),
+                                          ),
+                                          const SizedBox(height: EchoSpace.sm),
+                                          Text(
+                                            '${item['description'] ?? ''}',
+                                            maxLines: 4,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodyMedium,
+                                          ),
+                                          const SizedBox(height: EchoSpace.md),
+                                          Wrap(
+                                            spacing: EchoSpace.xs,
+                                            runSpacing: EchoSpace.xs,
+                                            children: [
+                                              for (final feature in features)
+                                                Chip(
+                                                  label: Text(feature,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis),
+                                                  visualDensity:
+                                                      VisualDensity.compact,
+                                                  backgroundColor:
+                                                      scheme.secondaryContainer,
+                                                  side: BorderSide.none,
+                                                ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: EchoSpace.md),
+                                          SizedBox(
+                                            width: double.infinity,
+                                            child: FilledButton.icon(
+                                              onPressed: () =>
+                                                  Navigator.pop(sheetContext, item),
+                                              icon: const Icon(
+                                                  Icons.arrow_forward),
+                                              label: const Text(
+                                                  'Use this template'),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
                           ),
-                          child: InkWell(
-                            onTap: () => Navigator.pop(sheetContext, item),
-                            child: Padding(
-                              padding: const EdgeInsets.all(22),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    width: 68,
-                                    height: 68,
-                                    decoration: BoxDecoration(
-                                      color: scheme.primaryContainer,
-                                      borderRadius: BorderRadius.circular(22),
-                                    ),
-                                    child: Icon(
-                                      groupTemplateIcon('${item['id']}'),
-                                      size: 34,
-                                      color: scheme.onPrimaryContainer,
-                                    ),
+                        );
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: EchoSpace.md),
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: templatePage,
+                      builder: (context, active, _) {
+                        final scheme = Theme.of(context).colorScheme;
+                        return Semantics(
+                          label:
+                              'Template ${active + 1} of ${templates.length}',
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (var index = 0;
+                                  index < templates.length;
+                                  index++)
+                                AnimatedContainer(
+                                  duration: EchoMotion.duration(context),
+                                  width: active == index ? 18 : 6,
+                                  height: 6,
+                                  margin:
+                                      const EdgeInsets.symmetric(horizontal: 3),
+                                  decoration: BoxDecoration(
+                                    color: active == index
+                                        ? scheme.primary
+                                        : scheme.outlineVariant,
+                                    borderRadius: BorderRadius.circular(99),
                                   ),
-                                  const Spacer(),
-                                  Text(
-                                    '${item['name'] ?? 'Group'}',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .headlineSmall
-                                        ?.copyWith(fontWeight: FontWeight.w700),
-                                  ),
-                                  const SizedBox(height: EchoSpace.sm),
-                                  Text(
-                                    '${item['description'] ?? ''}',
-                                    maxLines: 4,
-                                    overflow: TextOverflow.ellipsis,
-                                    style:
-                                        Theme.of(context).textTheme.bodyMedium,
-                                  ),
-                                  const SizedBox(height: EchoSpace.md),
-                                  Wrap(
-                                    spacing: EchoSpace.xs,
-                                    runSpacing: EchoSpace.xs,
-                                    children: [
-                                      for (final feature in features)
-                                        Chip(
-                                          label: Text(feature,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis),
-                                          visualDensity: VisualDensity.compact,
-                                          backgroundColor:
-                                              scheme.secondaryContainer,
-                                          side: BorderSide.none,
-                                        ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: EchoSpace.md),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: FilledButton.icon(
-                                      onPressed: () =>
-                                          Navigator.pop(sheetContext, item),
-                                      icon: const Icon(Icons.arrow_forward),
-                                      label: const Text('Use this template'),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                                ),
+                            ],
                           ),
-                        ),
-                      );
-                    },
-                  );
-                },
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -206,6 +283,7 @@ Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
       ),
     ),
   );
+  templatePage.dispose();
   if (selected == null || !context.mounted) return false;
 
   final features = (selected['enabled_features'] as List? ?? []).join(', ');
