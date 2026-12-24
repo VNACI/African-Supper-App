@@ -19,9 +19,18 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     const links = MethodChannel('com.llfbandit.app_links/events');
+    const picker = MethodChannel('plugins.flutter.io/image_picker');
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(links, (call) async => null);
+    String? galleryPhotoPath;
+    messenger.setMockMethodCallHandler(picker, (call) async {
+      if (call.method == 'pickMultiImage') {
+        return galleryPhotoPath == null ? <String>[] : <String>[galleryPhotoPath!];
+      }
+      return null;
+    });
     addTearDown(() => messenger.setMockMethodCallHandler(links, null));
+    addTearDown(() => messenger.setMockMethodCallHandler(picker, null));
 
     final captureKey = GlobalKey();
     late SankofaApi api;
@@ -31,6 +40,26 @@ void main() {
         baseUrl: 'http://localhost:8000/api/v1/',
         client: IOClient(HttpClient()),
       );
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder);
+      canvas.drawRect(
+        const ui.Rect.fromLTWH(0, 0, 180, 180),
+        ui.Paint()..color = const ui.Color(0xffE0652D),
+      );
+      canvas.drawCircle(
+        const ui.Offset(90, 90),
+        58,
+        ui.Paint()..color = const ui.Color(0xff1E7A5F),
+      );
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(180, 180);
+      final photoBytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final photoFile =
+          File('${Directory.systemTemp.path}/echo-marketplace-preview.png');
+      await photoFile.writeAsBytes(photoBytes!.buffer.asUint8List());
+      galleryPhotoPath = photoFile.path;
+      image.dispose();
+      picture.dispose();
       final font = File(
           '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf');
       await (FontLoader('Roboto')
@@ -93,8 +122,98 @@ void main() {
     await capture('community-320');
     tester.view.physicalSize = const Size(390, 844);
     await settle();
+    if (find.text('Aminata · Demo').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Aminata · Demo').first);
+      await settle();
+      if (find.text('@aminata_demo').evaluate().isNotEmpty) {
+        await capture('creator-profile');
+        await tester.pageBack();
+        await settle();
+      }
+    }
+    await tester.tap(find.byType(NavigationDestination).at(2));
+    await capture('marketplace');
+    if (find.text('Handwoven market basket').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Handwoven market basket').first);
+      await capture('product-details');
+      await tester.pageBack();
+      await settle();
+    }
+    if (find.text('Sell something').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Sell something').first);
+      await settle();
+      await capture('listing-create');
+      if (find.text('Choose photos').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Choose photos'));
+        await settle();
+        await capture('listing-create-with-images');
+        final titleField = find.byWidgetPredicate(
+          (widget) =>
+              widget is TextFormField &&
+              widget.decoration.labelText == 'Listing title',
+        );
+        final priceField = find.byWidgetPredicate(
+          (widget) =>
+              widget is TextFormField &&
+              widget.decoration.labelText == 'Price per item',
+        );
+        await tester.ensureVisible(titleField);
+        await tester.enterText(titleField, 'Preview image listing');
+        await tester.ensureVisible(priceField);
+        await tester.enterText(priceField, '125.00');
+        final visibility = find.byWidgetPredicate(
+          (widget) =>
+              widget is DropdownButtonFormField<String> &&
+              widget.decoration.labelText == 'Visibility',
+        );
+        await tester.ensureVisible(visibility);
+        await tester.tap(visibility);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Published · marketplace').last);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Save'));
+        await tester.tap(find.text('Save'));
+        await settle();
+        expect(find.text('Create listing'), findsNothing);
+        final response = await api.request('marketplace/listings/?page=1');
+        final resultRows = response is Map
+            ? (response['results'] as List? ?? [])
+            : response as List;
+        final created = resultRows
+            .map((item) => Map<String, dynamic>.from(item as Map))
+            .firstWhere((item) => item['title'] == 'Preview image listing');
+        final detail = Map<String, dynamic>.from(
+          await api.request('marketplace/listings/${created['id']}/') as Map,
+        );
+        expect(detail['images'], hasLength(1));
+        await capture('listing-uploaded');
+      }
+      await tester.pageBack();
+      await settle();
+    }
     await tester.tap(find.byType(NavigationDestination).at(3));
     await capture('groups');
+    if (find.text('Community Creators').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Community Creators').first);
+      await settle();
+      if (find.text('SEE GROUP CHAT').evaluate().isNotEmpty) {
+        await capture('group-introduction');
+        await tester.tap(find.text('SEE GROUP CHAT'));
+        await settle();
+        await capture('group-workspace');
+        await tester.pageBack();
+        await settle();
+      }
+    }
+    if (find.text('Create group').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Create group').first);
+      await settle();
+      if (find.text('Choose a group experience').evaluate().isNotEmpty) {
+        await capture('group-discovery');
+      }
+      await tester.pageBack();
+      await settle();
+    }
     await tester.tap(find.byType(NavigationDestination).at(4));
     await capture('you');
     await tester.pumpWidget(const SizedBox.shrink());
