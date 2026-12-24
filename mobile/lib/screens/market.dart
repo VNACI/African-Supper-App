@@ -255,7 +255,7 @@ class _ListingPhotoPicker extends StatelessWidget {
 
 String marketplaceImageMimeType(XFile file, Uint8List bytes) {
   final detected = lookupMimeType(
-        null,
+        '',
         headerBytes: bytes.take(16).toList(),
       ) ??
       file.mimeType ??
