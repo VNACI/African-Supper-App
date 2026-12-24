@@ -2,13 +2,14 @@
 
 import os
 from datetime import timedelta
-from io import BytesIO
 from decimal import Decimal
+from io import BytesIO
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.utils import timezone
+from PIL import Image, ImageDraw
 
 from apps.contacts.models import Contact
 from apps.country_config.models import Country, Currency
@@ -18,7 +19,6 @@ from apps.messaging.models import Conversation, Message, MessageStatus
 from apps.notifications.models import Notification, Reminder
 from apps.social.models import Comment, Like, Post
 from apps.stories.models import Story
-from PIL import Image, ImageDraw
 
 if (
     not settings.DEBUG
