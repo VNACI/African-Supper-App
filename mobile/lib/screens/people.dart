@@ -338,8 +338,7 @@ class _PersonState extends State<PersonPage> {
                                 method: wasFollowing ? 'DELETE' : 'POST',
                               ));
                               if (mounted) {
-                                final nextFollowing =
-                                    data['following'] == true;
+                                final nextFollowing = data['following'] == true;
                                 setState(() {
                                   following = nextFollowing;
                                   if (wasFollowing != nextFollowing) {

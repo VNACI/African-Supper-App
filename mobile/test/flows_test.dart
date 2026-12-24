@@ -19,9 +19,10 @@ void main() {
         }));
     await t.pumpWidget(MaterialApp(
         home: Scaffold(
-            body: Builder(builder: (c) => TextButton(
-                onPressed: () => composeCommunity(c, api, story: false),
-                child: const Text('Compose'))))));
+            body: Builder(
+                builder: (c) => TextButton(
+                    onPressed: () => composeCommunity(c, api, story: false),
+                    child: const Text('Compose'))))));
     await t.tap(find.text('Compose'));
     await t.pumpAndSettle();
     expect(find.text('Only me'), findsOneWidget);
@@ -68,22 +69,38 @@ void main() {
     api.dispose();
   });
   for (final oldestFirst in [false, true]) {
-    testWidgets('refresh preserves long history and catches new messages ($oldestFirst)', (t) async {
+    testWidgets(
+        'refresh preserves long history and catches new messages ($oldestFirst)',
+        (t) async {
       var updated = false;
       final key = GlobalKey<PageListState>();
-      final api = SankofaApi(baseUrl: 'https://sankofa.test/api/v1/',
-        client: MockClient((r) async {
-          final newest = updated ? 61 : 60;
-          final page = int.parse(r.url.queryParameters['page'] ?? '1');
-          var data = List.generate(newest, (i) => {'id': '${newest - i}', 'name': 'Message ${newest - i}'})
-            .skip((page - 1) * 50).take(50).toList();
-          if (oldestFirst) data = data.reversed.toList();
-          return http.Response(jsonEncode({'results': data,
-            'next': page == 1 ? 'messages/?page=2' : null}), 200);
-        }));
-      await t.pumpWidget(MaterialApp(home: Scaffold(body: PageList(
-        key: key, api: api, path: 'messages/', olderFirst: oldestFirst,
-        tile: (m, _) => Text(m['name'])))));
+      final api = SankofaApi(
+          baseUrl: 'https://sankofa.test/api/v1/',
+          client: MockClient((r) async {
+            final newest = updated ? 61 : 60;
+            final page = int.parse(r.url.queryParameters['page'] ?? '1');
+            var data = List.generate(
+                newest,
+                (i) => {
+                      'id': '${newest - i}',
+                      'name': 'Message ${newest - i}'
+                    }).skip((page - 1) * 50).take(50).toList();
+            if (oldestFirst) data = data.reversed.toList();
+            return http.Response(
+                jsonEncode({
+                  'results': data,
+                  'next': page == 1 ? 'messages/?page=2' : null
+                }),
+                200);
+          }));
+      await t.pumpWidget(MaterialApp(
+          home: Scaffold(
+              body: PageList(
+                  key: key,
+                  api: api,
+                  path: 'messages/',
+                  olderFirst: oldestFirst,
+                  tile: (m, _) => Text(m['name'])))));
       await t.pumpAndSettle();
       await key.currentState!.more();
       await t.pumpAndSettle();
@@ -99,5 +116,4 @@ void main() {
       api.dispose();
     });
   }
-
 }

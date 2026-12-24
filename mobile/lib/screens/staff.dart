@@ -42,17 +42,24 @@ class ModerationPage extends StatelessWidget {
                               TextButton(
                                   onPressed: () async {
                                     if (await edit(c,
-                                        title: '${action[0].toUpperCase()}${action.substring(1)} report',
+                                        title:
+                                            '${action[0].toUpperCase()}${action.substring(1)} report',
                                         action: 'Save decision',
                                         fields: [
                                           Field('reason', 'Decision reason',
-                                            max: 1000, lines: 3, required: action != 'review')
-                                        ],
-                                        save: (data) async {
-                                          await api.request('administration/moderation/', method: 'POST', data: {
-                                            'report_id': r['id'], 'action': action, 'reason': data['reason']
+                                              max: 1000,
+                                              lines: 3,
+                                              required: action != 'review')
+                                        ], save: (data) async {
+                                      await api.request(
+                                          'administration/moderation/',
+                                          method: 'POST',
+                                          data: {
+                                            'report_id': r['id'],
+                                            'action': action,
+                                            'reason': data['reason']
                                           });
-                                        })) reload();
+                                    })) reload();
                                   },
                                   child: Text(action))
                           ])

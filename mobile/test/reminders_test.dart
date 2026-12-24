@@ -7,12 +7,28 @@ import 'package:sankofa_connect/api.dart';
 import 'package:sankofa_connect/screens/chat.dart';
 
 void main() {
-  testWidgets('long press chat saves a private reference without copying text', (t) async {
+  testWidgets('long press chat saves a private reference without copying text',
+      (t) async {
     Json? saved;
-    final api = SankofaApi(baseUrl: 'https://sankofa.test/api/v1/', client: MockClient((r) async {
-      if (r.method == 'POST') { saved = obj(jsonDecode(r.body)); return http.Response('{}', 201); }
-      return http.Response(jsonEncode({'results': [{'id': 'chat-id', 'other_participant': {'display_name': 'Friend'}, 'last_message': {'body': 'Sensitive original text'}}]}), 200);
-    }));
+    final api = SankofaApi(
+        baseUrl: 'https://sankofa.test/api/v1/',
+        client: MockClient((r) async {
+          if (r.method == 'POST') {
+            saved = obj(jsonDecode(r.body));
+            return http.Response('{}', 201);
+          }
+          return http.Response(
+              jsonEncode({
+                'results': [
+                  {
+                    'id': 'chat-id',
+                    'other_participant': {'display_name': 'Friend'},
+                    'last_message': {'body': 'Sensitive original text'}
+                  }
+                ]
+              }),
+              200);
+        }));
     await t.pumpWidget(MaterialApp(home: Scaffold(body: ChatsPage(api: api))));
     await t.pumpAndSettle();
     await t.longPress(find.text('Friend'));
@@ -32,7 +48,8 @@ void main() {
     api.dispose();
   });
 
-  testWidgets('chat deletion waits for confirmation and refreshes the list', (t) async {
+  testWidgets('chat deletion waits for confirmation and refreshes the list',
+      (t) async {
     var deleted = false;
     final api = SankofaApi(
       baseUrl: 'https://sankofa.test/api/v1/',
@@ -42,9 +59,19 @@ void main() {
           deleted = true;
           return http.Response('', 204);
         }
-        return http.Response(jsonEncode(deleted ? [] : [
-          {'id': 'chat-id', 'other_participant': {'user_id': 'peer', 'display_name': 'Friend'}},
-        ]), 200);
+        return http.Response(
+            jsonEncode(deleted
+                ? []
+                : [
+                    {
+                      'id': 'chat-id',
+                      'other_participant': {
+                        'user_id': 'peer',
+                        'display_name': 'Friend'
+                      }
+                    },
+                  ]),
+            200);
       }),
     );
     await t.pumpWidget(MaterialApp(home: Scaffold(body: ChatsPage(api: api))));

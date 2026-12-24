@@ -78,7 +78,8 @@ class SankofaApi extends ChangeNotifier {
   final String baseUrl;
   final http.Client _client;
   late final _route = EchoConnectionRoute(_client,
-      preferWebsite: kIsWeb && Uri.base.host == EchoConnectionRoute.website.host);
+      preferWebsite:
+          kIsWeb && Uri.base.host == EchoConnectionRoute.website.host);
   bool get _production => resolve('') == EchoConnectionRoute.direct;
   final bool enableOffline;
   final LocalFiles Function(String, Uint8List?) _files;
@@ -405,9 +406,11 @@ class SankofaApi extends ChangeNotifier {
       try {
         await _route.select();
       } on TimeoutException {
-        throw ApiConnectionException('Echo’s server could not be reached. Please try again.');
+        throw ApiConnectionException(
+            'Echo’s server could not be reached. Please try again.');
       }
-      if (generation != _sessionGeneration) throw ApiException('Your session changed.');
+      if (generation != _sessionGeneration)
+        throw ApiException('Your session changed.');
     }
     final uri = _route.transport(canonical);
     var expired = false;
@@ -854,7 +857,10 @@ class SankofaApi extends ChangeNotifier {
   ({Uri uri, Map<String, String> headers}) playbackAddress(String path) {
     if (!signedIn)
       throw ApiConnectionException('Reconnect to play this video.');
-    return (uri: _route.transport(resolve(path)), headers: {'Authorization': 'Bearer $_access'});
+    return (
+      uri: _route.transport(resolve(path)),
+      headers: {'Authorization': 'Bearer $_access'}
+    );
   }
 
   Future<Uint8List> communityMedia(String path, {required bool public}) async {

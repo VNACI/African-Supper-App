@@ -8,7 +8,8 @@ import 'package:sankofa_connect/api.dart';
 import 'package:sankofa_connect/community/video_feed.dart';
 
 void main() {
-  testWidgets('swipe up and down to navigate videos in feed order', (tester) async {
+  testWidgets('swipe up and down to navigate videos in feed order',
+      (tester) async {
     final api = SankofaApi(
       baseUrl: 'https://sankofa.test/api/v1/',
       client: MockClient((_) async => http.Response('', 403)),
@@ -48,7 +49,9 @@ void main() {
     api.dispose();
   });
 
-  testWidgets('actions target the active video and follow and download honor permissions', (tester) async {
+  testWidgets(
+      'actions target the active video and follow and download honor permissions',
+      (tester) async {
     var liked = false;
     var followed = false;
     var downloadAttempts = 0;
@@ -59,7 +62,8 @@ void main() {
         final path = request.url.path;
         if (path.endsWith('/follow/creator/')) {
           if (request.method == 'POST') followed = true;
-          return http.Response(jsonEncode({'can_follow': true, 'following': followed}), 200);
+          return http.Response(
+              jsonEncode({'can_follow': true, 'following': followed}), 200);
         }
         if (path.endsWith('/posts/clip/like/')) {
           liked = request.method == 'POST';
@@ -73,32 +77,46 @@ void main() {
           return http.Response('{}', 404);
         }
         if (path.endsWith('/follow/private-creator/')) {
-          return http.Response(jsonEncode({'can_follow': false, 'following': false}), 200);
+          return http.Response(
+              jsonEncode({'can_follow': false, 'following': false}), 200);
         }
         return http.Response('{}', 404);
       }),
     );
-    await tester.pumpWidget(MaterialApp(home: VideoFeedPage(
+    await tester.pumpWidget(MaterialApp(
+        home: VideoFeedPage(
       api: api,
       startId: 'clip',
       posts: [
         {
-          'id': 'clip', 'author': 'creator', 'audience': 'public',
+          'id': 'clip',
+          'author': 'creator',
+          'audience': 'public',
           'creator': {'display_name': 'Video creator'},
           'media': [
-            {'kind': 'video', 'path': 'media/clip/', 'download_path': 'media/clip/download/'},
+            {
+              'kind': 'video',
+              'path': 'media/clip/',
+              'download_path': 'media/clip/download/'
+            },
           ],
         },
         {
-          'id': 'locked', 'author': 'private-creator', 'audience': 'private',
+          'id': 'locked',
+          'author': 'private-creator',
+          'audience': 'private',
           'creator': {'display_name': 'Private creator'},
           'media': [
             {'kind': 'video', 'path': 'media/locked/'},
           ],
         },
       ],
-      onComments: (_, post) async { selectedAction = 'comment:${post['id']}'; },
-      onShare: (_, post) async { selectedAction = 'share:${post['id']}'; },
+      onComments: (_, post) async {
+        selectedAction = 'comment:${post['id']}';
+      },
+      onShare: (_, post) async {
+        selectedAction = 'share:${post['id']}';
+      },
     )));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Like'));

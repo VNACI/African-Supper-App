@@ -70,7 +70,8 @@ class LocalFiles {
     final version = _mediaVersion;
     bool allowed() =>
         !_closed && (category != 'media' || version == _mediaVersion);
-    if (_secret != null && _closed) throw StateError('Offline storage is locked.');
+    if (_secret != null && _closed)
+      throw StateError('Offline storage is locked.');
     if (!allowed()) return;
     final file = await _file(category, key);
     if (!allowed()) return;

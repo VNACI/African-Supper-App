@@ -9,10 +9,12 @@ class VideoSource {
   final VideoPlayerController controller;
   final String url;
 
-  static VideoSource stream(Uri uri, Map<String, String> headers) => throw UnsupportedError("Use authorized bytes on web.");
+  static VideoSource stream(Uri uri, Map<String, String> headers) =>
+      throw UnsupportedError("Use authorized bytes on web.");
 
   static Future<VideoSource> fromBytes(Uint8List bytes) async {
-    final url = html.Url.createObjectUrlFromBlob(html.Blob([bytes], 'video/mp4'));
+    final url =
+        html.Url.createObjectUrlFromBlob(html.Blob([bytes], 'video/mp4'));
     return VideoSource(VideoPlayerController.networkUrl(Uri.parse(url)), url);
   }
 

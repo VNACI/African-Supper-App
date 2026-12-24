@@ -9,7 +9,8 @@ class VideoSource {
   final Directory? directory;
 
   static VideoSource stream(Uri uri, Map<String, String> headers) =>
-      VideoSource(VideoPlayerController.networkUrl(uri, httpHeaders: headers), null);
+      VideoSource(
+          VideoPlayerController.networkUrl(uri, httpHeaders: headers), null);
 
   static Future<VideoSource> fromBytes(Uint8List bytes) async {
     final directory = await Directory.systemTemp.createTemp('sankofa-video-');

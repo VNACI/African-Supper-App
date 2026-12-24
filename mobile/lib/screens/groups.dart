@@ -66,9 +66,8 @@ IconData groupTemplateIcon(String templateId) => switch (templateId) {
 
 Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
   final response = obj(await api.request('groups/templates/'));
-  final templates = (response['results'] as List? ?? [])
-      .map((item) => obj(item))
-      .toList();
+  final templates =
+      (response['results'] as List? ?? []).map((item) => obj(item)).toList();
   if (!context.mounted || templates.isEmpty) return false;
 
   final selected = await showModalBottomSheet<Json>(
@@ -102,8 +101,9 @@ Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final cardWidth =
-                      (constraints.maxWidth * 0.82).clamp(280.0, 360.0).toDouble();
+                  final cardWidth = (constraints.maxWidth * 0.82)
+                      .clamp(280.0, 360.0)
+                      .toDouble();
                   return ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
@@ -208,8 +208,7 @@ Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
   );
   if (selected == null || !context.mounted) return false;
 
-  final features =
-      (selected['enabled_features'] as List? ?? []).join(', ');
+  final features = (selected['enabled_features'] as List? ?? []).join(', ');
   String? createdGroupId;
   final created = await edit(
     context,
@@ -218,8 +217,8 @@ Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
         '${selected['description'] ?? ''}\\n\\nYour initial workspace includes: $features. You can configure optional sections later.',
     fields: [
       const Field('name', 'Group name', max: 100),
-      const Field('description', 'Description', max: 500,
-          required: false, lines: 3),
+      const Field('description', 'Description',
+          max: 500, required: false, lines: 3),
       const Field('visibility', 'Who can find this group?', options: {
         'private': 'Private · invitation only',
         'invite_only': 'Invite link only',
@@ -271,7 +270,8 @@ Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
     );
     if (file == null || !context.mounted) continue;
     if (await file.length() > (artwork['limit'] as int) * 1024 * 1024) {
-      notice(context, 'Choose a ${artwork['label']} under ${artwork['limit']} MB.');
+      notice(context,
+          'Choose a ${artwork['label']} under ${artwork['limit']} MB.');
       continue;
     }
     try {
@@ -558,154 +558,580 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
           .toList();
       final group = obj(data['group']);
       final coverUrl = group['cover_url'] as String?;
-      if (mounted) setState(() {
-        overview = data;
-        admins = memberRows
-            .where((member) =>
-                member['role'] == 'owner' || member['role'] == 'admin')
-            .toList();
-        coverBytes = coverUrl == null ? null : widget.api.download(coverUrl);
-        loading = false;
-        loadError = null;
-      });
+      if (mounted)
+        setState(() {
+          overview = data;
+          admins = memberRows
+              .where((member) =>
+                  member['role'] == 'owner' || member['role'] == 'admin')
+              .toList();
+          coverBytes = coverUrl == null ? null : widget.api.download(coverUrl);
+          loading = false;
+          loadError = null;
+        });
     } catch (error) {
-      if (mounted) setState(() {
-        loading = false;
-        loadError = '$error';
-      });
+      if (mounted)
+        setState(() {
+          loading = false;
+          loadError = '$error';
+        });
     }
   }
 
   void openWorkspace(String title, String suffix) {
-    go(context, _GroupWorkspacePage(
-      api: widget.api,
-      title: title,
-      path: 'groups/${widget.group['id']}/$suffix',
-    ));
+    go(
+        context,
+        _GroupWorkspacePage(
+          api: widget.api,
+          title: title,
+          path: 'groups/${widget.group['id']}/$suffix',
+        ));
   }
 
   @override
   Widget build(BuildContext context) {
-    final group = obj(overview['group']).isEmpty
-        ? widget.group
-        : obj(overview['group']);
+    final group =
+        obj(overview['group']).isEmpty ? widget.group : obj(overview['group']);
     final template = obj(group['template_config']);
     final templateName = '${template['name'] ?? switch (group['group_type']) {
-      'church' => 'Religious Groups',
-      'academic' => 'Academic Groups',
-      'osusu' => 'Osusu Groups',
-      'business' => 'Business Groups',
-      'family' => 'Family Groups',
-      'community' => 'Community Groups',
-      'association' => 'Association Groups',
-      'project' => 'Project Groups',
-      'sports' => 'Sports Groups',
-      'events' => 'Events & Planning Groups',
-      _ => 'Echo Group',
-    }}';
+          'church' => 'Religious Groups',
+          'academic' => 'Academic Groups',
+          'osusu' => 'Osusu Groups',
+          'business' => 'Business Groups',
+          'family' => 'Family Groups',
+          'community' => 'Community Groups',
+          'association' => 'Association Groups',
+          'project' => 'Project Groups',
+          'sports' => 'Sports Groups',
+          'events' => 'Events & Planning Groups',
+          _ => 'Echo Group',
+        }}';
     final enabled = (group['enabled_sections'] as List? ?? []).cast<String>();
-    final legacyDefaults = enabled.isEmpty &&
-        ['church', 'general'].contains(group['group_type']);
+    final legacyDefaults =
+        enabled.isEmpty && ['church', 'general'].contains(group['group_type']);
     // Each template exposes its own vocabulary and workflow entry points.
     // Existing secure group APIs are reused only where the underlying action
     // is semantically equivalent. Unsupported specialist tools are shown as
     // clearly marked upcoming work rather than being wired to a misleading API.
     final templateWorkflows = <String, List<Map<String, dynamic>>>{
       'religious': [
-        {'key': 'announcements', 'label': 'Notices', 'title': 'Noticeboard', 'path': 'announcements/', 'icon': Icons.campaign_outlined},
-        {'key': 'prayer_requests', 'label': 'Prayer requests', 'title': 'Prayer requests', 'path': 'announcements/', 'icon': Icons.volunteer_activism_outlined},
-        {'key': 'events', 'label': 'Worship & gatherings', 'title': 'Religious group events', 'path': 'events/', 'icon': Icons.event},
-        {'key': 'attendance', 'label': 'Attendance', 'title': 'Gathering attendance', 'path': 'events/', 'icon': Icons.fact_check_outlined},
-        {'key': 'polls', 'label': 'Group decisions', 'title': 'Group polls', 'path': 'polls/', 'icon': Icons.poll_outlined},
-        {'key': 'library', 'label': 'Study resources', 'title': 'Religious library', 'path': 'library/', 'icon': Icons.menu_book_outlined},
-        {'key': 'audio_rooms', 'label': 'Audio rooms', 'icon': Icons.headphones_outlined, 'comingSoon': true},
-        {'key': 'community_projects', 'label': 'Outreach projects', 'icon': Icons.volunteer_activism, 'comingSoon': true},
+        {
+          'key': 'announcements',
+          'label': 'Notices',
+          'title': 'Noticeboard',
+          'path': 'announcements/',
+          'icon': Icons.campaign_outlined
+        },
+        {
+          'key': 'prayer_requests',
+          'label': 'Prayer requests',
+          'title': 'Prayer requests',
+          'path': 'announcements/',
+          'icon': Icons.volunteer_activism_outlined
+        },
+        {
+          'key': 'events',
+          'label': 'Worship & gatherings',
+          'title': 'Religious group events',
+          'path': 'events/',
+          'icon': Icons.event
+        },
+        {
+          'key': 'attendance',
+          'label': 'Attendance',
+          'title': 'Gathering attendance',
+          'path': 'events/',
+          'icon': Icons.fact_check_outlined
+        },
+        {
+          'key': 'polls',
+          'label': 'Group decisions',
+          'title': 'Group polls',
+          'path': 'polls/',
+          'icon': Icons.poll_outlined
+        },
+        {
+          'key': 'library',
+          'label': 'Study resources',
+          'title': 'Religious library',
+          'path': 'library/',
+          'icon': Icons.menu_book_outlined
+        },
+        {
+          'key': 'audio_rooms',
+          'label': 'Audio rooms',
+          'icon': Icons.headphones_outlined,
+          'comingSoon': true
+        },
+        {
+          'key': 'community_projects',
+          'label': 'Outreach projects',
+          'icon': Icons.volunteer_activism,
+          'comingSoon': true
+        },
       ],
       'academic': [
-        {'key': 'assignments', 'label': 'Assignments', 'title': 'Assignments', 'path': 'tasks/', 'icon': Icons.assignment_outlined},
-        {'key': 'research', 'label': 'Research library', 'title': 'Research resources', 'path': 'library/', 'icon': Icons.science_outlined},
-        {'key': 'study_schedules', 'label': 'Study schedule', 'title': 'Study sessions', 'path': 'events/', 'icon': Icons.calendar_month_outlined},
-        {'key': 'polls', 'label': 'Class polls', 'title': 'Class polls', 'path': 'polls/', 'icon': Icons.poll_outlined},
-        {'key': 'tasks', 'label': 'Team tasks', 'title': 'Academic tasks', 'path': 'tasks/', 'icon': Icons.task_alt_outlined},
-        {'key': 'library', 'label': 'Shared materials', 'title': 'Academic library', 'path': 'library/', 'icon': Icons.library_books_outlined},
-        {'key': 'voice_discussions', 'label': 'Voice discussions', 'icon': Icons.record_voice_over_outlined, 'comingSoon': true},
+        {
+          'key': 'assignments',
+          'label': 'Assignments',
+          'title': 'Assignments',
+          'path': 'tasks/',
+          'icon': Icons.assignment_outlined
+        },
+        {
+          'key': 'research',
+          'label': 'Research library',
+          'title': 'Research resources',
+          'path': 'library/',
+          'icon': Icons.science_outlined
+        },
+        {
+          'key': 'study_schedules',
+          'label': 'Study schedule',
+          'title': 'Study sessions',
+          'path': 'events/',
+          'icon': Icons.calendar_month_outlined
+        },
+        {
+          'key': 'polls',
+          'label': 'Class polls',
+          'title': 'Class polls',
+          'path': 'polls/',
+          'icon': Icons.poll_outlined
+        },
+        {
+          'key': 'tasks',
+          'label': 'Team tasks',
+          'title': 'Academic tasks',
+          'path': 'tasks/',
+          'icon': Icons.task_alt_outlined
+        },
+        {
+          'key': 'library',
+          'label': 'Shared materials',
+          'title': 'Academic library',
+          'path': 'library/',
+          'icon': Icons.library_books_outlined
+        },
+        {
+          'key': 'voice_discussions',
+          'label': 'Voice discussions',
+          'icon': Icons.record_voice_over_outlined,
+          'comingSoon': true
+        },
       ],
       'osusu': [
-        {'key': 'contributions', 'label': 'Contributions', 'icon': Icons.payments_outlined, 'comingSoon': true},
-        {'key': 'savings_schedules', 'label': 'Savings schedule', 'icon': Icons.calendar_month_outlined, 'comingSoon': true},
-        {'key': 'member_records', 'label': 'Member records', 'icon': Icons.people_outline, 'comingSoon': true},
-        {'key': 'payment_confirmations', 'label': 'Payment confirmations', 'icon': Icons.verified_outlined, 'comingSoon': true},
-        {'key': 'financial_summaries', 'label': 'Financial summaries', 'icon': Icons.analytics_outlined, 'comingSoon': true},
-        {'key': 'polls', 'label': 'Group decisions', 'title': 'Osusu group polls', 'path': 'polls/', 'icon': Icons.poll_outlined},
-        {'key': 'history', 'label': 'Contribution history', 'icon': Icons.history, 'comingSoon': true},
+        {
+          'key': 'contributions',
+          'label': 'Contributions',
+          'icon': Icons.payments_outlined,
+          'comingSoon': true
+        },
+        {
+          'key': 'savings_schedules',
+          'label': 'Savings schedule',
+          'icon': Icons.calendar_month_outlined,
+          'comingSoon': true
+        },
+        {
+          'key': 'member_records',
+          'label': 'Member records',
+          'icon': Icons.people_outline,
+          'comingSoon': true
+        },
+        {
+          'key': 'payment_confirmations',
+          'label': 'Payment confirmations',
+          'icon': Icons.verified_outlined,
+          'comingSoon': true
+        },
+        {
+          'key': 'financial_summaries',
+          'label': 'Financial summaries',
+          'icon': Icons.analytics_outlined,
+          'comingSoon': true
+        },
+        {
+          'key': 'polls',
+          'label': 'Group decisions',
+          'title': 'Osusu group polls',
+          'path': 'polls/',
+          'icon': Icons.poll_outlined
+        },
+        {
+          'key': 'history',
+          'label': 'Contribution history',
+          'icon': Icons.history,
+          'comingSoon': true
+        },
       ],
       'business': [
-        {'key': 'announcements', 'label': 'Staff notices', 'title': 'Business notices', 'path': 'announcements/', 'icon': Icons.campaign_outlined},
-        {'key': 'tasks', 'label': 'Work assignments', 'title': 'Business tasks', 'path': 'tasks/', 'icon': Icons.task_alt_outlined},
-        {'key': 'meetings', 'label': 'Meetings', 'title': 'Business meetings', 'path': 'events/', 'icon': Icons.meeting_room_outlined},
-        {'key': 'documents', 'label': 'Business documents', 'title': 'Business documents', 'path': 'library/', 'icon': Icons.folder_outlined},
-        {'key': 'sales_targets', 'label': 'Sales targets', 'title': 'Sales target tasks', 'path': 'tasks/', 'icon': Icons.track_changes_outlined},
-        {'key': 'polls', 'label': 'Team decisions', 'title': 'Business polls', 'path': 'polls/', 'icon': Icons.poll_outlined},
-        {'key': 'updates', 'label': 'Operations updates', 'title': 'Operations updates', 'path': 'announcements/', 'icon': Icons.update},
+        {
+          'key': 'announcements',
+          'label': 'Staff notices',
+          'title': 'Business notices',
+          'path': 'announcements/',
+          'icon': Icons.campaign_outlined
+        },
+        {
+          'key': 'tasks',
+          'label': 'Work assignments',
+          'title': 'Business tasks',
+          'path': 'tasks/',
+          'icon': Icons.task_alt_outlined
+        },
+        {
+          'key': 'meetings',
+          'label': 'Meetings',
+          'title': 'Business meetings',
+          'path': 'events/',
+          'icon': Icons.meeting_room_outlined
+        },
+        {
+          'key': 'documents',
+          'label': 'Business documents',
+          'title': 'Business documents',
+          'path': 'library/',
+          'icon': Icons.folder_outlined
+        },
+        {
+          'key': 'sales_targets',
+          'label': 'Sales targets',
+          'title': 'Sales target tasks',
+          'path': 'tasks/',
+          'icon': Icons.track_changes_outlined
+        },
+        {
+          'key': 'polls',
+          'label': 'Team decisions',
+          'title': 'Business polls',
+          'path': 'polls/',
+          'icon': Icons.poll_outlined
+        },
+        {
+          'key': 'updates',
+          'label': 'Operations updates',
+          'title': 'Operations updates',
+          'path': 'announcements/',
+          'icon': Icons.update
+        },
       ],
       'family': [
-        {'key': 'announcements', 'label': 'Family notices', 'title': 'Family noticeboard', 'path': 'announcements/', 'icon': Icons.campaign_outlined},
-        {'key': 'birthdays', 'label': 'Birthdays', 'title': 'Family birthdays', 'path': 'events/', 'icon': Icons.cake_outlined},
-        {'key': 'calendar', 'label': 'Family calendar', 'title': 'Family calendar', 'path': 'events/', 'icon': Icons.calendar_month_outlined},
-        {'key': 'responsibilities', 'label': 'Responsibilities', 'title': 'Family responsibilities', 'path': 'tasks/', 'icon': Icons.checklist_outlined},
-        {'key': 'events', 'label': 'Family events', 'title': 'Family events', 'path': 'events/', 'icon': Icons.celebration_outlined},
-        {'key': 'polls', 'label': 'Family decisions', 'title': 'Family polls', 'path': 'polls/', 'icon': Icons.poll_outlined},
+        {
+          'key': 'announcements',
+          'label': 'Family notices',
+          'title': 'Family noticeboard',
+          'path': 'announcements/',
+          'icon': Icons.campaign_outlined
+        },
+        {
+          'key': 'birthdays',
+          'label': 'Birthdays',
+          'title': 'Family birthdays',
+          'path': 'events/',
+          'icon': Icons.cake_outlined
+        },
+        {
+          'key': 'calendar',
+          'label': 'Family calendar',
+          'title': 'Family calendar',
+          'path': 'events/',
+          'icon': Icons.calendar_month_outlined
+        },
+        {
+          'key': 'responsibilities',
+          'label': 'Responsibilities',
+          'title': 'Family responsibilities',
+          'path': 'tasks/',
+          'icon': Icons.checklist_outlined
+        },
+        {
+          'key': 'events',
+          'label': 'Family events',
+          'title': 'Family events',
+          'path': 'events/',
+          'icon': Icons.celebration_outlined
+        },
+        {
+          'key': 'polls',
+          'label': 'Family decisions',
+          'title': 'Family polls',
+          'path': 'polls/',
+          'icon': Icons.poll_outlined
+        },
       ],
       'community': [
-        {'key': 'announcements', 'label': 'Community notices', 'title': 'Community noticeboard', 'path': 'announcements/', 'icon': Icons.campaign_outlined},
-        {'key': 'projects', 'label': 'Local projects', 'title': 'Community projects', 'path': 'tasks/', 'icon': Icons.handyman_outlined},
-        {'key': 'volunteers', 'label': 'Volunteer coordination', 'title': 'Volunteer tasks', 'path': 'tasks/', 'icon': Icons.volunteer_activism_outlined},
-        {'key': 'events', 'label': 'Community events', 'title': 'Community events', 'path': 'events/', 'icon': Icons.event},
-        {'key': 'fundraising', 'label': 'Fundraising', 'icon': Icons.favorite_border, 'comingSoon': true},
-        {'key': 'tasks', 'label': 'Action list', 'title': 'Community tasks', 'path': 'tasks/', 'icon': Icons.task_alt_outlined},
-        {'key': 'polls', 'label': 'Community polls', 'title': 'Community polls', 'path': 'polls/', 'icon': Icons.poll_outlined},
-        {'key': 'library', 'label': 'Shared resources', 'title': 'Community library', 'path': 'library/', 'icon': Icons.library_books_outlined},
-        {'key': 'audio_rooms', 'label': 'Audio rooms', 'icon': Icons.headphones_outlined, 'comingSoon': true},
+        {
+          'key': 'announcements',
+          'label': 'Community notices',
+          'title': 'Community noticeboard',
+          'path': 'announcements/',
+          'icon': Icons.campaign_outlined
+        },
+        {
+          'key': 'projects',
+          'label': 'Local projects',
+          'title': 'Community projects',
+          'path': 'tasks/',
+          'icon': Icons.handyman_outlined
+        },
+        {
+          'key': 'volunteers',
+          'label': 'Volunteer coordination',
+          'title': 'Volunteer tasks',
+          'path': 'tasks/',
+          'icon': Icons.volunteer_activism_outlined
+        },
+        {
+          'key': 'events',
+          'label': 'Community events',
+          'title': 'Community events',
+          'path': 'events/',
+          'icon': Icons.event
+        },
+        {
+          'key': 'fundraising',
+          'label': 'Fundraising',
+          'icon': Icons.favorite_border,
+          'comingSoon': true
+        },
+        {
+          'key': 'tasks',
+          'label': 'Action list',
+          'title': 'Community tasks',
+          'path': 'tasks/',
+          'icon': Icons.task_alt_outlined
+        },
+        {
+          'key': 'polls',
+          'label': 'Community polls',
+          'title': 'Community polls',
+          'path': 'polls/',
+          'icon': Icons.poll_outlined
+        },
+        {
+          'key': 'library',
+          'label': 'Shared resources',
+          'title': 'Community library',
+          'path': 'library/',
+          'icon': Icons.library_books_outlined
+        },
+        {
+          'key': 'audio_rooms',
+          'label': 'Audio rooms',
+          'icon': Icons.headphones_outlined,
+          'comingSoon': true
+        },
       ],
       'association': [
-        {'key': 'membership', 'label': 'Membership register', 'icon': Icons.people_outline, 'comingSoon': true},
-        {'key': 'applications', 'label': 'Membership applications', 'icon': Icons.person_add_alt, 'comingSoon': true},
-        {'key': 'announcements', 'label': 'Official notices', 'title': 'Association notices', 'path': 'announcements/', 'icon': Icons.campaign_outlined},
-        {'key': 'elections', 'label': 'Elections', 'title': 'Association elections', 'path': 'polls/', 'icon': Icons.how_to_vote_outlined},
-        {'key': 'candidate_profiles', 'label': 'Candidate profiles', 'icon': Icons.badge_outlined, 'comingSoon': true},
-        {'key': 'voting', 'label': 'Member voting', 'title': 'Association voting', 'path': 'polls/', 'icon': Icons.how_to_vote_outlined},
-        {'key': 'resolutions', 'label': 'Resolutions', 'title': 'Association resolutions', 'path': 'announcements/', 'icon': Icons.gavel_outlined},
-        {'key': 'polls', 'label': 'General polls', 'title': 'Association polls', 'path': 'polls/', 'icon': Icons.poll_outlined},
+        {
+          'key': 'membership',
+          'label': 'Membership register',
+          'icon': Icons.people_outline,
+          'comingSoon': true
+        },
+        {
+          'key': 'applications',
+          'label': 'Membership applications',
+          'icon': Icons.person_add_alt,
+          'comingSoon': true
+        },
+        {
+          'key': 'announcements',
+          'label': 'Official notices',
+          'title': 'Association notices',
+          'path': 'announcements/',
+          'icon': Icons.campaign_outlined
+        },
+        {
+          'key': 'elections',
+          'label': 'Elections',
+          'title': 'Association elections',
+          'path': 'polls/',
+          'icon': Icons.how_to_vote_outlined
+        },
+        {
+          'key': 'candidate_profiles',
+          'label': 'Candidate profiles',
+          'icon': Icons.badge_outlined,
+          'comingSoon': true
+        },
+        {
+          'key': 'voting',
+          'label': 'Member voting',
+          'title': 'Association voting',
+          'path': 'polls/',
+          'icon': Icons.how_to_vote_outlined
+        },
+        {
+          'key': 'resolutions',
+          'label': 'Resolutions',
+          'title': 'Association resolutions',
+          'path': 'announcements/',
+          'icon': Icons.gavel_outlined
+        },
+        {
+          'key': 'polls',
+          'label': 'General polls',
+          'title': 'Association polls',
+          'path': 'polls/',
+          'icon': Icons.poll_outlined
+        },
       ],
       'project': [
-        {'key': 'milestones', 'label': 'Milestones', 'title': 'Project milestones', 'path': 'tasks/', 'icon': Icons.flag_outlined},
-        {'key': 'tasks', 'label': 'Assigned tasks', 'title': 'Project tasks', 'path': 'tasks/', 'icon': Icons.task_alt_outlined},
-        {'key': 'deliverables', 'label': 'Deliverables', 'title': 'Project deliverables', 'path': 'library/', 'icon': Icons.inventory_2_outlined},
-        {'key': 'progress_updates', 'label': 'Progress updates', 'title': 'Project updates', 'path': 'announcements/', 'icon': Icons.trending_up},
-        {'key': 'documents', 'label': 'Project documents', 'title': 'Project documents', 'path': 'library/', 'icon': Icons.folder_outlined},
-        {'key': 'deadlines', 'label': 'Deadlines', 'title': 'Project deadlines', 'path': 'tasks/', 'icon': Icons.alarm_outlined},
-        {'key': 'polls', 'label': 'Team decisions', 'title': 'Project polls', 'path': 'polls/', 'icon': Icons.poll_outlined},
+        {
+          'key': 'milestones',
+          'label': 'Milestones',
+          'title': 'Project milestones',
+          'path': 'tasks/',
+          'icon': Icons.flag_outlined
+        },
+        {
+          'key': 'tasks',
+          'label': 'Assigned tasks',
+          'title': 'Project tasks',
+          'path': 'tasks/',
+          'icon': Icons.task_alt_outlined
+        },
+        {
+          'key': 'deliverables',
+          'label': 'Deliverables',
+          'title': 'Project deliverables',
+          'path': 'library/',
+          'icon': Icons.inventory_2_outlined
+        },
+        {
+          'key': 'progress_updates',
+          'label': 'Progress updates',
+          'title': 'Project updates',
+          'path': 'announcements/',
+          'icon': Icons.trending_up
+        },
+        {
+          'key': 'documents',
+          'label': 'Project documents',
+          'title': 'Project documents',
+          'path': 'library/',
+          'icon': Icons.folder_outlined
+        },
+        {
+          'key': 'deadlines',
+          'label': 'Deadlines',
+          'title': 'Project deadlines',
+          'path': 'tasks/',
+          'icon': Icons.alarm_outlined
+        },
+        {
+          'key': 'polls',
+          'label': 'Team decisions',
+          'title': 'Project polls',
+          'path': 'polls/',
+          'icon': Icons.poll_outlined
+        },
       ],
       'sports': [
-        {'key': 'fixtures', 'label': 'Fixtures', 'title': 'Team fixtures', 'path': 'events/', 'icon': Icons.sports_soccer},
-        {'key': 'training', 'label': 'Training sessions', 'title': 'Training schedule', 'path': 'events/', 'icon': Icons.fitness_center},
-        {'key': 'announcements', 'label': 'Team notices', 'title': 'Sports team notices', 'path': 'announcements/', 'icon': Icons.campaign_outlined},
-        {'key': 'attendance', 'label': 'Training attendance', 'title': 'Team attendance', 'path': 'events/', 'icon': Icons.fact_check_outlined},
-        {'key': 'competitions', 'label': 'Competitions', 'title': 'Competitions', 'path': 'events/', 'icon': Icons.emoji_events_outlined},
-        {'key': 'player_coordination', 'label': 'Player coordination', 'icon': Icons.groups_outlined, 'comingSoon': true},
-        {'key': 'team_polls', 'label': 'Team selection polls', 'title': 'Team polls', 'path': 'polls/', 'icon': Icons.poll_outlined},
+        {
+          'key': 'fixtures',
+          'label': 'Fixtures',
+          'title': 'Team fixtures',
+          'path': 'events/',
+          'icon': Icons.sports_soccer
+        },
+        {
+          'key': 'training',
+          'label': 'Training sessions',
+          'title': 'Training schedule',
+          'path': 'events/',
+          'icon': Icons.fitness_center
+        },
+        {
+          'key': 'announcements',
+          'label': 'Team notices',
+          'title': 'Sports team notices',
+          'path': 'announcements/',
+          'icon': Icons.campaign_outlined
+        },
+        {
+          'key': 'attendance',
+          'label': 'Training attendance',
+          'title': 'Team attendance',
+          'path': 'events/',
+          'icon': Icons.fact_check_outlined
+        },
+        {
+          'key': 'competitions',
+          'label': 'Competitions',
+          'title': 'Competitions',
+          'path': 'events/',
+          'icon': Icons.emoji_events_outlined
+        },
+        {
+          'key': 'player_coordination',
+          'label': 'Player coordination',
+          'icon': Icons.groups_outlined,
+          'comingSoon': true
+        },
+        {
+          'key': 'team_polls',
+          'label': 'Team selection polls',
+          'title': 'Team polls',
+          'path': 'polls/',
+          'icon': Icons.poll_outlined
+        },
       ],
       'events': [
-        {'key': 'event_schedule', 'label': 'Event schedule', 'title': 'Event schedule', 'path': 'events/', 'icon': Icons.event},
-        {'key': 'tasks', 'label': 'Planning tasks', 'title': 'Event planning tasks', 'path': 'tasks/', 'icon': Icons.task_alt_outlined},
-        {'key': 'budget', 'label': 'Budget', 'icon': Icons.account_balance_wallet_outlined, 'comingSoon': true},
-        {'key': 'attendance', 'label': 'Guest attendance', 'title': 'Event attendance', 'path': 'events/', 'icon': Icons.fact_check_outlined},
-        {'key': 'venue_selection', 'label': 'Venue selection', 'title': 'Venue selection poll', 'path': 'polls/', 'icon': Icons.place_outlined},
-        {'key': 'responsibilities', 'label': 'Responsibilities', 'title': 'Event responsibilities', 'path': 'tasks/', 'icon': Icons.checklist_outlined},
-        {'key': 'polls', 'label': 'Planning polls', 'title': 'Event polls', 'path': 'polls/', 'icon': Icons.poll_outlined},
+        {
+          'key': 'event_schedule',
+          'label': 'Event schedule',
+          'title': 'Event schedule',
+          'path': 'events/',
+          'icon': Icons.event
+        },
+        {
+          'key': 'tasks',
+          'label': 'Planning tasks',
+          'title': 'Event planning tasks',
+          'path': 'tasks/',
+          'icon': Icons.task_alt_outlined
+        },
+        {
+          'key': 'budget',
+          'label': 'Budget',
+          'icon': Icons.account_balance_wallet_outlined,
+          'comingSoon': true
+        },
+        {
+          'key': 'attendance',
+          'label': 'Guest attendance',
+          'title': 'Event attendance',
+          'path': 'events/',
+          'icon': Icons.fact_check_outlined
+        },
+        {
+          'key': 'venue_selection',
+          'label': 'Venue selection',
+          'title': 'Venue selection poll',
+          'path': 'polls/',
+          'icon': Icons.place_outlined
+        },
+        {
+          'key': 'responsibilities',
+          'label': 'Responsibilities',
+          'title': 'Event responsibilities',
+          'path': 'tasks/',
+          'icon': Icons.checklist_outlined
+        },
+        {
+          'key': 'polls',
+          'label': 'Planning polls',
+          'title': 'Event polls',
+          'path': 'polls/',
+          'icon': Icons.poll_outlined
+        },
       ],
     };
-    final rawTemplateId = '${template['id'] ?? group['group_type'] ?? 'community'}';
+    final rawTemplateId =
+        '${template['id'] ?? group['group_type'] ?? 'community'}';
     final templateId = switch (rawTemplateId) {
       'church' => 'religious',
       'general' => 'community',
@@ -753,7 +1179,9 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
                                 )
                               : Container(
                                   height: 72,
-                                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest,
                                   alignment: Alignment.center,
                                   child: const Icon(Icons.image_outlined),
                                 ),
@@ -779,12 +1207,15 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text('${group['name'] ?? 'Echo Group'}',
-                                  style: Theme.of(context).textTheme.titleLarge),
+                                  style:
+                                      Theme.of(context).textTheme.titleLarge),
                               const SizedBox(height: 4),
                               Text(templateName,
-                                  style: Theme.of(context).textTheme.labelLarge),
+                                  style:
+                                      Theme.of(context).textTheme.labelLarge),
                               const SizedBox(height: 4),
-                              Text('$visibilityLabel group · $memberCount members'),
+                              Text(
+                                  '$visibilityLabel group · $memberCount members'),
                             ],
                           ),
                         ),
@@ -811,27 +1242,31 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: visibleActions.map((item) => ActionChip(
-                      avatar: Icon(
-                        item['icon'] as IconData,
-                        size: 18,
-                        color: item['comingSoon'] == true
-                            ? Theme.of(context).colorScheme.onSurfaceVariant
-                            : null,
-                      ),
-                      label: Text(
-                        item['comingSoon'] == true
-                            ? '${item['label']} · Coming soon'
-                            : item['label'] as String,
-                      ),
-                      onPressed: item['comingSoon'] == true
-                          ? () => notice(context,
-                              '${item['label']} is planned for this group template and is not active yet.')
-                          : () => openWorkspace(
-                              item['title'] as String,
-                              item['path'] as String,
-                            ),
-                    )).toList(),
+                    children: visibleActions
+                        .map((item) => ActionChip(
+                              avatar: Icon(
+                                item['icon'] as IconData,
+                                size: 18,
+                                color: item['comingSoon'] == true
+                                    ? Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant
+                                    : null,
+                              ),
+                              label: Text(
+                                item['comingSoon'] == true
+                                    ? '${item['label']} · Coming soon'
+                                    : item['label'] as String,
+                              ),
+                              onPressed: item['comingSoon'] == true
+                                  ? () => notice(context,
+                                      '${item['label']} is planned for this group template and is not active yet.')
+                                  : () => openWorkspace(
+                                        item['title'] as String,
+                                        item['path'] as String,
+                                      ),
+                            ))
+                        .toList(),
                   ),
                   if (recentMessages != null)
                     Padding(
@@ -847,24 +1282,31 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
                       child: Text('Some group activity could not be loaded.',
-                          style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                          style: TextStyle(
+                              color: Theme.of(context).colorScheme.error)),
                     ),
-                  if (announcement.isNotEmpty || event.isNotEmpty || task.isNotEmpty) ...[
+                  if (announcement.isNotEmpty ||
+                      event.isNotEmpty ||
+                      task.isNotEmpty) ...[
                     const SizedBox(height: 20),
-                    Text('Group activity', style: Theme.of(context).textTheme.titleMedium),
+                    Text('Group activity',
+                        style: Theme.of(context).textTheme.titleMedium),
                     if (announcement.isNotEmpty)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.campaign_outlined),
-                        title: Text('${announcement['title'] ?? 'Announcement'}'),
-                        subtitle: Text('${announcement['body'] ?? ''}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                        title:
+                            Text('${announcement['title'] ?? 'Announcement'}'),
+                        subtitle: Text('${announcement['body'] ?? ''}',
+                            maxLines: 2, overflow: TextOverflow.ellipsis),
                       ),
                     if (event.isNotEmpty)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.event),
                         title: Text('${event['title'] ?? 'Upcoming event'}'),
-                        subtitle: Text('${event['location'] ?? ''} · ${dateLabel(event['start_at'])}'),
+                        subtitle: Text(
+                            '${event['location'] ?? ''} · ${dateLabel(event['start_at'])}'),
                       ),
                     if (task.isNotEmpty)
                       ListTile(
@@ -907,7 +1349,8 @@ class _GroupIntroductionSheetState extends State<GroupIntroductionSheet> {
 }
 
 class GroupIntroductionsPage extends StatefulWidget {
-  const GroupIntroductionsPage({super.key, required this.api, required this.group});
+  const GroupIntroductionsPage(
+      {super.key, required this.api, required this.group});
   final SankofaApi api;
   final Json group;
 
@@ -920,8 +1363,8 @@ class _GroupIntroductionsPageState extends State<GroupIntroductionsPage> {
   bool saving = false;
 
   Future<List<Json>> load() async {
-    final response = obj(await widget.api.request(
-        'groups/${widget.group['id']}/introductions/'));
+    final response = obj(await widget.api
+        .request('groups/${widget.group['id']}/introductions/'));
     return (response['results'] as List? ?? [])
         .map((value) => obj(value))
         .toList();
@@ -931,11 +1374,15 @@ class _GroupIntroductionsPageState extends State<GroupIntroductionsPage> {
     if (saving) return;
     await edit(
       context,
-      title: current == null ? 'Introduce yourself' : 'Update your introduction',
+      title:
+          current == null ? 'Introduce yourself' : 'Update your introduction',
       fields: [
-        Field('headline', 'Headline', initial: '${current?['headline'] ?? ''}', max: 100),
-        Field('introduction', 'A little about you', initial: '${current?['introduction'] ?? ''}', max: 1000, lines: 4),
-        Field('interests', 'Interests', initial: '${current?['interests'] ?? ''}', max: 500),
+        Field('headline', 'Headline',
+            initial: '${current?['headline'] ?? ''}', max: 100),
+        Field('introduction', 'A little about you',
+            initial: '${current?['introduction'] ?? ''}', max: 1000, lines: 4),
+        Field('interests', 'Interests',
+            initial: '${current?['interests'] ?? ''}', max: 500),
       ],
       save: (values) async {
         setState(() => saving = true);
@@ -984,7 +1431,8 @@ class _GroupIntroductionsPageState extends State<GroupIntroductionsPage> {
                     onPressed: saving
                         ? null
                         : () {
-                            final mine = rows.where((row) => row['is_mine'] == true);
+                            final mine =
+                                rows.where((row) => row['is_mine'] == true);
                             introduce(mine.isEmpty ? null : mine.first);
                           },
                     icon: const Icon(Icons.person_add_alt_1),
@@ -996,7 +1444,8 @@ class _GroupIntroductionsPageState extends State<GroupIntroductionsPage> {
                   if (rows.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(24),
-                      child: Text('No introductions yet. Be the first to say hello.'),
+                      child: Text(
+                          'No introductions yet. Be the first to say hello.'),
                     ),
                   ...rows.map((row) => Card(
                         child: ListTile(
@@ -1008,7 +1457,10 @@ class _GroupIntroductionsPageState extends State<GroupIntroductionsPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 if ('${row['headline'] ?? ''}'.isNotEmpty)
-                                  Text('${row['headline']}', style: Theme.of(context).textTheme.labelLarge),
+                                  Text('${row['headline']}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelLarge),
                                 const SizedBox(height: 4),
                                 Text('${row['introduction'] ?? ''}'),
                                 if ('${row['interests'] ?? ''}'.isNotEmpty) ...[
@@ -1021,7 +1473,9 @@ class _GroupIntroductionsPageState extends State<GroupIntroductionsPage> {
                           trailing: row['is_mine'] == true
                               ? const Icon(Icons.edit_outlined)
                               : null,
-                          onTap: row['is_mine'] == true ? () => introduce(row) : null,
+                          onTap: row['is_mine'] == true
+                              ? () => introduce(row)
+                              : null,
                         ),
                       )),
                 ],
@@ -1064,7 +1518,8 @@ class _GroupDetailsState extends State<GroupDetails> {
 
   Future<void> updateWorkspaceFeature(String feature, bool enabled) async {
     if (savingPreferences) return;
-    final sections = (group['enabled_sections'] as List? ?? []).cast<String>().toSet();
+    final sections =
+        (group['enabled_sections'] as List? ?? []).cast<String>().toSet();
     if (enabled) {
       sections.add(feature);
     } else {
@@ -1157,7 +1612,8 @@ class _GroupDetailsState extends State<GroupDetails> {
     final templateConfig = obj(group['template_config']);
     final optionalFeatures =
         (templateConfig['optional_features'] as List? ?? [])
-            .where((feature) => ['polls', 'audio_rooms', 'voice_discussions'].contains(feature))
+            .where((feature) =>
+                ['polls', 'audio_rooms', 'voice_discussions'].contains(feature))
             .cast<String>()
             .toList();
     final enabledSections =
@@ -1165,311 +1621,319 @@ class _GroupDetailsState extends State<GroupDetails> {
     final legacyDefaults = enabledSections.isEmpty &&
         ['church', 'general'].contains(group['group_type']);
     return Frame(
-        title: 'Group details',
-        child: PageList(
-          key: list,
-          api: widget.api,
-          path: '${path}members/',
-          header:
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Card(
-              color: Theme.of(c).colorScheme.secondaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(EchoSpace.lg),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        PhotoAvatar(
-                            api: widget.api,
-                            person: {...group, 'display_name': group['name']},
-                            size: 56),
-                        const SizedBox(width: EchoSpace.md),
-                        Expanded(
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                              Text('${group['name']}',
-                                  style: Theme.of(c).textTheme.headlineSmall),
-                              Text(owner
-                                  ? 'Group owner'
-                                  : admin
-                                      ? 'Admin'
-                                      : 'Member'),
-                            ])),
-                      ]),
-                      if ('${group['description'] ?? ''}'.isNotEmpty)
-                        Padding(
-                            padding: const EdgeInsets.only(top: EchoSpace.md),
-                            child: Text('${group['description']}')),
+      title: 'Group details',
+      child: PageList(
+        key: list,
+        api: widget.api,
+        path: '${path}members/',
+        header:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Card(
+            color: Theme.of(c).colorScheme.secondaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(EchoSpace.lg),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      PhotoAvatar(
+                          api: widget.api,
+                          person: {...group, 'display_name': group['name']},
+                          size: 56),
+                      const SizedBox(width: EchoSpace.md),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            Text('${group['name']}',
+                                style: Theme.of(c).textTheme.headlineSmall),
+                            Text(owner
+                                ? 'Group owner'
+                                : admin
+                                    ? 'Admin'
+                                    : 'Member'),
+                          ])),
                     ]),
-              ),
+                    if ('${group['description'] ?? ''}'.isNotEmpty)
+                      Padding(
+                          padding: const EdgeInsets.only(top: EchoSpace.md),
+                          child: Text('${group['description']}')),
+                  ]),
             ),
-            const SizedBox(height: EchoSpace.md),
-            const _GroupSectionTitle('Group workspace'),
-            Wrap(
-              spacing: EchoSpace.sm,
-              runSpacing: EchoSpace.xs,
-              children: [
+          ),
+          const SizedBox(height: EchoSpace.md),
+          const _GroupSectionTitle('Group workspace'),
+          Wrap(
+            spacing: EchoSpace.sm,
+            runSpacing: EchoSpace.xs,
+            children: [
+              _workspaceAction(
+                icon: Icons.chat_bubble_outline,
+                label: 'Chat',
+                onTap: () => go(c, groupChat(widget.api, group)),
+              ),
+              _workspaceAction(
+                icon: Icons.waving_hand_outlined,
+                label: 'Introductions',
+                onTap: () => go(
+                    c, GroupIntroductionsPage(api: widget.api, group: group)),
+              ),
+              if (enabledSections.contains('audio_rooms') ||
+                  enabledSections.contains('voice_discussions'))
                 _workspaceAction(
-                  icon: Icons.chat_bubble_outline,
-                  label: 'Chat',
-                  onTap: () => go(c, groupChat(widget.api, group)),
-                ),
-                _workspaceAction(
-                  icon: Icons.waving_hand_outlined,
-                  label: 'Introductions',
-                  onTap: () => go(c, GroupIntroductionsPage(api: widget.api, group: group)),
-                ),
-                if (enabledSections.contains('audio_rooms') ||
-                    enabledSections.contains('voice_discussions'))
-                  _workspaceAction(
-                    icon: Icons.mic_none,
-                    label: 'Voice rooms',
-                    onTap: () => go(
-                      c,
-                      GroupVoiceRoomsPage(api: widget.api, group: group),
-                    ),
+                  icon: Icons.mic_none,
+                  label: 'Voice rooms',
+                  onTap: () => go(
+                    c,
+                    GroupVoiceRoomsPage(api: widget.api, group: group),
                   ),
-                if (legacyDefaults || enabledSections.contains('announcements'))
-                  _workspaceAction(
-                    icon: Icons.campaign_outlined,
+                ),
+              if (legacyDefaults || enabledSections.contains('announcements'))
+                _workspaceAction(
+                  icon: Icons.campaign_outlined,
                   label: 'Noticeboard',
                   onTap: () => openWorkspace(
                     'Noticeboard',
                     '${path}announcements/',
                   ),
                 ),
-                if (legacyDefaults || enabledSections.contains('tasks') || enabledSections.contains('assignments'))
-                  _workspaceAction(
-                    icon: Icons.task_alt_outlined,
+              if (legacyDefaults ||
+                  enabledSections.contains('tasks') ||
+                  enabledSections.contains('assignments'))
+                _workspaceAction(
+                  icon: Icons.task_alt_outlined,
                   label: 'Tasks',
                   onTap: () => openWorkspace(
                     'Tasks',
                     '${path}tasks/',
                   ),
                 ),
-                if (legacyDefaults || enabledSections.contains('polls') || enabledSections.contains('team_polls'))
-                  _workspaceAction(
-                    icon: Icons.poll_outlined,
+              if (legacyDefaults ||
+                  enabledSections.contains('polls') ||
+                  enabledSections.contains('team_polls'))
+                _workspaceAction(
+                  icon: Icons.poll_outlined,
                   label: 'Polls',
                   onTap: () => openWorkspace(
                     'Polls',
                     '${path}polls/',
                   ),
                 ),
-                if (legacyDefaults || enabledSections.contains('events') || enabledSections.contains('event_schedule'))
-                  _workspaceAction(
-                    icon: Icons.event,
+              if (legacyDefaults ||
+                  enabledSections.contains('events') ||
+                  enabledSections.contains('event_schedule'))
+                _workspaceAction(
+                  icon: Icons.event,
                   label: 'Events',
                   onTap: () => openWorkspace(
                     'Events',
                     '${path}events/',
                   ),
                 ),
-                if (legacyDefaults || enabledSections.contains('library') || enabledSections.contains('documents'))
-                  _workspaceAction(
-                    icon: Icons.library_books_outlined,
+              if (legacyDefaults ||
+                  enabledSections.contains('library') ||
+                  enabledSections.contains('documents'))
+                _workspaceAction(
+                  icon: Icons.library_books_outlined,
                   label: 'Library',
                   onTap: () => openWorkspace(
                     'Library',
                     '${path}library/',
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: EchoSpace.md),
-            const _GroupSectionTitle('Notifications'),
+            ],
+          ),
+          const SizedBox(height: EchoSpace.md),
+          const _GroupSectionTitle('Notifications'),
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(vertical: 2),
+            title: const Text('Mute group notifications'),
+            subtitle:
+                const Text('Messages remain available in the group chat.'),
+            value: group['muted'] == true,
+            onChanged: savingPreferences
+                ? null
+                : (value) => updatePreference('muted', value),
+          ),
+          ListTile(
+            dense: true,
+            leading: const Icon(Icons.library_music_outlined),
+            title: const Text('Shared voice messages'),
+            onTap: () => go(
+                c,
+                Frame(
+                  title: 'Shared voice messages',
+                  child: PageList(
+                    api: widget.api,
+                    path: '${path}messages/?media=voice',
+                    empty: 'No shared voice messages',
+                    hint: 'Voice messages from this group will appear here.',
+                    tile: (message, _) => ListTile(
+                      leading: const Icon(Icons.play_circle_outline),
+                      title: Text(personName(obj(message['creator']))),
+                      subtitle: Text(relativeDateLabel(message['created_at'])),
+                      onTap: message['attachment'] is Map
+                          ? () => go(
+                              c,
+                              AttachmentPage(
+                                  api: widget.api,
+                                  attachment: obj(message['attachment'])))
+                          : null,
+                    ),
+                  ),
+                )),
+          ),
+          ListTile(
+            dense: true,
+            leading: const Icon(Icons.alarm_outlined),
+            title: const Text('Set group reminder'),
+            onTap: () => remindAbout(c, widget.api, 'group', group['id']),
+          ),
+          if (admin) ...[
+            const _GroupSectionTitle('Group permissions'),
+            if (optionalFeatures.isNotEmpty) ...[
+              const _GroupSectionTitle('Optional workspace sections'),
+              ...optionalFeatures.map((feature) => CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(feature
+                        .split('_')
+                        .map((part) => part.isEmpty
+                            ? part
+                            : '${part[0].toUpperCase()}${part.substring(1)}')
+                        .join(' ')),
+                    value: enabledSections.contains(feature),
+                    onChanged: savingPreferences
+                        ? null
+                        : (value) =>
+                            updateWorkspaceFeature(feature, value == true),
+                  )),
+            ],
             SwitchListTile(
               contentPadding: const EdgeInsets.symmetric(vertical: 2),
-              title: const Text('Mute group notifications'),
+              title: const Text('Only admins can send messages'),
               subtitle:
-                  const Text('Messages remain available in the group chat.'),
-              value: group['muted'] == true,
+                  const Text('Members can still read messages in this group.'),
+              value: group['admins_only_posting'] == true,
               onChanged: savingPreferences
                   ? null
-                  : (value) => updatePreference('muted', value),
+                  : (value) => updatePreference('admins_only_posting', value),
             ),
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.library_music_outlined),
-              title: const Text('Shared voice messages'),
-              onTap: () => go(
-                  c,
-                  Frame(
-                    title: 'Shared voice messages',
-                    child: PageList(
-                      api: widget.api,
-                      path: '${path}messages/?media=voice',
-                      empty: 'No shared voice messages',
-                      hint: 'Voice messages from this group will appear here.',
-                      tile: (message, _) => ListTile(
-                        leading: const Icon(Icons.play_circle_outline),
-                        title: Text(personName(obj(message['creator']))),
-                        subtitle:
-                            Text(relativeDateLabel(message['created_at'])),
-                        onTap: message['attachment'] is Map
-                            ? () => go(
-                                c,
-                                AttachmentPage(
-                                    api: widget.api,
-                                    attachment: obj(message['attachment'])))
-                            : null,
-                      ),
-                    ),
-                  )),
-            ),
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.alarm_outlined),
-              title: const Text('Set group reminder'),
-              onTap: () => remindAbout(c, widget.api, 'group', group['id']),
-            ),
-            if (admin) ...[
-              const _GroupSectionTitle('Group permissions'),
-              if (optionalFeatures.isNotEmpty) ...[
-                const _GroupSectionTitle('Optional workspace sections'),
-                ...optionalFeatures.map((feature) => CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(feature
-                          .split('_')
-                          .map((part) => part.isEmpty
-                              ? part
-                              : '${part[0].toUpperCase()}${part.substring(1)}')
-                          .join(' ')),
-                      value: enabledSections.contains(feature),
-                      onChanged: savingPreferences
-                          ? null
-                          : (value) => updateWorkspaceFeature(
-                              feature, value == true),
-                    )),
-              ],
-              SwitchListTile(
-                contentPadding: const EdgeInsets.symmetric(vertical: 2),
-                title: const Text('Only admins can send messages'),
-                subtitle: const Text(
-                    'Members can still read messages in this group.'),
-                value: group['admins_only_posting'] == true,
-                onChanged: savingPreferences
-                    ? null
-                    : (value) => updatePreference('admins_only_posting', value),
+            Wrap(spacing: 8, children: [
+              TextButton.icon(
+                onPressed: savingPhoto ? null : photo,
+                icon: const Icon(Icons.add_a_photo_outlined),
+                label: const Text('Change group photo'),
               ),
-              Wrap(spacing: 8, children: [
-                TextButton.icon(
-                  onPressed: savingPhoto ? null : photo,
-                  icon: const Icon(Icons.add_a_photo_outlined),
-                  label: const Text('Change group photo'),
+              if (group['avatar_url'] != null)
+                TextButton(
+                  onPressed: savingPhoto ? null : () => photo(remove: true),
+                  child: const Text('Remove photo'),
                 ),
-                if (group['avatar_url'] != null)
-                  TextButton(
-                    onPressed: savingPhoto ? null : () => photo(remove: true),
-                    child: const Text('Remove photo'),
-                  ),
-              ]),
-              TextButton.icon(
-                onPressed: () => go(
-                    c,
-                    PeoplePage(
-                        api: widget.api,
-                        select: (p) async {
-                          await widget.api.request('${path}invite/',
-                              method: 'POST', data: {'user_id': p['user_id']});
-                          list.currentState?.reload();
-                        })),
-                icon: const Icon(Icons.person_add_alt),
-                label: const Text('Invite a person'),
-              ),
-              TextButton.icon(
-                onPressed: () => go(
-                    c,
-                    GroupLinkPage(
-                        api: widget.api, groupId: group['id'] as String)),
-                icon: const Icon(Icons.link),
-                label: const Text('Manage invitation link'),
-              ),
-              TextButton(
-                onPressed: () =>
-                    edit(c, title: 'Edit group information', fields: [
-                  Field('name', 'Group name',
-                      max: 100, initial: group['name'] as String),
-                  Field('description', 'Description',
-                      max: 500,
-                      lines: 3,
-                      required: false,
-                      initial: '${group['description'] ?? ''}'),
-                ], save: (data) async {
-                  final changed = obj(await widget.api
-                      .request(path, method: 'PATCH', data: data));
-                  if (mounted) setState(() => group = changed);
-                }),
-                child: const Text('Edit group information'),
-              ),
-            ],
-            TextButton(
-              style: TextButton.styleFrom(
-                  foregroundColor: Theme.of(c).colorScheme.error),
-              onPressed: () async {
-                if (!await confirm(
-                        c,
-                        owner ? 'Delete group?' : 'Leave group?',
-                        owner
-                            ? 'The group and its messages will be removed.'
-                            : 'You will need an invitation to rejoin.',
-                        action: owner ? 'Delete group' : 'Leave group',
-                        destructive: true) ||
-                    !c.mounted) return;
-                await attempt(c, () async {
-                  await widget.api.request(owner ? path : '${path}leave/',
-                      method: owner ? 'DELETE' : 'POST');
-                  await widget.api
-                      .removeLocalList('${path}messages/?chronological=true');
-                  if (c.mounted) Navigator.pop(c);
-                });
-              },
-              child: Text(owner ? 'Delete group' : 'Leave group'),
+            ]),
+            TextButton.icon(
+              onPressed: () => go(
+                  c,
+                  PeoplePage(
+                      api: widget.api,
+                      select: (p) async {
+                        await widget.api.request('${path}invite/',
+                            method: 'POST', data: {'user_id': p['user_id']});
+                        list.currentState?.reload();
+                      })),
+              icon: const Icon(Icons.person_add_alt),
+              label: const Text('Invite a person'),
             ),
-            const _GroupSectionTitle('Members and administrators'),
-          ]),
-          tile: (m, reload) {
-            final role = m['role'];
-            final other = m['user_id'] != widget.api.userId && role != 'owner';
-            final changeRole = admin &&
-                other &&
-                m['accepted'] == true &&
-                (owner || role != 'admin');
-            final remove = admin && other && (owner || role != 'admin');
-            return ListTile(
-              leading: PhotoAvatar(api: widget.api, person: m),
-              title: Text(personName(m)),
-              subtitle: Text(m['accepted'] != true
-                  ? 'Invited'
-                  : switch (role) {
-                      'owner' => 'Owner',
-                      'admin' => 'Admin',
-                      _ => 'Member',
-                    }),
-              trailing: changeRole || remove
-                  ? PopupMenuButton<String>(
-                      tooltip: 'Manage ${personName(m)}',
-                      onSelected: (action) => manageMember(action, m, reload),
-                      itemBuilder: (_) => [
-                        if (changeRole)
-                          PopupMenuItem(
-                            value: role == 'admin' ? 'demote' : 'promote',
-                            child: Text(role == 'admin'
-                                ? 'Remove admin role'
-                                : 'Make admin'),
-                          ),
-                        if (remove)
-                          const PopupMenuItem(
-                              value: 'remove', child: Text('Remove member')),
-                      ],
-                    )
-                  : null,
-            );
-          },
-        ),
-      );
+            TextButton.icon(
+              onPressed: () => go(
+                  c,
+                  GroupLinkPage(
+                      api: widget.api, groupId: group['id'] as String)),
+              icon: const Icon(Icons.link),
+              label: const Text('Manage invitation link'),
+            ),
+            TextButton(
+              onPressed: () =>
+                  edit(c, title: 'Edit group information', fields: [
+                Field('name', 'Group name',
+                    max: 100, initial: group['name'] as String),
+                Field('description', 'Description',
+                    max: 500,
+                    lines: 3,
+                    required: false,
+                    initial: '${group['description'] ?? ''}'),
+              ], save: (data) async {
+                final changed = obj(await widget.api
+                    .request(path, method: 'PATCH', data: data));
+                if (mounted) setState(() => group = changed);
+              }),
+              child: const Text('Edit group information'),
+            ),
+          ],
+          TextButton(
+            style: TextButton.styleFrom(
+                foregroundColor: Theme.of(c).colorScheme.error),
+            onPressed: () async {
+              if (!await confirm(
+                      c,
+                      owner ? 'Delete group?' : 'Leave group?',
+                      owner
+                          ? 'The group and its messages will be removed.'
+                          : 'You will need an invitation to rejoin.',
+                      action: owner ? 'Delete group' : 'Leave group',
+                      destructive: true) ||
+                  !c.mounted) return;
+              await attempt(c, () async {
+                await widget.api.request(owner ? path : '${path}leave/',
+                    method: owner ? 'DELETE' : 'POST');
+                await widget.api
+                    .removeLocalList('${path}messages/?chronological=true');
+                if (c.mounted) Navigator.pop(c);
+              });
+            },
+            child: Text(owner ? 'Delete group' : 'Leave group'),
+          ),
+          const _GroupSectionTitle('Members and administrators'),
+        ]),
+        tile: (m, reload) {
+          final role = m['role'];
+          final other = m['user_id'] != widget.api.userId && role != 'owner';
+          final changeRole = admin &&
+              other &&
+              m['accepted'] == true &&
+              (owner || role != 'admin');
+          final remove = admin && other && (owner || role != 'admin');
+          return ListTile(
+            leading: PhotoAvatar(api: widget.api, person: m),
+            title: Text(personName(m)),
+            subtitle: Text(m['accepted'] != true
+                ? 'Invited'
+                : switch (role) {
+                    'owner' => 'Owner',
+                    'admin' => 'Admin',
+                    _ => 'Member',
+                  }),
+            trailing: changeRole || remove
+                ? PopupMenuButton<String>(
+                    tooltip: 'Manage ${personName(m)}',
+                    onSelected: (action) => manageMember(action, m, reload),
+                    itemBuilder: (_) => [
+                      if (changeRole)
+                        PopupMenuItem(
+                          value: role == 'admin' ? 'demote' : 'promote',
+                          child: Text(role == 'admin'
+                              ? 'Remove admin role'
+                              : 'Make admin'),
+                        ),
+                      if (remove)
+                        const PopupMenuItem(
+                            value: 'remove', child: Text('Remove member')),
+                    ],
+                  )
+                : null,
+          );
+        },
+      ),
+    );
   }
 }
 
@@ -1487,7 +1951,8 @@ class _GroupSectionTitle extends StatelessWidget {
 }
 
 class _GroupWorkspacePage extends StatefulWidget {
-  const _GroupWorkspacePage({required this.api, required this.title, required this.path});
+  const _GroupWorkspacePage(
+      {required this.api, required this.title, required this.path});
   final SankofaApi api;
   final String title;
   final String path;
@@ -1502,12 +1967,14 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
   String? error;
 
   String get kind {
-    final segments = widget.path.split('/').where((part) => part.isNotEmpty).toList();
+    final segments =
+        widget.path.split('/').where((part) => part.isNotEmpty).toList();
     return segments.length > 2 ? segments[2].split('?').first : '';
   }
 
   String get groupPath {
-    final segments = widget.path.split('/').where((part) => part.isNotEmpty).toList();
+    final segments =
+        widget.path.split('/').where((part) => part.isNotEmpty).toList();
     return segments.length > 1 ? 'groups/${segments[1]}/' : '';
   }
 
@@ -1570,14 +2037,18 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: Theme.of(dialogContext).colorScheme.primaryContainer,
+                      color:
+                          Theme.of(dialogContext).colorScheme.primaryContainer,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(Icons.campaign_rounded,
-                        color: Theme.of(dialogContext).colorScheme.onPrimaryContainer),
+                        color: Theme.of(dialogContext)
+                            .colorScheme
+                            .onPrimaryContainer),
                   ),
                   const SizedBox(width: 12),
-                  Expanded(child: Column(
+                  Expanded(
+                      child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text('New notice'),
@@ -1602,7 +2073,9 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
                 decoration: InputDecoration(
                   labelText: kind == 'polls'
                       ? 'Question'
-                      : kind == 'library' ? 'Resource title' : 'Title',
+                      : kind == 'library'
+                          ? 'Resource title'
+                          : 'Title',
                 ),
               ),
               if (kind != 'polls')
@@ -1611,7 +2084,9 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
                   minLines: 2,
                   maxLines: 4,
                   decoration: InputDecoration(
-                    labelText: kind == 'announcements' ? 'Announcement' : 'Description',
+                    labelText: kind == 'announcements'
+                        ? 'Announcement'
+                        : 'Description',
                   ),
                 ),
               if (kind == 'announcements') ...[
@@ -1628,18 +2103,22 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
                 const SizedBox(height: 8),
                 Container(
                   decoration: BoxDecoration(
-                    color: Theme.of(dialogContext).colorScheme.surfaceContainerLow,
+                    color:
+                        Theme.of(dialogContext).colorScheme.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   child: Column(children: [
                     SwitchListTile.adaptive(
                       contentPadding: EdgeInsets.zero,
                       secondary: const Icon(Icons.push_pin_outlined),
                       title: const Text('Pin this notice'),
-                      subtitle: const Text('Keep it at the top of the noticeboard'),
+                      subtitle:
+                          const Text('Keep it at the top of the noticeboard'),
                       value: pinNotice,
-                      onChanged: (value) => refreshDialog(() => pinNotice = value),
+                      onChanged: (value) =>
+                          refreshDialog(() => pinNotice = value),
                     ),
                     const Divider(height: 1),
                     SwitchListTile.adaptive(
@@ -1648,7 +2127,8 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
                       title: const Text('Allow comments'),
                       subtitle: const Text('Let members discuss this notice'),
                       value: allowNoticeComments,
-                      onChanged: (value) => refreshDialog(() => allowNoticeComments = value),
+                      onChanged: (value) =>
+                          refreshDialog(() => allowNoticeComments = value),
                     ),
                   ]),
                 ),
@@ -1663,7 +2143,8 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
                 ),
                 TextField(
                   controller: date,
-                  decoration: const InputDecoration(labelText: 'Due date and time (ISO 8601, optional)'),
+                  decoration: const InputDecoration(
+                      labelText: 'Due date and time (ISO 8601, optional)'),
                 ),
               ],
               if (kind == 'polls') ...[
@@ -1671,7 +2152,8 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
                   controller: options,
                   minLines: 3,
                   maxLines: 6,
-                  decoration: const InputDecoration(labelText: 'Options (one per line)'),
+                  decoration: const InputDecoration(
+                      labelText: 'Options (one per line)'),
                 ),
                 TextField(
                   controller: date,
@@ -1684,10 +2166,13 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
                   value: mode,
                   decoration: const InputDecoration(labelText: 'Voting type'),
                   items: const [
-                    DropdownMenuItem(value: 'single', child: Text('Single choice')),
-                    DropdownMenuItem(value: 'multiple', child: Text('Multiple choice')),
+                    DropdownMenuItem(
+                        value: 'single', child: Text('Single choice')),
+                    DropdownMenuItem(
+                        value: 'multiple', child: Text('Multiple choice')),
                   ],
-                  onChanged: (value) => refreshDialog(() => mode = value ?? 'single'),
+                  onChanged: (value) =>
+                      refreshDialog(() => mode = value ?? 'single'),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -1704,21 +2189,33 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
                     hintText: '2027-01-15T10:00:00Z',
                   ),
                 ),
-                TextField(controller: extra, decoration: const InputDecoration(labelText: 'Location or venue')),
+                TextField(
+                    controller: extra,
+                    decoration:
+                        const InputDecoration(labelText: 'Location or venue')),
               ],
               if (kind == 'library') ...[
-                TextField(controller: extra, decoration: const InputDecoration(labelText: 'External document link (optional if uploading)')),
+                TextField(
+                    controller: extra,
+                    decoration: const InputDecoration(
+                        labelText:
+                            'External document link (optional if uploading)')),
                 OutlinedButton.icon(
                   onPressed: () async {
                     final picked = await openFile();
-                    if (picked != null) refreshDialog(() => libraryFile = picked);
+                    if (picked != null)
+                      refreshDialog(() => libraryFile = picked);
                   },
                   icon: const Icon(Icons.attach_file),
-                  label: Text(libraryFile == null ? 'Choose document' : libraryFile!.name),
+                  label: Text(libraryFile == null
+                      ? 'Choose document'
+                      : libraryFile!.name),
                 ),
               ],
               if (kind == 'tasks' && groupMembers.isNotEmpty) ...[
-                const Align(alignment: AlignmentDirectional.centerStart, child: Text('Assign to members')),
+                const Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text('Assign to members')),
                 ...groupMembers.map((member) {
                   final id = '${member['user_id'] ?? member['id']}';
                   return CheckboxListTile(
@@ -1726,7 +2223,11 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
                     value: selectedAssignees.contains(id),
                     title: Text(personName(member)),
                     onChanged: (checked) => refreshDialog(() {
-                      if (checked == true) { selectedAssignees.add(id); } else { selectedAssignees.remove(id); }
+                      if (checked == true) {
+                        selectedAssignees.add(id);
+                      } else {
+                        selectedAssignees.remove(id);
+                      }
                     }),
                   );
                 }),
@@ -1734,21 +2235,33 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Create')),
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Create')),
           ],
         ),
       ),
     );
     if (accepted != true || !mounted) {
-      title.dispose(); description.dispose(); extra.dispose(); options.dispose(); date.dispose();
+      title.dispose();
+      description.dispose();
+      extra.dispose();
+      options.dispose();
+      date.dispose();
       return;
     }
     final headline = title.text.trim();
     final descriptionValue = description.text.trim();
     if (headline.isEmpty) {
       notice(context, 'Enter a title or question.');
-      title.dispose(); description.dispose(); extra.dispose(); options.dispose(); date.dispose();
+      title.dispose();
+      description.dispose();
+      extra.dispose();
+      options.dispose();
+      date.dispose();
       return;
     }
     final body = <String, dynamic>{};
@@ -1763,7 +2276,8 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
         });
         break;
       case 'tasks':
-        final priority = extra.text.trim().isEmpty ? 'normal' : extra.text.trim();
+        final priority =
+            extra.text.trim().isEmpty ? 'normal' : extra.text.trim();
         if (!['low', 'normal', 'high', 'urgent'].contains(priority)) {
           notice(context, 'Choose low, normal, high or urgent priority.');
           break;
@@ -1777,7 +2291,11 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
         });
         break;
       case 'polls':
-        final choices = options.text.split('\n').map((v) => v.trim()).where((v) => v.isNotEmpty).toList();
+        final choices = options.text
+            .split('\n')
+            .map((v) => v.trim())
+            .where((v) => v.isNotEmpty)
+            .toList();
         if (choices.length < 2) {
           notice(context, 'A poll needs at least two options.');
           break;
@@ -1815,7 +2333,11 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
         });
         break;
     }
-    title.dispose(); description.dispose(); extra.dispose(); options.dispose(); date.dispose();
+    title.dispose();
+    description.dispose();
+    extra.dispose();
+    options.dispose();
+    date.dispose();
     if (body.isEmpty || !mounted) return;
     setState(() => saving = true);
     try {
@@ -1824,7 +2346,8 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
         if (bytes.length > 25 * 1024 * 1024) {
           throw ApiException('Library files must be under 25 MB.');
         }
-        final mime = lookupMimeType(libraryFile!.name, headerBytes: bytes.take(32).toList()) ??
+        final mime = lookupMimeType(libraryFile!.name,
+                headerBytes: bytes.take(32).toList()) ??
             'application/octet-stream';
         await widget.api.upload(
           '${groupPath}library/',
@@ -1835,7 +2358,8 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
           fields: {'title': headline, 'description': descriptionValue},
         );
       } else {
-        await widget.api.request('${groupPath}${kind}/', method: 'POST', data: body);
+        await widget.api
+            .request('${groupPath}${kind}/', method: 'POST', data: body);
       }
       if (mounted) {
         notice(context, 'Added successfully.');
@@ -1849,7 +2373,8 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
   }
 
   Future<void> vote(Json poll) async {
-    final choices = (poll['options'] as List? ?? []).map((v) => obj(v)).toList();
+    final choices =
+        (poll['options'] as List? ?? []).map((v) => obj(v)).toList();
     final selected = <String>{};
     final chosen = await showDialog<List<String>>(
       context: context,
@@ -1865,15 +2390,23 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
                 title: Text('${option['label'] ?? ''}'),
                 onChanged: (checked) => refreshDialog(() {
                   if (poll['mode'] == 'single') selected.clear();
-                  if (checked == true) { selected.add(id); } else { selected.remove(id); }
+                  if (checked == true) {
+                    selected.add(id);
+                  } else {
+                    selected.remove(id);
+                  }
                 }),
               );
             }).toList(),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel')),
             FilledButton(
-              onPressed: selected.isEmpty ? null : () => Navigator.pop(dialogContext, selected.toList()),
+              onPressed: selected.isEmpty
+                  ? null
+                  : () => Navigator.pop(dialogContext, selected.toList()),
               child: const Text('Submit vote'),
             ),
           ],
@@ -1882,8 +2415,12 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
     );
     if (chosen == null || chosen.isEmpty) return;
     try {
-      await widget.api.request('${groupPath}polls/${poll['id']}/vote/', method: 'POST', data: {'option_ids': chosen});
-      if (mounted) { notice(context, 'Your vote was recorded.'); await load(); }
+      await widget.api.request('${groupPath}polls/${poll['id']}/vote/',
+          method: 'POST', data: {'option_ids': chosen});
+      if (mounted) {
+        notice(context, 'Your vote was recorded.');
+        await load();
+      }
     } catch (e) {
       if (mounted) notice(context, e);
     }
@@ -1896,7 +2433,10 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
         method: 'POST',
         data: {'status': status},
       );
-      if (mounted) { notice(context, 'Your response was saved.'); await load(); }
+      if (mounted) {
+        notice(context, 'Your response was saved.');
+        await load();
+      }
     } catch (e) {
       if (mounted) notice(context, e);
     }
@@ -1904,8 +2444,13 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
 
   Future<void> acknowledge(Json announcement) async {
     try {
-      await widget.api.request('${groupPath}announcements/${announcement['id']}/acknowledge/', method: 'POST');
-      if (mounted) { notice(context, 'Acknowledgement recorded.'); await load(); }
+      await widget.api.request(
+          '${groupPath}announcements/${announcement['id']}/acknowledge/',
+          method: 'POST');
+      if (mounted) {
+        notice(context, 'Acknowledgement recorded.');
+        await load();
+      }
     } catch (e) {
       if (mounted) notice(context, e);
     }
@@ -1913,7 +2458,8 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
 
   Future<void> updateTask(Json task, String status) async {
     try {
-      await widget.api.request('${groupPath}tasks/${task['id']}/', method: 'PATCH', data: {'status': status});
+      await widget.api.request('${groupPath}tasks/${task['id']}/',
+          method: 'PATCH', data: {'status': status});
       if (mounted) await load();
     } catch (e) {
       if (mounted) notice(context, e);
@@ -1922,22 +2468,25 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
 
   Widget itemCard(Json item) {
     final title = '${item['title'] ?? item['question'] ?? 'Group item'}';
-    final description = '${item['description'] ?? item['body'] ?? item['location'] ?? ''}';
+    final description =
+        '${item['description'] ?? item['body'] ?? item['location'] ?? ''}';
     if (kind == 'polls') {
-      final options = (item['options'] as List? ?? []).map((v) => obj(v)).toList();
-      return Card(child: Padding(
+      final options =
+          (item['options'] as List? ?? []).map((v) => obj(v)).toList();
+      return Card(
+          child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: Theme.of(context).textTheme.titleMedium),
           if (description.isNotEmpty) Text(description),
           const SizedBox(height: 8),
           ...options.map((option) => Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(children: [
-              Expanded(child: Text('${option['label'] ?? ''}')),
-              Text('${option['votes'] ?? 0}'),
-            ]),
-          )),
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(children: [
+                  Expanded(child: Text('${option['label'] ?? ''}')),
+                  Text('${option['votes'] ?? 0}'),
+                ]),
+              )),
           if (item['has_voted'] == true)
             const Align(
               alignment: Alignment.centerRight,
@@ -1946,7 +2495,8 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
           else if (item['is_closed'] != true)
             Align(
               alignment: Alignment.centerRight,
-              child: FilledButton.tonal(onPressed: () => vote(item), child: const Text('Vote')),
+              child: FilledButton.tonal(
+                  onPressed: () => vote(item), child: const Text('Vote')),
             ),
           Text(
             '${item['participation'] ?? 0} participants${item['anonymous'] == true ? ' · Anonymous' : ''}',
@@ -1957,24 +2507,34 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
     }
     if (kind == 'events') {
       final attendance = obj(item['attendance']);
-      return Card(child: Padding(
+      return Card(
+          child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: Theme.of(context).textTheme.titleMedium),
           if (description.isNotEmpty) Text(description),
-          Text('${dateLabel(item['start_at'])} · ${item['location'] ?? 'Location not set'}'),
-          Text('Going ${attendance['going'] ?? 0} · Maybe ${attendance['maybe'] ?? 0} · Not going ${attendance['not_going'] ?? 0}'),
+          Text(
+              '${dateLabel(item['start_at'])} · ${item['location'] ?? 'Location not set'}'),
+          Text(
+              'Going ${attendance['going'] ?? 0} · Maybe ${attendance['maybe'] ?? 0} · Not going ${attendance['not_going'] ?? 0}'),
           Wrap(spacing: 8, children: [
-            TextButton(onPressed: () => respondToEvent(item, 'going'), child: const Text('Going')),
-            TextButton(onPressed: () => respondToEvent(item, 'maybe'), child: const Text('Maybe')),
-            TextButton(onPressed: () => respondToEvent(item, 'not_going'), child: const Text('Can’t go')),
+            TextButton(
+                onPressed: () => respondToEvent(item, 'going'),
+                child: const Text('Going')),
+            TextButton(
+                onPressed: () => respondToEvent(item, 'maybe'),
+                child: const Text('Maybe')),
+            TextButton(
+                onPressed: () => respondToEvent(item, 'not_going'),
+                child: const Text('Can’t go')),
           ]),
         ]),
       ));
     }
     if (kind == 'tasks') {
       final status = '${item['status'] ?? 'pending'}';
-      return Card(child: ListTile(
+      return Card(
+          child: ListTile(
         leading: const Icon(Icons.task_alt_outlined),
         title: Text(title),
         subtitle: Text([
@@ -1995,17 +2555,25 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
       ));
     }
     if (kind == 'announcements') {
-      return Card(child: Padding(
+      return Card(
+          child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             const Icon(Icons.campaign_outlined),
             const SizedBox(width: 8),
-            Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
-            if (item['pinned'] == true) const Icon(Icons.push_pin_outlined, size: 18),
+            Expanded(
+                child: Text(title,
+                    style: Theme.of(context).textTheme.titleMedium)),
+            if (item['pinned'] == true)
+              const Icon(Icons.push_pin_outlined, size: 18),
           ]),
-          if (description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(description)),
-          if ('${item['link'] ?? ''}'.isNotEmpty) SelectableText('${item['link']}'),
+          if (description.isNotEmpty)
+            Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(description)),
+          if ('${item['link'] ?? ''}'.isNotEmpty)
+            SelectableText('${item['link']}'),
           Align(
             alignment: Alignment.centerRight,
             child: item['acknowledged_by_me'] == true
@@ -2018,7 +2586,8 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
         ]),
       ));
     }
-    return Card(child: ListTile(
+    return Card(
+        child: ListTile(
       leading: const Icon(Icons.library_books_outlined),
       title: Text(title),
       subtitle: description.isEmpty ? null : Text(description),
@@ -2028,7 +2597,8 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
             tooltip: 'Copy resource link',
             icon: const Icon(Icons.link_outlined),
             onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: '${item['external_link']}'));
+              await Clipboard.setData(
+                  ClipboardData(text: '${item['external_link']}'));
               if (mounted) notice(context, 'Resource link copied.');
             },
           ),
@@ -2056,59 +2626,68 @@ class _GroupWorkspacePageState extends State<_GroupWorkspacePage> {
 
   @override
   Widget build(BuildContext context) => Frame(
-    title: widget.title,
-    child: Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-        child: Row(children: [
-          Expanded(child: Text(
-            switch (kind) {
-              'announcements' => 'Important notices for this group.',
-              'tasks' => 'Work assigned and progress shared by members.',
-              'polls' => 'Share a question and collect group decisions.',
-              'events' => 'Upcoming activities and member attendance.',
-              'library' => 'Documents and useful resources shared with the group.',
-              _ => 'Group workspace',
-            },
-            style: Theme.of(context).textTheme.bodySmall,
-          )),
-          FilledButton.tonalIcon(
-            onPressed: saving ? null : createItem,
-            icon: saving
-                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.add),
-            label: const Text('Create'),
-          ),
-        ]),
-      ),
-      if (loading) const LinearProgressIndicator(),
-      if (error != null)
-        Padding(padding: const EdgeInsets.all(16), child: Column(children: [
-          Text(error!),
-          TextButton(onPressed: load, child: const Text('Try again')),
-        ])),
-      Expanded(child: RefreshIndicator(
-        onRefresh: load,
-        child: items.isEmpty && !loading
-            ? ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: const [
-                  SizedBox(height: 100),
-                  Center(child: Text('Nothing here yet')),
-                  SizedBox(height: 8),
-                  Center(child: Text('Create the first item for this group.')),
-                ],
-              )
-            : ListView.separated(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-                itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 4),
-                itemBuilder: (_, index) => itemCard(items[index]),
+        title: widget.title,
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Row(children: [
+              Expanded(
+                  child: Text(
+                switch (kind) {
+                  'announcements' => 'Important notices for this group.',
+                  'tasks' => 'Work assigned and progress shared by members.',
+                  'polls' => 'Share a question and collect group decisions.',
+                  'events' => 'Upcoming activities and member attendance.',
+                  'library' =>
+                    'Documents and useful resources shared with the group.',
+                  _ => 'Group workspace',
+                },
+                style: Theme.of(context).textTheme.bodySmall,
+              )),
+              FilledButton.tonalIcon(
+                onPressed: saving ? null : createItem,
+                icon: saving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.add),
+                label: const Text('Create'),
               ),
-      )),
-    ]),
-  );
+            ]),
+          ),
+          if (loading) const LinearProgressIndicator(),
+          if (error != null)
+            Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(children: [
+                  Text(error!),
+                  TextButton(onPressed: load, child: const Text('Try again')),
+                ])),
+          Expanded(
+              child: RefreshIndicator(
+            onRefresh: load,
+            child: items.isEmpty && !loading
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: const [
+                      SizedBox(height: 100),
+                      Center(child: Text('Nothing here yet')),
+                      SizedBox(height: 8),
+                      Center(
+                          child: Text('Create the first item for this group.')),
+                    ],
+                  )
+                : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                    itemCount: items.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 4),
+                    itemBuilder: (_, index) => itemCard(items[index]),
+                  ),
+          )),
+        ]),
+      );
 }
 
 class GroupLinkPage extends StatefulWidget {

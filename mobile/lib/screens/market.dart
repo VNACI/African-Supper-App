@@ -80,7 +80,9 @@ class _ListingPhotoPicker extends StatelessWidget {
       return;
     }
     final files = await ImagePicker().pickMultiImage(
-      imageQuality: 84, maxWidth: 1600, maxHeight: 1600,
+      imageQuality: 84,
+      maxWidth: 1600,
+      maxHeight: 1600,
     );
     if (files.isEmpty) return;
     selection.value = [...selection.value, ...files.take(remaining)];
@@ -90,8 +92,7 @@ class _ListingPhotoPicker extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      ValueListenableBuilder<List<XFile>>(
+  Widget build(BuildContext context) => ValueListenableBuilder<List<XFile>>(
         valueListenable: selection,
         builder: (context, files, _) {
           final scheme = Theme.of(context).colorScheme;
@@ -99,13 +100,15 @@ class _ListingPhotoPicker extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                Expanded(child: Column(
+                Expanded(
+                    child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Listing photos',
                         style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 2),
-                    Text('Add clear photos to help buyers understand your offer.',
+                    Text(
+                        'Add clear photos to help buyers understand your offer.',
                         style: Theme.of(context).textTheme.bodySmall),
                   ],
                 )),
@@ -160,7 +163,8 @@ class _ListingPhotoPicker extends StatelessWidget {
                   height: 116,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    itemCount: files.length + (files.length < maxPhotos ? 1 : 0),
+                    itemCount:
+                        files.length + (files.length < maxPhotos ? 1 : 0),
                     separatorBuilder: (_, __) =>
                         const SizedBox(width: EchoSpace.sm),
                     itemBuilder: (context, index) {
@@ -169,7 +173,8 @@ class _ListingPhotoPicker extends StatelessWidget {
                           width: 104,
                           child: OutlinedButton(
                             onPressed: () => choose(context),
-                            child: const Icon(Icons.add_photo_alternate_outlined),
+                            child:
+                                const Icon(Icons.add_photo_alternate_outlined),
                           ),
                         );
                       }
@@ -181,15 +186,15 @@ class _ListingPhotoPicker extends StatelessWidget {
                           child: Stack(fit: StackFit.expand, children: [
                             FutureBuilder<Uint8List>(
                               future: file.readAsBytes(),
-                              builder: (context, snapshot) =>
-                                  snapshot.hasData
-                                      ? Image.memory(snapshot.data!, fit: BoxFit.cover)
-                                      : Container(
-                                          color: scheme.surfaceContainerHigh,
-                                          child: const Center(
-                                            child: Icon(Icons.image_outlined),
-                                          ),
-                                        ),
+                              builder: (context, snapshot) => snapshot.hasData
+                                  ? Image.memory(snapshot.data!,
+                                      fit: BoxFit.cover)
+                                  : Container(
+                                      color: scheme.surfaceContainerHigh,
+                                      child: const Center(
+                                        child: Icon(Icons.image_outlined),
+                                      ),
+                                    ),
                             ),
                             Positioned(
                               top: 4,
@@ -251,114 +256,116 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
   final photoProgress = ValueNotifier<double?>(null);
   try {
     return await edit(c,
-      title: business != null
-          ? 'Post for ${business['name']}'
-          : p == null
-              ? 'Create listing'
-              : 'Edit listing',
-      description: currencies.isEmpty
-          ? 'Reconnect to choose a currency. You can prepare this listing on your phone.'
-          : 'Optional coordinates describe a public trading area and use two decimal places.',
-      header: _ListingPhotoPicker(
-        selection: photoSelection,
-        progress: photoProgress,
-        maxPhotos: (8 - existingImages).clamp(0, 8).toInt(),
-      ),
-      fieldGap: 9,
-      saveDraft: p == null && api.canOpenOffline
-          ? (fields) => api.saveListingDraft(scope, {
-                'submission_key': submission,
-                'fields': fields,
+        title: business != null
+            ? 'Post for ${business['name']}'
+            : p == null
+                ? 'Create listing'
+                : 'Edit listing',
+        description: currencies.isEmpty
+            ? 'Reconnect to choose a currency. You can prepare this listing on your phone.'
+            : 'Optional coordinates describe a public trading area and use two decimal places.',
+        header: _ListingPhotoPicker(
+          selection: photoSelection,
+          progress: photoProgress,
+          maxPhotos: (8 - existingImages).clamp(0, 8).toInt(),
+        ),
+        fieldGap: 9,
+        saveDraft: p == null && api.canOpenOffline
+            ? (fields) => api.saveListingDraft(scope, {
+                  'submission_key': submission,
+                  'fields': fields,
+                })
+            : null,
+        fields: [
+          Field('listing_type', 'What are you offering?',
+              initial: '${initial['listing_type'] ?? 'product'}',
+              options: const {'product': 'Product', 'service': 'Service'}),
+          Field('category', 'Category',
+              initial: '${initial['category'] ?? ''}',
+              required: false,
+              max: 60),
+          Field('title', 'Listing title', initial: '${initial['title'] ?? ''}'),
+          Field('description', 'Description',
+              initial: '${initial['description'] ?? ''}',
+              required: false,
+              max: 4000,
+              lines: 4),
+          Field('trading_area', 'Public trading area (optional)',
+              initial: '${initial['trading_area'] ?? ''}',
+              required: false,
+              max: 100),
+          Field('latitude', 'Approximate trading latitude (optional)',
+              initial: '${initial['latitude'] ?? ''}', required: false),
+          Field('longitude', 'Approximate trading longitude (optional)',
+              initial: '${initial['longitude'] ?? ''}', required: false),
+          Field('price', 'Price per item',
+              initial: '${initial['price'] ?? ''}',
+              type: const TextInputType.numberWithOptions(decimal: true),
+              validate: (v) => RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(v)
+                  ? null
+                  : 'Enter an amount with up to two decimals'),
+          Field('currency', 'Currency',
+              initial: initialCurrency ??
+                  (currencies.isEmpty ? '' : currencies.keys.first),
+              options: currencies),
+          Field('stock', 'Available quantity / booking slots',
+              initial: '${initial['stock'] ?? 1}',
+              type: TextInputType.number,
+              validate: (v) => int.tryParse(v) != null && int.parse(v) >= 0
+                  ? null
+                  : 'Enter a whole number, 0 or more'),
+          Field('is_published', 'Visibility',
+              initial: '${initial['is_published'] ?? false}',
+              options: const {
+                'false': 'Draft · only you',
+                'true': 'Published · marketplace'
               })
-          : null,
-      fields: [
-        Field('listing_type', 'What are you offering?',
-            initial: '${initial['listing_type'] ?? 'product'}',
-            options: const {'product': 'Product', 'service': 'Service'}),
-        Field('category', 'Category',
-            initial: '${initial['category'] ?? ''}',
-            required: false,
-            max: 60),
-        Field('title', 'Listing title', initial: '${initial['title'] ?? ''}'),
-        Field('description', 'Description',
-            initial: '${initial['description'] ?? ''}',
-            required: false,
-            max: 4000,
-            lines: 4),
-        Field('trading_area', 'Public trading area (optional)',
-            initial: '${initial['trading_area'] ?? ''}',
-            required: false,
-            max: 100),
-        Field('latitude', 'Approximate trading latitude (optional)',
-            initial: '${initial['latitude'] ?? ''}', required: false),
-        Field('longitude', 'Approximate trading longitude (optional)',
-            initial: '${initial['longitude'] ?? ''}', required: false),
-        Field('price', 'Price per item',
-            initial: '${initial['price'] ?? ''}',
-            type: const TextInputType.numberWithOptions(decimal: true),
-            validate: (v) => RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(v)
-                ? null
-                : 'Enter an amount with up to two decimals'),
-        Field('currency', 'Currency',
-            initial: initialCurrency ??
-                (currencies.isEmpty ? '' : currencies.keys.first),
-            options: currencies),
-        Field('stock', 'Available quantity / booking slots',
-            initial: '${initial['stock'] ?? 1}',
-            type: TextInputType.number,
-            validate: (v) => int.tryParse(v) != null && int.parse(v) >= 0
-                ? null
-                : 'Enter a whole number, 0 or more'),
-        Field('is_published', 'Visibility',
-            initial: '${initial['is_published'] ?? false}',
-            options: const {
-              'false': 'Draft · only you',
-              'true': 'Published · marketplace'
-            })
-      ], save: (d) async {
-    final savedListing = obj(await api.request(
-        'marketplace/listings/${p == null ? '' : '${p['id']}/'}',
-        method: p == null ? 'POST' : 'PATCH',
-        replayable: p == null && photoSelection.value.isEmpty,
-        data: {
-          ...d,
-          if (p == null) 'submission_key': submission,
-          if (business != null) 'business': business['id'],
-          'latitude': '${d['latitude']}'.trim().isEmpty ? null : d['latitude'],
-          'longitude':
-              '${d['longitude']}'.trim().isEmpty ? null : d['longitude'],
-          'stock': int.parse(d['stock']),
-          'is_published': d['is_published'] == 'true'
-        }));
-    final listingId = '${p?['id'] ?? savedListing['id'] ?? ''}';
-    if (photoSelection.value.isNotEmpty && listingId.isEmpty) {
-      throw ApiException('The listing was saved, but its photo upload could not start. Reopen the listing and add photos.');
-    }
-    for (final file in List<XFile>.of(photoSelection.value)) {
-      try {
-        await api.upload(
-          'marketplace/listings/$listingId/images/',
-          await file.readAsBytes(),
-          file.name,
-          file.mimeType ?? 'image/jpeg',
-          field: 'image',
-          responseTimeout: const Duration(seconds: 90),
-          onProgress: (value) => photoProgress.value = value,
-        );
-      } finally {
-        photoProgress.value = null;
+        ], save: (d) async {
+      final savedListing = obj(await api.request(
+          'marketplace/listings/${p == null ? '' : '${p['id']}/'}',
+          method: p == null ? 'POST' : 'PATCH',
+          replayable: p == null && photoSelection.value.isEmpty,
+          data: {
+            ...d,
+            if (p == null) 'submission_key': submission,
+            if (business != null) 'business': business['id'],
+            'latitude':
+                '${d['latitude']}'.trim().isEmpty ? null : d['latitude'],
+            'longitude':
+                '${d['longitude']}'.trim().isEmpty ? null : d['longitude'],
+            'stock': int.parse(d['stock']),
+            'is_published': d['is_published'] == 'true'
+          }));
+      final listingId = '${p?['id'] ?? savedListing['id'] ?? ''}';
+      if (photoSelection.value.isNotEmpty && listingId.isEmpty) {
+        throw ApiException(
+            'The listing was saved, but its photo upload could not start. Reopen the listing and add photos.');
       }
-      photoSelection.value = photoSelection.value
-          .where((item) => item.path != file.path)
-          .toList();
-    }
-    if (p == null && api.canOpenOffline) {
-      try {
-        await api.removeListingDraft(scope);
-      } catch (_) {
-        // The same submission key will recover the listing after a retry.
+      for (final file in List<XFile>.of(photoSelection.value)) {
+        try {
+          await api.upload(
+            'marketplace/listings/$listingId/images/',
+            await file.readAsBytes(),
+            file.name,
+            file.mimeType ?? 'image/jpeg',
+            field: 'image',
+            responseTimeout: const Duration(seconds: 90),
+            onProgress: (value) => photoProgress.value = value,
+          );
+        } finally {
+          photoProgress.value = null;
+        }
+        photoSelection.value = photoSelection.value
+            .where((item) => item.path != file.path)
+            .toList();
       }
-    }
+      if (p == null && api.canOpenOffline) {
+        try {
+          await api.removeListingDraft(scope);
+        } catch (_) {
+          // The same submission key will recover the listing after a retry.
+        }
+      }
     });
   } finally {
     photoSelection.dispose();
@@ -408,8 +415,8 @@ class _MarketState extends State<MarketPage> {
     try {
       final data = rows(await widget.api.request('businesses/'));
       if (mounted) {
-        setState(() => businesses =
-            data.where((b) => b['is_published'] == true).toList());
+        setState(() =>
+            businesses = data.where((b) => b['is_published'] == true).toList());
       }
     } catch (_) {
       // Listings remain available when storefront discovery is offline.
@@ -466,30 +473,44 @@ class _MarketState extends State<MarketPage> {
                                     Row(children: [
                                       CircleAvatar(
                                         radius: 18,
-                                        backgroundColor: Theme.of(c).colorScheme.surfaceContainerHighest,
+                                        backgroundColor: Theme.of(c)
+                                            .colorScheme
+                                            .surfaceContainerHighest,
                                         child: logo.isEmpty
-                                            ? const Icon(Icons.storefront, size: 18)
-                                            : ClipOval(child: _MarketImage(api: widget.api, path: logo, width: 36, height: 36)),
+                                            ? const Icon(Icons.storefront,
+                                                size: 18)
+                                            : ClipOval(
+                                                child: _MarketImage(
+                                                    api: widget.api,
+                                                    path: logo,
+                                                    width: 36,
+                                                    height: 36)),
                                       ),
                                       const SizedBox(width: EchoSpace.xs),
                                       Expanded(
                                         child: Text('${business['name']}',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: Theme.of(c).textTheme.labelLarge),
+                                            style: Theme.of(c)
+                                                .textTheme
+                                                .labelLarge),
                                       ),
                                     ]),
                                     const Spacer(),
-                                    Text('${business['follower_count'] ?? 0} followers',
-                                        style: Theme.of(c).textTheme.labelSmall),
+                                    Text(
+                                        '${business['follower_count'] ?? 0} followers',
+                                        style:
+                                            Theme.of(c).textTheme.labelSmall),
                                     SizedBox(
                                       height: 30,
                                       child: TextButton(
                                         onPressed: business['owner'] ==
                                                 widget.api.userId
                                             ? null
-                                            : () => attempt(c, () =>
-                                                toggleBusinessFollow(business)),
+                                            : () => attempt(
+                                                c,
+                                                () => toggleBusinessFollow(
+                                                    business)),
                                         child: Text(
                                             business['is_following'] == true
                                                 ? 'Following'
@@ -650,9 +671,8 @@ class _MarketState extends State<MarketPage> {
                             borderRadius: BorderRadius.circular(EchoSpace.md),
                           ),
                           child: Icon(Icons.shopping_bag_outlined,
-                              color: Theme.of(c)
-                                  .colorScheme
-                                  .onTertiaryContainer),
+                              color:
+                                  Theme.of(c).colorScheme.onTertiaryContainer),
                         ),
                         title: Text('${p['title']}',
                             style: Theme.of(c).textTheme.titleMedium),
@@ -718,16 +738,12 @@ class _ListingState extends State<ListingPage> {
       notice(context, 'This listing already has the maximum of 8 photos.');
       return;
     }
-    final files = await ImagePicker().pickMultiImage(
-        imageQuality: 85, maxWidth: 1600);
+    final files =
+        await ImagePicker().pickMultiImage(imageQuality: 85, maxWidth: 1600);
     for (final file in files.take(8 - existing)) {
-      await widget.api.upload(
-          'marketplace/listings/${widget.id}/images/',
-          await file.readAsBytes(),
-          file.name,
-          file.mimeType ?? 'image/jpeg',
-          field: 'image',
-          responseTimeout: const Duration(seconds: 90));
+      await widget.api.upload('marketplace/listings/${widget.id}/images/',
+          await file.readAsBytes(), file.name, file.mimeType ?? 'image/jpeg',
+          field: 'image', responseTimeout: const Duration(seconds: 90));
     }
     if (files.isNotEmpty) await load();
   }
@@ -741,7 +757,11 @@ class _ListingState extends State<ListingPage> {
         description:
             '${p!['title']} · ${widget.api.currency(p!['currency'])} ${p!['price']} ${p!['listing_type'] == 'service' ? 'per service booking' : 'each'}. This reserves availability. No payment is taken. The seller must accept.',
         fields: [
-          Field('quantity', p!['listing_type'] == 'service' ? 'Number of sessions / slots' : 'Quantity',
+          Field(
+              'quantity',
+              p!['listing_type'] == 'service'
+                  ? 'Number of sessions / slots'
+                  : 'Quantity',
               initial: '1',
               type: TextInputType.number,
               validate: (v) => int.tryParse(v) != null &&
@@ -775,8 +795,7 @@ class _ListingState extends State<ListingPage> {
                   ? const CircularProgressIndicator()
                   : TextButton(onPressed: load, child: Text(error!)))
           : ListView(padding: const EdgeInsets.all(24), children: [
-              if (p!['images'] is List &&
-                  (p!['images'] as List).isNotEmpty)
+              if (p!['images'] is List && (p!['images'] as List).isNotEmpty)
                 SizedBox(
                   height: 220,
                   child: ListView.separated(
@@ -788,21 +807,25 @@ class _ListingState extends State<ListingPage> {
                       final image = obj((p!['images'] as List)[index]);
                       return ClipRRect(
                         borderRadius: BorderRadius.circular(18),
-                        child: _MarketImage(api: widget.api, path: '${image['path']}',
-                            width: 260, height: 220, fit: BoxFit.cover),
+                        child: _MarketImage(
+                            api: widget.api,
+                            path: '${image['path']}',
+                            width: 260,
+                            height: 220,
+                            fit: BoxFit.cover),
                       );
                     },
                   ),
                 )
               else
                 Container(
-                  height: 140,
-                  decoration: BoxDecoration(
-                      color: Theme.of(c).colorScheme.tertiaryContainer,
-                      borderRadius: BorderRadius.circular(24)),
-                  child: Icon(Icons.storefront_outlined,
-                      size: 64,
-                      color: Theme.of(c).colorScheme.onTertiaryContainer)),
+                    height: 140,
+                    decoration: BoxDecoration(
+                        color: Theme.of(c).colorScheme.tertiaryContainer,
+                        borderRadius: BorderRadius.circular(24)),
+                    child: Icon(Icons.storefront_outlined,
+                        size: 64,
+                        color: Theme.of(c).colorScheme.onTertiaryContainer)),
               const SizedBox(height: 24),
               if (p!['business_name'] != null)
                 Padding(
@@ -815,7 +838,8 @@ class _ListingState extends State<ListingPage> {
               const SizedBox(height: EchoSpace.sm),
               Wrap(spacing: EchoSpace.xs, children: [
                 Chip(
-                  label: Text(p!['listing_type'] == 'service' ? 'Service' : 'Product'),
+                  label: Text(
+                      p!['listing_type'] == 'service' ? 'Service' : 'Product'),
                   visualDensity: VisualDensity.compact,
                 ),
                 if ('${p!['category'] ?? ''}'.isNotEmpty)
@@ -835,7 +859,9 @@ class _ListingState extends State<ListingPage> {
               const SizedBox(height: 16),
               Text('${p!['description']}', style: const TextStyle(height: 1.6)),
               const SizedBox(height: 16),
-              Text(p!['listing_type'] == 'service' ? '${p!['stock']} booking slots available' : '${p!['stock']} in stock'),
+              Text(p!['listing_type'] == 'service'
+                  ? '${p!['stock']} booking slots available'
+                  : '${p!['stock']} in stock'),
               if ('${p!['trading_area'] ?? ''}'.isNotEmpty)
                 Padding(
                     padding: const EdgeInsets.only(top: EchoSpace.xs),
@@ -845,7 +871,8 @@ class _ListingState extends State<ListingPage> {
                 OutlinedButton.icon(
                     onPressed: () => attempt(c, addPhotos),
                     icon: const Icon(Icons.add_photo_alternate_outlined),
-                    label: Text('Add photos · ${(p!['images'] as List?)?.length ?? 0}/8')),
+                    label: Text(
+                        'Add photos · ${(p!['images'] as List?)?.length ?? 0}/8')),
                 FilledButton(
                     onPressed: () => attempt(c, () async {
                           if (await listingForm(c, widget.api, p)) await load();
@@ -1040,8 +1067,11 @@ class _BusinessState extends State<BusinessesPage> {
                         if ('${b['cover_path'] ?? ''}'.isNotEmpty)
                           ClipRRect(
                             borderRadius: BorderRadius.circular(14),
-                            child: _MarketImage(api: widget.api, path: '${b['cover_path']}',
-                                height: 100, width: double.infinity,
+                            child: _MarketImage(
+                                api: widget.api,
+                                path: '${b['cover_path']}',
+                                height: 100,
+                                width: double.infinity,
                                 fit: BoxFit.cover),
                           ),
                         Row(children: [
@@ -1061,8 +1091,9 @@ class _BusinessState extends State<BusinessesPage> {
                                   ),
                           ),
                           const SizedBox(width: EchoSpace.md),
-                          Expanded(child: Text('${b['name']}',
-                              style: Theme.of(c).textTheme.titleLarge)),
+                          Expanded(
+                              child: Text('${b['name']}',
+                                  style: Theme.of(c).textTheme.titleLarge)),
                         ]),
                         if (b['category'] != null &&
                             '${b['category']}'.isNotEmpty)
@@ -1074,7 +1105,8 @@ class _BusinessState extends State<BusinessesPage> {
                           Text('Phone: ${b['phone']}'),
                         if (b['email'] != null && '${b['email']}'.isNotEmpty)
                           Text('Email: ${b['email']}'),
-                        if (b['website'] != null && '${b['website']}'.isNotEmpty)
+                        if (b['website'] != null &&
+                            '${b['website']}'.isNotEmpty)
                           Text('Website: ${b['website']}'),
                         if (b['rating']?['average'] != null)
                           Text(

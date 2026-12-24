@@ -55,7 +55,8 @@ class _GroupVoiceRoomsPageState extends State<GroupVoiceRoomsPage> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+            onPressed: () =>
+                Navigator.pop(dialogContext, controller.text.trim()),
             child: const Text('Start room'),
           ),
         ],
@@ -75,10 +76,11 @@ class _GroupVoiceRoomsPageState extends State<GroupVoiceRoomsPage> {
     } catch (error) {
       if (mounted) notice(context, error);
     } finally {
-      if (mounted) setState(() {
-        busy = false;
-        rooms = loadRooms();
-      });
+      if (mounted)
+        setState(() {
+          busy = false;
+          rooms = loadRooms();
+        });
     }
   }
 
@@ -139,16 +141,19 @@ class _GroupVoiceRoomsPageState extends State<GroupVoiceRoomsPage> {
                   if (active.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(24),
-                      child: Text('No active voice rooms. Start one when your group is ready.'),
+                      child: Text(
+                          'No active voice rooms. Start one when your group is ready.'),
                     ),
                   ...active.map((room) => Card(
                         child: ListTile(
-                          leading: const CircleAvatar(child: Icon(Icons.graphic_eq)),
+                          leading:
+                              const CircleAvatar(child: Icon(Icons.graphic_eq)),
                           title: Text('${room['title'] ?? 'Group voice room'}'),
                           subtitle: Text(
                             '${room['participant_count'] ?? 0} of ${room['max_participants'] ?? 4} members',
                           ),
-                          trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                          trailing:
+                              const Icon(Icons.arrow_forward_ios, size: 16),
                           onTap: busy ? null : () => enterRoom(room),
                         ),
                       )),
@@ -199,7 +204,9 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
     const turnUrl = String.fromEnvironment('ECHO_TURN_URL');
     const turnUser = String.fromEnvironment('ECHO_TURN_USERNAME');
     const turnCredential = String.fromEnvironment('ECHO_TURN_CREDENTIAL');
-    if (turnUrl.isNotEmpty && turnUser.isNotEmpty && turnCredential.isNotEmpty) {
+    if (turnUrl.isNotEmpty &&
+        turnUser.isNotEmpty &&
+        turnCredential.isNotEmpty) {
       servers.add({
         'urls': turnUrl,
         'username': turnUser,
@@ -241,8 +248,10 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
             // Ignore malformed frames; the server validates every signal.
           }
         },
-        onError: (_) => setStateIfMounted(() => failure = 'Voice connection lost. Rejoin the room.'),
-        onDone: () => setStateIfMounted(() => failure = 'Voice connection closed.'),
+        onError: (_) => setStateIfMounted(
+            () => failure = 'Voice connection lost. Rejoin the room.'),
+        onDone: () =>
+            setStateIfMounted(() => failure = 'Voice connection closed.'),
       );
       send({'action': 'join_group_voice_room', 'room_id': roomId});
       await Future<void>.delayed(const Duration(milliseconds: 250));
@@ -251,16 +260,18 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
       }
       if (mounted) setState(() => connecting = false);
     } catch (error) {
-      if (mounted) setState(() {
-        failure = 'Could not access the microphone or connect to the room.';
-        connecting = false;
-      });
+      if (mounted)
+        setState(() {
+          failure = 'Could not access the microphone or connect to the room.';
+          connecting = false;
+        });
       await leaveServer();
       if (mounted) notice(context, error);
     }
   }
 
-  void sendSignal(String targetId, String signalType, Map<String, dynamic> signal) {
+  void sendSignal(
+      String targetId, String signalType, Map<String, dynamic> signal) {
     send({
       'action': 'group_voice_signal',
       'room_id': roomId,
@@ -289,7 +300,8 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
     };
     peer.onConnectionState = (state) {
       if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
-        setStateIfMounted(() => failure = 'A member could not be reached. Check the network or TURN connection.');
+        setStateIfMounted(() => failure =
+            'A member could not be reached. Check the network or TURN connection.');
       }
     };
     return peer;
@@ -297,7 +309,8 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
 
   Future<void> createOffer(String userId) async {
     final peer = await peerFor(userId);
-    final offer = await peer.createOffer({'offerToReceiveAudio': 1, 'offerToReceiveVideo': 0});
+    final offer = await peer
+        .createOffer({'offerToReceiveAudio': 1, 'offerToReceiveVideo': 0});
     await peer.setLocalDescription(offer);
     sendSignal(userId, 'offer', {'sdp': offer.sdp, 'type': offer.type});
   }
@@ -322,7 +335,9 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
     }
     if (type != 'group.voice.signal') return;
     final senderId = '${payload['sender_id'] ?? ''}';
-    if (senderId.isEmpty || senderId == myId || payload['target_user_id'] != myId) return;
+    if (senderId.isEmpty ||
+        senderId == myId ||
+        payload['target_user_id'] != myId) return;
     final signal = obj(payload['signal']);
     final peer = await peerFor(senderId);
     switch (payload['signal_type']) {
@@ -332,9 +347,11 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
           signal['type'] as String?,
         ));
         await flushCandidates(senderId, peer);
-        final answer = await peer.createAnswer({'offerToReceiveAudio': 1, 'offerToReceiveVideo': 0});
+        final answer = await peer
+            .createAnswer({'offerToReceiveAudio': 1, 'offerToReceiveVideo': 0});
         await peer.setLocalDescription(answer);
-        sendSignal(senderId, 'answer', {'sdp': answer.sdp, 'type': answer.type});
+        sendSignal(
+            senderId, 'answer', {'sdp': answer.sdp, 'type': answer.type});
         break;
       case 'answer':
         await peer.setRemoteDescription(RTCSessionDescription(
@@ -359,7 +376,8 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
   }
 
   Future<void> flushCandidates(String userId, RTCPeerConnection peer) async {
-    for (final candidate in pendingCandidates.remove(userId) ?? const <RTCIceCandidate>[]) {
+    for (final candidate
+        in pendingCandidates.remove(userId) ?? const <RTCIceCandidate>[]) {
       await peer.addCandidate(candidate);
     }
   }
@@ -414,7 +432,8 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
               const Spacer(),
               CircleAvatar(
                 radius: 52,
-                child: Icon(Icons.graphic_eq, size: 52, color: Theme.of(context).colorScheme.primary),
+                child: Icon(Icons.graphic_eq,
+                    size: 52, color: Theme.of(context).colorScheme.primary),
               ),
               const SizedBox(height: 20),
               Text(
@@ -424,7 +443,9 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                connecting ? 'Connecting microphone and room…' : failure ?? 'You are connected. Speak naturally.',
+                connecting
+                    ? 'Connecting microphone and room…'
+                    : failure ?? 'You are connected. Speak naturally.',
                 textAlign: TextAlign.center,
               ),
               if (failure != null) ...[
@@ -444,7 +465,8 @@ class _GroupVoiceRoomCallPageState extends State<GroupVoiceRoomCallPage> {
                     label: Text(muted ? 'Unmute' : 'Mute'),
                   ),
                   FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+                    style: FilledButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.error),
                     onPressed: leaving ? null : leave,
                     icon: const Icon(Icons.call_end),
                     label: const Text('Leave room'),

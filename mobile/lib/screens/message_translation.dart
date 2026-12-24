@@ -103,15 +103,15 @@ class _TranslationSheetState extends State<_TranslationSheet> {
                     OutlinedButton(
                       onPressed: busy
                           ? null
-                          : () => translate(
-                              TranslateLanguage.english, TranslateLanguage.french),
+                          : () => translate(TranslateLanguage.english,
+                              TranslateLanguage.french),
                       child: const EchoLabel('English to French'),
                     ),
                     OutlinedButton(
                       onPressed: busy
                           ? null
-                          : () => translate(
-                              TranslateLanguage.french, TranslateLanguage.english),
+                          : () => translate(TranslateLanguage.french,
+                              TranslateLanguage.english),
                       child: const EchoLabel('French to English'),
                     ),
                   ]),

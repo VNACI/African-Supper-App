@@ -173,7 +173,8 @@ void main() {
       (tester) async {
     const device = MethodChannel('echo/device');
     final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(device, (_) async => <String, dynamic>{});
+    messenger.setMockMethodCallHandler(
+        device, (_) async => <String, dynamic>{});
     addTearDown(() => messenger.setMockMethodCallHandler(device, null));
     final api = SankofaApi(
       baseUrl: 'https://echo.test/api/v1/',

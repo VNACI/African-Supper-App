@@ -22,7 +22,8 @@ class EchoUpdates {
   bool _closed = false;
 
   void watch(Iterable<Json> items) {
-    final ids = items.map((item) => item['id']).whereType<String>().take(30).toSet();
+    final ids =
+        items.map((item) => item['id']).whereType<String>().take(30).toSet();
     if (_ids.length == ids.length && _ids.containsAll(ids)) return;
     _ids = ids;
     if (_ready) {
@@ -56,7 +57,9 @@ class EchoUpdates {
       try {
         final event = obj(jsonDecode(raw as String));
         final id = event['id'];
-        if (event['type'] == 'echo.changed' && id is String && _ids.contains(id)) {
+        if (event['type'] == 'echo.changed' &&
+            id is String &&
+            _ids.contains(id)) {
           onChanged(id);
         }
       } on FormatException {

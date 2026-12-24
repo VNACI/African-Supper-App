@@ -86,7 +86,8 @@ void main() {
     expect(calls, 1);
     api.dispose();
   });
-  test('retries safe reads after a failed connection and a warming server', () async {
+  test('retries safe reads after a failed connection and a warming server',
+      () async {
     var requests = 0;
     final api = SankofaApi(
       baseUrl: 'https://sankofa.test/api/v1/',
@@ -181,11 +182,15 @@ void main() {
     api.dispose();
   });
   test('decodes UTF-8 names and messages without a response charset', () async {
-    final api = SankofaApi(baseUrl: 'https://sankofa.test/api/v1/', client: MockClient((r) async => http.Response.bytes(utf8.encode('{"name":"Aminata · Demo","body":"Let’s meet 👋"}'), 200, headers: {'content-type': 'application/json'})));
+    final api = SankofaApi(
+        baseUrl: 'https://sankofa.test/api/v1/',
+        client: MockClient((r) async => http.Response.bytes(
+            utf8.encode('{"name":"Aminata · Demo","body":"Let’s meet 👋"}'),
+            200,
+            headers: {'content-type': 'application/json'})));
     final data = await api.request('profiles/me/');
     expect(data['name'], 'Aminata · Demo');
     expect(data['body'], 'Let’s meet 👋');
     api.dispose();
   });
-
 }

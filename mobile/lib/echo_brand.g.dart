@@ -32,7 +32,8 @@ abstract final class EchoWords {
   static const composePrompt = "What's on your mind? Let it Echo.";
   static const publishProgress = "Echoing...";
   static const publishSuccess = "Your Echo has been published successfully.";
-  static const publishFailure = "Unable to publish your Echo. Please try again.";
+  static const publishFailure =
+      "Unable to publish your Echo. Please try again.";
   static const saveDraft = "Save your Echo as a draft?";
   static const deletePrompt = "Are you sure you want to delete this Echo?";
   static const emptyProfile = "No Echoes yet.";

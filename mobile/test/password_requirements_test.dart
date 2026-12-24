@@ -10,15 +10,18 @@ import 'package:sankofa_connect/screens/auth.dart';
 
 void main() {
   test('checklist matches server rules for punctuation, case and length', () {
-    expect(passwordRequirementsError('Longer With Space 9'), contains('One symbol'));
+    expect(passwordRequirementsError('Longer With Space 9'),
+        contains('One symbol'));
     expect(passwordRequirementsError('NoSymbol123'), contains('One symbol'));
     expect(passwordRequirementsError('Ocean-Breeze-33!'), isNull);
     expect(passwordRequirementsError(' ${List.filled(129, 'a').join()}A1! '),
-      contains('No more than 128 characters'));
-    expect(passwordRequirementsError(' shortA1! '), contains('At least 10 characters'));
+        contains('No more than 128 characters'));
+    expect(passwordRequirementsError(' shortA1! '),
+        contains('At least 10 characters'));
   });
 
-  testWidgets('signup updates requirements and submits only when all pass', (tester) async {
+  testWidgets('signup updates requirements and submits only when all pass',
+      (tester) async {
     Json? payload;
     final api = SankofaApi(
       baseUrl: 'https://sankofa.test/api/v1/',
@@ -26,7 +29,9 @@ void main() {
         if (request.method == 'HEAD') return http.Response('', 200);
         expect(request.url.path, endsWith('/email/register/'));
         payload = obj(jsonDecode(request.body));
-        return http.Response('{"access":"a1","refresh":"r1","user":{"id":"u1","capabilities":{}}}', 201);
+        return http.Response(
+            '{"access":"a1","refresh":"r1","user":{"id":"u1","capabilities":{}}}',
+            201);
       }),
     );
     await tester.pumpWidget(MaterialApp(home: LoginPage(api: api)));
