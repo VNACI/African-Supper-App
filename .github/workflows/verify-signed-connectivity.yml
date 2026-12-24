@@ -58,10 +58,17 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Install Android build tools for signed APK verification
+        shell: bash
         run: |
-          if ! command -v sdkmanager >/dev/null 2>&1; then
-            export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/bin:$PATH"
-          fi
+          set -euo pipefail
+          sdkmanager_path=$(dirname "$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f -print -quit)")
+          test -x "$sdkmanager_path/sdkmanager"
+          {
+            echo "$sdkmanager_path"
+            echo "$ANDROID_HOME/platform-tools"
+            echo "$ANDROID_HOME/emulator"
+          } >> "$GITHUB_PATH"
+          export PATH="$sdkmanager_path:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           command -v sdkmanager
           sdkmanager --install "build-tools;36.0.0"
       - name: Start Android emulator and verify slow-network sign-in
