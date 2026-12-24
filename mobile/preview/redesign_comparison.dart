@@ -157,6 +157,25 @@ void main() {
         await tester.enterText(priceField, '125.00');
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
+        final visibility = find.byWidgetPredicate(
+          (widget) =>
+              widget is DropdownButtonFormField<String> &&
+              widget.decoration.labelText == 'Visibility',
+        );
+        final formScrollable = find
+            .ancestor(of: visibility, matching: find.byType(Scrollable))
+            .first;
+        await tester.scrollUntilVisible(
+          visibility,
+          200,
+          scrollable: formScrollable,
+          maxScrolls: 5,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(visibility);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Published · marketplace').last);
+        await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Save'));
         await tester.tap(find.text('Save'));
         await settle();
