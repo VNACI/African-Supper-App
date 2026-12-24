@@ -89,3 +89,11 @@ jobs:
                   print("PNG_DATA " + data[i:i+4096])
               print("SCREENSHOT_END")
           PY
+      - name: Upload visual comparison screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: echo-visual-comparison
+          path: ${{ runner.temp }}/echo-comparison/
+          if-no-files-found: warn
+          retention-days: 14
