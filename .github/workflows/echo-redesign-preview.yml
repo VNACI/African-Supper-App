@@ -8,6 +8,20 @@ on:
 permissions:
   contents: read
 jobs:
+  format-diagnostic:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.6'
+          channel: stable
+          cache: true
+      - name: Print exact Dart formatter diff
+        run: dart format --output=show lib/screens/market.dart | diff -u lib/screens/market.dart - || true
   compare:
     runs-on: ubuntu-latest
     env:
