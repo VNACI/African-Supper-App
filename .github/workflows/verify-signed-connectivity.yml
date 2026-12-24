@@ -20,17 +20,18 @@ jobs:
   signed-package:
     runs-on: ubuntu-latest
     permissions:
-      # GitHub exposes draft release assets only to repository collaborators able to publish.
-      contents: write
+      contents: read
+      actions: read
     steps:
-      - name: Retrieve the already signed private release by its verified digest
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Download the signed candidate produced by the release job
+        uses: actions/download-artifact@v4
+        with:
+          name: Echo-Android-candidate
+      - name: Verify the candidate APK checksum
         run: |
-          [[ "$APK_DIGEST" =~ ^[0-9a-f]{64}$ ]]
-          asset=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" | jq -er --arg digest "sha256:$APK_DIGEST" '[.[] | select(.draft) | .assets[] | select(.name == "app-release.apk" and .digest == $digest)][0].id')
-          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset" > app-release.apk
-          printf '%s  app-release.apk\n' "$APK_DIGEST" | sha256sum --check
+          set -euo pipefail
+          printf '%s  app-release.apk\\n' "$APK_DIGEST" | sha256sum --check
+          sha256sum --check SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: signed-candidate
@@ -42,7 +43,6 @@ jobs:
     permissions:
       contents: read
     env:
-      GH_TOKEN: ${{ github.token }}
       ECHO_API_BASE_URL: ${{ vars.ECHO_API_BASE_URL || 'https://sankofa-connect-api.onrender.com/api/v1/' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
