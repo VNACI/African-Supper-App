@@ -2,20 +2,23 @@
 
 import os
 from datetime import timedelta
+from io import BytesIO
 from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.files.base import ContentFile
 from django.utils import timezone
 
 from apps.contacts.models import Contact
 from apps.country_config.models import Country, Currency
 from apps.groups.models import Group, GroupMessage, Membership
-from apps.marketplace.models import Listing
+from apps.marketplace.models import Listing, ListingImage
 from apps.messaging.models import Conversation, Message, MessageStatus
 from apps.notifications.models import Notification, Reminder
 from apps.social.models import Comment, Like, Post
 from apps.stories.models import Story
+from PIL import Image, ImageDraw
 
 if (
     not settings.DEBUG
@@ -23,6 +26,48 @@ if (
     or os.environ.get("CI") != "true"
 ):
     raise RuntimeError("Preview fixtures may only run in disposable CI with test settings.")
+def preview_avatar(index):
+    backgrounds = [(225, 239, 230), (250, 231, 216), (246, 235, 205)]
+    shirts = [(30, 122, 95), (224, 101, 45), (184, 79, 31)]
+    image = Image.new("RGB", (128, 128), backgrounds[index % len(backgrounds)])
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((42, 14, 86, 62), fill=(112, 75, 54))
+    draw.rounded_rectangle(
+        (17, 66, 111, 148), radius=34, fill=shirts[index % len(shirts)]
+    )
+    output = BytesIO()
+    image.save(output, format="PNG")
+    return ContentFile(output.getvalue(), name=f"preview-avatar-{index}.png")
+
+
+def preview_listing_image(index):
+    backgrounds = [(246, 229, 205), (229, 238, 226), (245, 234, 208)]
+    accents = [(153, 91, 44), (224, 101, 45), (30, 122, 95)]
+    image = Image.new("RGB", (640, 480), backgrounds[index % len(backgrounds)])
+    draw = ImageDraw.Draw(image)
+    accent = accents[index % len(accents)]
+    if index == 0:
+        draw.arc((170, 55, 470, 310), 180, 360, fill=(91, 58, 36), width=22)
+        draw.rounded_rectangle((145, 180, 495, 405), radius=38, fill=accent)
+        for x in range(180, 480, 48):
+            draw.line((x, 195, x - 24, 390), fill=(226, 179, 118), width=8)
+    elif index == 1:
+        draw.rounded_rectangle((170, 155, 470, 420), radius=32, fill=accent)
+        draw.arc((225, 55, 415, 245), 180, 360, fill=(91, 58, 36), width=18)
+        draw.line((225, 170, 225, 80), fill=(91, 58, 36), width=14)
+        draw.line((415, 170, 415, 80), fill=(91, 58, 36), width=14)
+    else:
+        for x, y, radius, color in [
+            (220, 250, 90, (232, 83, 55)),
+            (360, 205, 85, (95, 148, 75)),
+            (430, 310, 75, (235, 180, 55)),
+        ]:
+            draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=color)
+    output = BytesIO()
+    image.save(output, format="PNG")
+    return ContentFile(output.getvalue(), name=f"preview-listing-{index}.png")
+
+
 User = get_user_model()
 currency = Currency.objects.create(code="SLE", name="Leone", symbol="Le")
 country = Country.objects.create(
@@ -47,6 +92,9 @@ for index, (name, handle, bio) in enumerate(
     profile.display_name, profile.username, profile.bio = name, handle, bio
     profile.profile_visibility = "contacts"
     profile.save()
+    profile.avatar.save(
+        f"preview-avatar-{index}.png", preview_avatar(index), save=True
+    )
     people.append(user)
 a, b, c = people
 for other in [b, c]:
@@ -84,7 +132,7 @@ Story.objects.create(
     audience="contacts",
     expires_at=timezone.now() + timedelta(hours=20),
 )
-for title, description, price, stock in [
+for index, (title, description, price, stock) in enumerate([
     (
         "Handwoven market basket",
         "A sturdy handwoven basket for everyday shopping. Made with care by a local craft maker.",
@@ -98,8 +146,8 @@ for title, description, price, stock in [
         "95.00",
         6,
     ),
-]:
-    Listing.objects.create(
+]):
+    listing = Listing.objects.create(
         owner=b,
         title=title,
         description=description,
@@ -107,6 +155,11 @@ for title, description, price, stock in [
         currency=currency,
         stock=stock,
         is_published=True,
+    )
+    ListingImage.objects.create(
+        listing=listing,
+        image=preview_listing_image(index),
+        position=0,
     )
 g = Group.objects.create(owner=a, name="Community Creators")
 for member in people:
