@@ -141,12 +141,12 @@ void main() {
         final titleField = find.byWidgetPredicate(
           (widget) =>
               widget is TextField &&
-              widget.decoration.labelText == 'Listing title',
+              widget.decoration?.labelText == 'Listing title',
         );
         final priceField = find.byWidgetPredicate(
           (widget) =>
               widget is TextField &&
-              widget.decoration.labelText == 'Price per item',
+              widget.decoration?.labelText == 'Price per item',
         );
         await tester.ensureVisible(titleField);
         await tester.enterText(titleField, 'Preview image listing');
