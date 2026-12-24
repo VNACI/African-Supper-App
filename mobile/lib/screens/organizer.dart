@@ -426,6 +426,7 @@ class _RemindersState extends State<RemindersPage> {
   Widget build(BuildContext c) => Frame(
       title: 'Afri Remind',
       fab: FloatingActionButton.extended(
+          heroTag: 'echo-organizer-reminder-fab',
           onPressed: () => form(),
           icon: const Icon(Icons.add_alarm),
           label: const Text('Set reminder')),
