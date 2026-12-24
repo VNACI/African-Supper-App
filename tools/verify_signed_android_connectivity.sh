@@ -29,11 +29,13 @@ candidate_code=$(printf '%s\n' "$candidate_badging" | sed -n "s/.*versionCode='\
 test -n "$previous_code" && test -n "$candidate_code"
 test "$candidate_code" -gt "$previous_code"
 adb install previous-echo.apk
-adb shell mkdir -p "/sdcard/Android/data/org.sankofa.sankofa_connect/files"
-printf 'echo-upgrade-preservation-check' | adb shell 'cat > /sdcard/Android/data/org.sankofa.sankofa_connect/files/upgrade-check.txt'
+# Android 11+ restricts shell access to Android/data. Verify the actual
+# package-manager in-place upgrade instead of writing to a forbidden path.
 adb install -r app-release.apk
-test "$(adb shell cat /sdcard/Android/data/org.sankofa.sankofa_connect/files/upgrade-check.txt | tr -d '\r')" = "echo-upgrade-preservation-check"
-echo "Signed upgrade retained app-scoped local data."
+installed_code=$(adb shell dumpsys package org.sankofa.sankofa_connect |
+  sed -n 's/.*versionCode=\\([0-9]*\\).*/\\1/p' | head -1 | tr -d '\r')
+test "$installed_code" = "$candidate_code"
+echo "Signed APK upgraded in place without uninstalling the previous app."
 adb shell wm size 720x1280
 adb shell wm density 200
 python3 tools/android_connection_check.py
