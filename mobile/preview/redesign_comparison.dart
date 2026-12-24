@@ -232,10 +232,10 @@ void main() {
           await settle();
           await capture('group-workspace');
         }
-        await tester.pageBack();
+        await popPage();
         await settle();
       } else {
-        await tester.pageBack();
+        await popPage();
         await settle();
       }
     }
