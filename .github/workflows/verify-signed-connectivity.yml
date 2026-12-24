@@ -42,6 +42,7 @@ jobs:
     needs: signed-package
     permissions:
       contents: read
+      actions: read
     env:
       ECHO_API_BASE_URL: ${{ vars.ECHO_API_BASE_URL || 'https://sankofa-connect-api.onrender.com/api/v1/' }}
     runs-on: ubuntu-latest
