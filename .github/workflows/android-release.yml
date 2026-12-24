@@ -8,6 +8,8 @@ on:
       - tools/echo_brand.py
       - .github/workflows/android-release.yml
       - .github/workflows/verify-signed-connectivity.yml
+      - tools/android_connection_check.py
+      - tools/verify_signed_android_connectivity.sh
   workflow_dispatch:
     inputs:
       verify_connectivity:
