@@ -196,15 +196,14 @@ void main() {
           await tester.tap(find.text('SEE GROUP CHAT'));
           await settle();
           await capture('group-workspace');
-          await tester.pageBack();
-          await settle();
         }
+        await tester.pageBack();
+        await settle();
       } else {
         await tester.pageBack();
         await settle();
       }
     }
-    if (find.text('Create group').evaluate().isNotEmpty) {
     if (find.text('Create group').evaluate().isNotEmpty) {
       await tester.tap(find.text('Create group').first);
       await settle();
