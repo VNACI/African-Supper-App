@@ -89,14 +89,22 @@ jobs:
             -gpu swiftshader_indirect -memory 3072 -cores 2 \
             -netspeed edge -netdelay 300 > emulator.log 2>&1 &
           emulator_pid=$!
-          trap 'adb logcat -d > emulator-logcat.txt 2>&1 || true; adb emu kill >/dev/null 2>&1 || true; tail -100 emulator.log' EXIT
-          adb start-server
+          trap 'timeout 10s adb logcat -d > emulator-logcat.txt 2>&1 || true; timeout 10s adb emu kill >/dev/null 2>&1 || true; tail -100 emulator.log' EXIT
+          timeout 20s adb start-server
+          if ! timeout 180s adb -s emulator-5554 wait-for-device; then
+            echo "::error::Android emulator did not become available within 180 seconds."
+            tail -150 emulator.log
+            exit 1
+          fi
           booted=false
           for attempt in $(seq 1 90); do
-            if adb -s emulator-5554 get-state >/dev/null 2>&1 && \
-               [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
-              booted=true
-              break
+            state=$(timeout 5s adb -s emulator-5554 get-state 2>/dev/null || true)
+            if [ "$state" = "device" ]; then
+              completed=$(timeout 5s adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+              if [ "$completed" = "1" ]; then
+                booted=true
+                break
+              fi
             fi
             if ! kill -0 "$emulator_pid" 2>/dev/null; then
               echo "::error::Android emulator exited before boot completed."
@@ -106,16 +114,16 @@ jobs:
             sleep 2
           done
           if [ "$booted" != true ]; then
-            echo "::error::Android emulator did not finish booting within 180 seconds."
+            echo "::error::Android emulator did not finish booting within the boot-check window."
             tail -150 emulator.log
             exit 1
           fi
-          adb shell input keyevent 82
-          adb shell settings put global window_animation_scale 0
-          adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
-          adb shell wm size 720x1280
-          adb shell wm density 200
+          timeout 15s adb shell input keyevent 82
+          timeout 15s adb shell settings put global window_animation_scale 0
+          timeout 15s adb shell settings put global transition_animation_scale 0
+          timeout 15s adb shell settings put global animator_duration_scale 0
+          timeout 15s adb shell wm size 720x1280
+          timeout 15s adb shell wm density 200
           bash tools/verify_signed_android_connectivity.sh
       - name: Retain verified package for device testing
         uses: actions/upload-artifact@v4
