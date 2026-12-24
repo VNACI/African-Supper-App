@@ -188,7 +188,8 @@ Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
                                                 .textTheme
                                                 .headlineSmall
                                                 ?.copyWith(
-                                                    fontWeight: FontWeight.w700),
+                                                  fontWeight: FontWeight.w700,
+                                                ),
                                           ),
                                           const SizedBox(height: EchoSpace.sm),
                                           Text(
