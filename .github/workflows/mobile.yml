@@ -32,7 +32,8 @@ jobs:
           python-version: '3.13'
       - run: python3 ../tools/echo_brand.py --check
       - run: flutter pub get
-      - run: dart format lib test
+      - name: Check Dart formatting without modifying source files
+        run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - name: Prepare web platform
@@ -58,7 +59,24 @@ jobs:
             echo 'The deployed PWA bundle is already current.'
           else
             git -C .. commit -m 'Publish latest Echo Flutter PWA bundle [skip ci]'
-            git -C .. push
+            pushed=false
+            for attempt in 1 2 3 4; do
+              git -C .. fetch origin main
+              if ! git -C .. rebase origin/main; then
+                git -C .. rebase --abort || true
+                echo "::error::PWA publish could not safely rebase onto the latest main branch."
+                exit 1
+              fi
+              if git -C .. push origin HEAD:main; then
+                pushed=true
+                break
+              fi
+              if [ "$attempt" -lt 4 ]; then
+                echo "PWA publish push raced with another main commit; retrying ($attempt/4)."
+                sleep $((attempt * 5))
+              fi
+            done
+            test "$pushed" = true
           fi
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch' && inputs.upload_artifacts
