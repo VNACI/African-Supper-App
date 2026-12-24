@@ -79,7 +79,7 @@ def cleanup(email, password):
         if token:
             headers["Authorization"] = "Bearer " + token
         request = Request(BASE + path, data=json.dumps(data).encode(), headers=headers)
-        with urlopen(request, timeout=100) as r:
+        with urlopen(request, timeout=180) as r:
             return json.loads(r.read() or b"{}")
 
     try:
@@ -87,11 +87,13 @@ def cleanup(email, password):
             "auth/email/login/",
             {"email": email, "password": password, "device_id": uuid.uuid4().hex, "platform": "android"},
         )
+        post("auth/account/deactivate/", {"password": password}, session["access"])
     except HTTPError as error:
-        if error.code in (400, 401):
-            return
-        raise
-    post("auth/account/deactivate/", {"password": password}, session["access"])
+        if error.code not in (400, 401, 404):
+            print("::warning::Synthetic connectivity-test account cleanup returned an HTTP error.", flush=True)
+    except Exception:
+        # Cleanup must never replace the actual connectivity-test failure.
+        print("::warning::Synthetic connectivity-test account cleanup could not be completed.", flush=True)
 
 
 def main():
@@ -126,7 +128,7 @@ def main():
                     *headers,
                     "--data-binary",
                     "@-",
-                    "https://echo-app-guide.lunarguide1.chatgpt.site/api/v1/" + path,
+                    BASE + path,
                 ],
                 input=json.dumps(data).encode(),
                 capture_output=True,
