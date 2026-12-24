@@ -12,6 +12,8 @@ import 'package:sankofa_connect/screens/community.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  const isBaseline = bool.fromEnvironment('ECHO_VISUAL_BASELINE');
+
   testWidgets('render Echo against the same disposable Django fixtures',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -124,13 +126,14 @@ void main() {
     await settle();
     await tester.tap(find.byType(NavigationDestination).at(2));
     await capture('marketplace');
-    if (find.text('Handwoven market basket').evaluate().isNotEmpty) {
+    if (!isBaseline &&
+        find.text('Handwoven market basket').evaluate().isNotEmpty) {
       await tester.tap(find.text('Handwoven market basket').first);
       await capture('product-details');
       await tester.pageBack();
       await settle();
     }
-    if (find.text('Sell something').evaluate().isNotEmpty) {
+    if (!isBaseline && find.text('Sell something').evaluate().isNotEmpty) {
       await tester.tap(find.text('Sell something').first);
       await settle();
       await capture('listing-create');
@@ -189,16 +192,19 @@ void main() {
       await settle();
       if (find.text('SEE GROUP CHAT').evaluate().isNotEmpty) {
         await capture('group-introduction');
-        await tester.tap(find.text('SEE GROUP CHAT'));
-        await settle();
-        await capture('group-workspace');
-        await tester.pageBack();
-        await settle();
+        if (!isBaseline) {
+          await tester.tap(find.text('SEE GROUP CHAT'));
+          await settle();
+          await capture('group-workspace');
+          await tester.pageBack();
+          await settle();
+        }
       } else {
         await tester.pageBack();
         await settle();
       }
     }
+    if (find.text('Create group').evaluate().isNotEmpty) {
     if (find.text('Create group').evaluate().isNotEmpty) {
       await tester.tap(find.text('Create group').first);
       await settle();
