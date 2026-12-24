@@ -457,7 +457,7 @@ Future<bool> listingForm(
         for (final file in List<XFile>.of(photoSelection.value)) {
           try {
             final bytes = await file.readAsBytes();
-            await api.upload(
+            final uploaded = obj(await api.upload(
               'marketplace/listings/$listingId/images/',
               bytes,
               file.name,
@@ -465,7 +465,18 @@ Future<bool> listingForm(
               field: 'image',
               responseTimeout: const Duration(seconds: 90),
               onProgress: (value) => photoProgress.value = value,
-            );
+            ));
+            // A successful HTTP response is not enough: the API must confirm
+            // that it created an image record for this exact listing.
+            final imageId = '${uploaded['id'] ?? ''}';
+            final imagePath = '${uploaded['path'] ?? ''}';
+            if (imageId.isEmpty ||
+                imagePath != 'marketplace/listings/$listingId/images/$imageId/') {
+              throw ApiException(
+                'The listing was saved, but the server did not confirm the photo. Your photo is still selected; retry the upload.',
+              );
+            }
+            debugPrint('LISTING_IMAGE_UPLOAD_VERIFIED: $imageId');
           } finally {
             photoProgress.value = null;
           }
