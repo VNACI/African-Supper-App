@@ -52,7 +52,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           p = Path('android/app/src/main/AndroidManifest.xml')
-          s = p.read_text().replace('<application', '<uses-permission android:name="android.permission.INTERNET" /><uses-permission android:name="android.permission.RECORD_AUDIO" /><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /><uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" /><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /><uses-permission android:name="android.permission.READ_CONTACTS" />\n    <application android:allowBackup="false"')
+          s = p.read_text().replace('<application', '<uses-permission android:name="android.permission.INTERNET" /><uses-permission android:name="android.permission.RECORD_AUDIO" /><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /><uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" /><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /><uses-permission android:name="android.permission.READ_CONTACTS" />\\n    <application android:allowBackup="false"')
           s = s.replace('</application>', '<meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" /><meta-data android:name="firebase_analytics_collection_enabled" android:value="false" /></application>')
           s = s.replace('</activity>', """
               <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
@@ -152,9 +152,9 @@ jobs:
           apk=build/app/outputs/flutter-apk/app-release.apk
           aligned="$RUNNER_TEMP/sankofa-aligned.apk"
           "$tools/zipalign" -f -P 16 4 "$apk" "$aligned"
-          "$tools/apksigner" sign \
-            --ks "$SANKOFA_KEYSTORE" --ks-key-alias sankofa-release \
-            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEYSTORE_PASSWORD \
+          "$tools/apksigner" sign \\
+            --ks "$SANKOFA_KEYSTORE" --ks-key-alias sankofa-release \\
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEYSTORE_PASSWORD \\
             --out "$apk" "$aligned"
           "$tools/zipalign" -c -P 16 4 "$apk"
           "$tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/sankofa-signature.txt"
@@ -175,7 +175,7 @@ jobs:
           info = (Path(os.environ['RUNNER_TEMP']) / 'sankofa-manifest.txt').read_text()
           brand = json.loads(Path('assets/branding/echo.json').read_text())
           assert f"application-label:'{brand['name']}'" in info
-          icons = re.findall(r"application-icon-(\d+):'([^']+)'", info)
+          icons = re.findall(r"application-icon-(\\d+):'([^']+)'", info)
           assert icons, "APK launcher icon was not resolved"
           with zipfile.ZipFile('build/app/outputs/flutter-apk/app-release.apk') as apk:
               for density, path in icons:
@@ -213,19 +213,22 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: read
-      contents: read
+      contents: write
     steps:
       - name: Download the emulator-verified candidate
         uses: actions/download-artifact@v4
         with:
           name: Echo-Android-candidate
-      - name: Publish the verified APK as a downloadable workflow artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Echo-Android-verified
-          path: |
-            app-release.apk
-            SHA256SUMS
-            signature.txt
-          compression-level: 0
-          retention-days: 90
+      - name: Publish the verified APK as a direct GitHub Release download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -s app-release.apk
+          sha256sum --check SHA256SUMS
+          tag="echo-android-${GITHUB_SHA:0:12}"
+          gh release create "$tag" app-release.apk SHA256SUMS signature.txt \\
+            --repo "$GITHUB_REPOSITORY" \\
+            --title "Echo Android build $GITHUB_RUN_NUMBER" \\
+            --notes "Signed Echo Android APK. This release was published only after Flutter analysis/tests, APK signature and checksum verification, and the slow-network Android emulator sign-in test passed. Download app-release.apk directly to install." \\
+            --latest
