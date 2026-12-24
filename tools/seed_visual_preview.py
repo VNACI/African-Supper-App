@@ -26,15 +26,15 @@ if (
     or os.environ.get("CI") != "true"
 ):
     raise RuntimeError("Preview fixtures may only run in disposable CI with test settings.")
+
+
 def preview_avatar(index):
     backgrounds = [(225, 239, 230), (250, 231, 216), (246, 235, 205)]
     shirts = [(30, 122, 95), (224, 101, 45), (184, 79, 31)]
     image = Image.new("RGB", (128, 128), backgrounds[index % len(backgrounds)])
     draw = ImageDraw.Draw(image)
     draw.ellipse((42, 14, 86, 62), fill=(112, 75, 54))
-    draw.rounded_rectangle(
-        (17, 66, 111, 148), radius=34, fill=shirts[index % len(shirts)]
-    )
+    draw.rounded_rectangle((17, 66, 111, 148), radius=34, fill=shirts[index % len(shirts)])
     output = BytesIO()
     image.save(output, format="PNG")
     return ContentFile(output.getvalue(), name=f"preview-avatar-{index}.png")
@@ -92,9 +92,7 @@ for index, (name, handle, bio) in enumerate(
     profile.display_name, profile.username, profile.bio = name, handle, bio
     profile.profile_visibility = "contacts"
     profile.save()
-    profile.avatar.save(
-        f"preview-avatar-{index}.png", preview_avatar(index), save=True
-    )
+    profile.avatar.save(f"preview-avatar-{index}.png", preview_avatar(index), save=True)
     people.append(user)
 a, b, c = people
 for other in [b, c]:
@@ -132,21 +130,28 @@ Story.objects.create(
     audience="contacts",
     expires_at=timezone.now() + timedelta(hours=20),
 )
-for index, (title, description, price, stock) in enumerate([
-    (
-        "Handwoven market basket",
-        "A sturdy handwoven basket for everyday shopping. Made with care by a local craft maker.",
-        "180.00",
-        8,
-    ),
-    ("African print tote bag", "A colourful reusable tote with a comfortable shoulder strap.", "120.00", 12),
-    (
-        "Fresh vegetable box",
-        "A seasonal selection of fresh vegetables. Contact the seller to agree collection.",
-        "95.00",
-        6,
-    ),
-]):
+for index, (title, description, price, stock) in enumerate(
+    [
+        (
+            "Handwoven market basket",
+            "A sturdy handwoven basket for everyday shopping. Made with care by a local craft maker.",
+            "180.00",
+            8,
+        ),
+        (
+            "African print tote bag",
+            "A colourful reusable tote with a comfortable shoulder strap.",
+            "120.00",
+            12,
+        ),
+        (
+            "Fresh vegetable box",
+            "A seasonal selection of fresh vegetables. Contact the seller to agree collection.",
+            "95.00",
+            6,
+        ),
+    ]
+):
     listing = Listing.objects.create(
         owner=b,
         title=title,
