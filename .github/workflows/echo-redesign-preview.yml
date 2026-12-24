@@ -68,7 +68,7 @@ jobs:
           chmod +x "$tester"
           (
             cd "$RUNNER_TEMP/echo-baseline/mobile"
-            ECHO_SCREENSHOT_DIRECTORY="$RUNNER_TEMP/echo-comparison/before" flutter test preview/redesign_comparison.dart --reporter expanded
+            ECHO_SCREENSHOT_DIRECTORY="$RUNNER_TEMP/echo-comparison/before" flutter test --dart-define=ECHO_VISUAL_BASELINE=true preview/redesign_comparison.dart --reporter expanded
           )
           (
             cd mobile
