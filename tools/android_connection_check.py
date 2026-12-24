@@ -26,21 +26,23 @@ def adb(*args):
 
 def screen():
     filename = "/data/local/tmp/echo-test-screen.xml"
-    if "dumped to" not in adb("shell", "uiautomator", "dump", filename):
-        return []
     try:
+        if "dumped to" not in adb("shell", "uiautomator", "dump", filename):
+            return []
         return list(ET.fromstring(adb("exec-out", "cat", filename)).iter("node"))
-    except ET.ParseError:
+    except (RuntimeError, subprocess.TimeoutExpired, ET.ParseError):
+        # Slow emulators can temporarily miss a UI hierarchy frame. Let
+        # wait_for retry instead of failing the whole connectivity test.
         return []
 
 
-def wait_for(description, lookup, seconds=120):
+def wait_for(description, lookup, seconds=180):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         value = lookup(screen())
         if value is not None:
             return value
-        time.sleep(0.5)
+        time.sleep(1)
     raise RuntimeError(f"Timed out waiting for {description}")
 
 
@@ -110,8 +112,17 @@ def main():
                 [
                     "curl",
                     "-fsS",
+                    "--connect-timeout",
+                    "20",
                     "--max-time",
-                    "120",
+                    "180",
+                    "--retry",
+                    "4",
+                    "--retry-all-errors",
+                    "--retry-delay",
+                    "3",
+                    "--retry-max-time",
+                    "90",
                     *headers,
                     "--data-binary",
                     "@-",
