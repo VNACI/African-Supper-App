@@ -1,7 +1,7 @@
 name: Signed Android test release
 on:
   push:
-    branches: [main, feat/chat-video-experience, feat/connected-frontend, fix/signed-connectivity-avd-provisioning]
+    branches: [main, feat/chat-video-experience, feat/connected-frontend, fix/signed-connectivity-avd-provisioning, feat/direct-android-apk-download]
     paths:
       - mobile/**
       - tools/android_brand.py
@@ -201,7 +201,7 @@ jobs:
           compression-level: 0
           retention-days: 1
   verify-connectivity:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/signed-connectivity-avd-provisioning' || contains(github.event.head_commit.message, '[verify-android-connectivity]') || (github.event_name == 'workflow_dispatch' && inputs.verify_connectivity)
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/signed-connectivity-avd-provisioning' || github.ref == 'refs/heads/feat/direct-android-apk-download' || contains(github.event.head_commit.message, '[verify-android-connectivity]') || (github.event_name == 'workflow_dispatch' && inputs.verify_connectivity)
     needs: release
     uses: ./.github/workflows/verify-signed-connectivity.yml
     with:
@@ -213,19 +213,22 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: read
-      contents: read
+      contents: write
     steps:
       - name: Download the emulator-verified candidate
         uses: actions/download-artifact@v4
         with:
           name: Echo-Android-candidate
-      - name: Publish the verified APK as a downloadable workflow artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Echo-Android-verified
-          path: |
-            app-release.apk
-            SHA256SUMS
-            signature.txt
-          compression-level: 0
-          retention-days: 90
+      - name: Publish the verified APK as a direct GitHub Release download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -s app-release.apk
+          sha256sum --check SHA256SUMS
+          tag="echo-android-${GITHUB_SHA:0:12}"
+          gh release create "$tag" app-release.apk SHA256SUMS signature.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Echo Android build $GITHUB_RUN_NUMBER" \
+            --notes "Signed Echo Android APK. This release was published only after Flutter analysis/tests, APK signature and checksum verification, and the slow-network Android emulator sign-in test passed. Download app-release.apk directly to install." \
+            --latest
