@@ -26,7 +26,6 @@ jobs:
   release:
     outputs:
       apk_digest: ${{ steps.candidate.outputs.apk_digest }}
-      release_tag: ${{ steps.candidate.outputs.release_tag }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     defaults:
@@ -183,17 +182,23 @@ jobs:
                       expected = logo.resize(icon.size, Image.Resampling.LANCZOS).convert("RGB")
                       assert ImageChops.difference(icon.convert("RGB"), expected).getbbox() is None, path
           PYANDROID
-      - name: Attach APK to draft release
+      - name: Calculate signed APK checksum
         id: candidate
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="android-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Echo Android build $((GITHUB_RUN_NUMBER + 100))" --notes "Signed Android build. Automated emulator installation and slow-network checks must pass before publication. Physical-device acceptance remains separate. First installation over a debug-signed build requires uninstalling that build; this removes local app data."
-          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/SHA256SUMS build/app/outputs/flutter-apk/signature.txt
-          echo "apk_digest=$(cut -d' ' -f1 build/app/outputs/flutter-apk/SHA256SUMS)" >> "$GITHUB_OUTPUT"
-          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          digest=$(sha256sum "$apk" | cut -d' ' -f1)
+          echo "apk_digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Store signed candidate privately for verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: Echo-Android-candidate
+          path: |
+            mobile/build/app/outputs/flutter-apk/app-release.apk
+            mobile/build/app/outputs/flutter-apk/SHA256SUMS
+            mobile/build/app/outputs/flutter-apk/signature.txt
+          compression-level: 0
+          retention-days: 1
   verify-connectivity:
     if: github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[verify-android-connectivity]') || (github.event_name == 'workflow_dispatch' && inputs.verify_connectivity)
     needs: release
@@ -206,10 +211,20 @@ jobs:
     needs: [release, verify-connectivity]
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      actions: read
+      contents: read
     steps:
-      - name: Publish only the emulator-verified signed APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ needs.release.outputs.release_tag }}
-        run: gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+      - name: Download the emulator-verified candidate
+        uses: actions/download-artifact@v4
+        with:
+          name: Echo-Android-candidate
+      - name: Publish the verified APK as a downloadable workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Echo-Android-verified
+          path: |
+            app-release.apk
+            SHA256SUMS
+            signature.txt
+          compression-level: 0
+          retention-days: 90
