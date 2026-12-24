@@ -33,8 +33,11 @@ adb install previous-echo.apk
 # package-manager in-place upgrade instead of writing to a forbidden path.
 adb install -r app-release.apk
 installed_code=$(adb shell dumpsys package org.sankofa.sankofa_connect |
-  sed -n 's/.*versionCode=\\([0-9]*\\).*/\\1/p' | head -1 | tr -d '\r')
-test "$installed_code" = "$candidate_code"
+  grep -m1 -oE 'versionCode=[0-9]+' | cut -d= -f2 | tr -d '\r')
+if [ "$installed_code" != "$candidate_code" ]; then
+  printf 'Installed versionCode mismatch: expected=%s actual=%s\n' "$candidate_code" "${installed_code:-<empty>}" >&2
+  exit 1
+fi
 echo "Signed APK upgraded in place without uninstalling the previous app."
 adb shell wm size 720x1280
 adb shell wm density 200
