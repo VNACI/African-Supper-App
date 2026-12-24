@@ -471,7 +471,8 @@ Future<bool> listingForm(
             final imageId = '${uploaded['id'] ?? ''}';
             final imagePath = '${uploaded['path'] ?? ''}';
             if (imageId.isEmpty ||
-                imagePath != 'marketplace/listings/$listingId/images/$imageId/') {
+                imagePath !=
+                    'marketplace/listings/$listingId/images/$imageId/') {
               throw ApiException(
                 'The listing was saved, but the server did not confirm the photo. Your photo is still selected; retry the upload.',
               );
@@ -949,7 +950,8 @@ class _ListingState extends State<ListingPage> {
       final imageId = '${uploaded['id'] ?? ''}';
       final imagePath = '${uploaded['path'] ?? ''}';
       if (imageId.isEmpty ||
-          imagePath != 'marketplace/listings/${widget.id}/images/$imageId/') {
+          imagePath !=
+              'marketplace/listings/${widget.id}/images/$imageId/') {
         throw ApiException(
           'The server did not confirm this listing photo. Please retry.',
         );
