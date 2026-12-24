@@ -222,8 +222,8 @@ Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
                                           SizedBox(
                                             width: double.infinity,
                                             child: FilledButton.icon(
-                                              onPressed: () =>
-                                                  Navigator.pop(sheetContext, item),
+                                              onPressed: () => Navigator.pop(
+                                                  sheetContext, item),
                                               icon: const Icon(
                                                   Icons.arrow_forward),
                                               label: const Text(
