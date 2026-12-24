@@ -122,15 +122,6 @@ void main() {
     await capture('community-320');
     tester.view.physicalSize = const Size(390, 844);
     await settle();
-    if (find.text('Aminata · Demo').evaluate().isNotEmpty) {
-      await tester.tap(find.text('Aminata · Demo').first);
-      await settle();
-      if (find.text('@aminata_demo').evaluate().isNotEmpty) {
-        await capture('creator-profile');
-        await tester.pageBack();
-        await settle();
-      }
-    }
     await tester.tap(find.byType(NavigationDestination).at(2));
     await capture('marketplace');
     if (find.text('Handwoven market basket').evaluate().isNotEmpty) {
@@ -201,6 +192,9 @@ void main() {
         await tester.tap(find.text('SEE GROUP CHAT'));
         await settle();
         await capture('group-workspace');
+        await tester.pageBack();
+        await settle();
+      } else {
         await tester.pageBack();
         await settle();
       }
