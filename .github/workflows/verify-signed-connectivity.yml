@@ -30,7 +30,7 @@ jobs:
       - name: Verify the candidate APK checksum
         run: |
           set -euo pipefail
-          printf '%s  app-release.apk\\n' "$APK_DIGEST" | sha256sum --check
+          printf '%s  app-release.apk\n' "$APK_DIGEST" | sha256sum --check
           sha256sum --check SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
