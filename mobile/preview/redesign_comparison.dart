@@ -140,12 +140,12 @@ void main() {
         await capture('listing-create-with-images');
         final titleField = find.byWidgetPredicate(
           (widget) =>
-              widget is TextFormField &&
+              widget is TextField &&
               widget.decoration.labelText == 'Listing title',
         );
         final priceField = find.byWidgetPredicate(
           (widget) =>
-              widget is TextFormField &&
+              widget is TextField &&
               widget.decoration.labelText == 'Price per item',
         );
         await tester.ensureVisible(titleField);
