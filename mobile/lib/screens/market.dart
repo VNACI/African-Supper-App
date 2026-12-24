@@ -1348,6 +1348,7 @@ class _BusinessState extends State<BusinessesPage> {
   Widget build(BuildContext c) => Frame(
         title: 'Businesses',
         fab: FloatingActionButton.extended(
+          heroTag: 'echo-market-business-add-fab',
           onPressed: () => form(),
           icon: const Icon(Icons.add),
           label: const Text('Add business'),
