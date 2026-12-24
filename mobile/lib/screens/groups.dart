@@ -122,7 +122,8 @@ Future<bool> createGroupFlow(BuildContext context, SankofaApi api) async {
                               final next = (notification.metrics.pixels /
                                       (cardWidth + EchoSpace.md))
                                   .round()
-                                  .clamp(0, templates.length - 1);
+                                  .clamp(0, templates.length - 1)
+                                  .toInt();
                               if (templatePage.value != next) {
                                 templatePage.value = next;
                               }
