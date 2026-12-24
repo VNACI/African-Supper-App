@@ -37,6 +37,10 @@ void main() {
           (math.min(first, second) + 0.05);
     }
 
+    expect(AppTheme.light.colorScheme.primary, const Color(0xffE0652D));
+    expect(AppTheme.light.colorScheme.secondary, const Color(0xff1E7A5F));
+    expect(AppTheme.light.colorScheme.tertiary, const Color(0xffE8B33D));
+
     for (final theme in [AppTheme.light, AppTheme.dark]) {
       final scheme = theme.colorScheme;
       final fields = theme.inputDecorationTheme;
