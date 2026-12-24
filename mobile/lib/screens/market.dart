@@ -232,6 +232,18 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
   final saved =
       p == null ? await api.listingDraft(scope) : const <String, dynamic>{};
   final submission = saved['submission_key'] as String? ?? const Uuid().v4();
+  String? savedListingId = saved['listing_id'] as String?;
+  var uploadedImageCount =
+      (saved['uploaded_image_count'] as num?)?.toInt() ?? 0;
+  final resumingDraft = p == null && savedListingId != null;
+  if (resumingDraft) {
+    try {
+      p = obj(await api.request('marketplace/listings/$savedListingId/'));
+      uploadedImageCount = (p['images'] as List?)?.length ?? uploadedImageCount;
+    } on ApiException catch (error) {
+      if (!error.isConnectionIssue && error.status != 404) rethrow;
+    }
+  }
   final initial = p ?? obj(saved['fields']);
   List<Json> countries;
   try {
@@ -251,7 +263,8 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
     currencies[initialCurrency] = 'Saved currency';
   }
   if (!c.mounted) return false;
-  final existingImages = (p?['images'] as List?)?.length ?? 0;
+  final existingImages =
+      (p?['images'] as List?)?.length ?? uploadedImageCount;
   final photoSelection = ValueNotifier<List<XFile>>([]);
   final photoProgress = ValueNotifier<double?>(null);
   try {
@@ -270,10 +283,12 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
           maxPhotos: (8 - existingImages).clamp(0, 8).toInt(),
         ),
         fieldGap: 9,
-        saveDraft: p == null && api.canOpenOffline
+        saveDraft: (p == null || resumingDraft) && api.canOpenOffline
             ? (fields) => api.saveListingDraft(scope, {
                   'submission_key': submission,
                   'fields': fields,
+                  if (savedListingId != null) 'listing_id': savedListingId,
+                  'uploaded_image_count': uploadedImageCount,
                 })
             : null,
         fields: [
@@ -336,10 +351,22 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
             'stock': int.parse(d['stock']),
             'is_published': d['is_published'] == 'true'
           }));
-      final listingId = '${p?['id'] ?? savedListing['id'] ?? ''}';
+      final listingId =
+          '${p?['id'] ?? savedListing['id'] ?? savedListingId ?? ''}';
+      if (listingId.isNotEmpty) savedListingId = listingId;
+      uploadedImageCount =
+          (savedListing['images'] as List?)?.length ?? uploadedImageCount;
       if (photoSelection.value.isNotEmpty && listingId.isEmpty) {
         throw ApiException(
             'The listing was saved, but its photo upload could not start. Reopen the listing and add photos.');
+      }
+      if (api.canOpenOffline && (p == null || resumingDraft)) {
+        await api.saveListingDraft(scope, {
+          'submission_key': submission,
+          'fields': d,
+          if (savedListingId != null) 'listing_id': savedListingId,
+          'uploaded_image_count': uploadedImageCount,
+        });
       }
       for (final file in List<XFile>.of(photoSelection.value)) {
         try {
@@ -358,8 +385,17 @@ Future<bool> listingForm(BuildContext c, SankofaApi api,
         photoSelection.value = photoSelection.value
             .where((item) => item.path != file.path)
             .toList();
+        uploadedImageCount = (uploadedImageCount + 1).clamp(0, 8).toInt();
+        if (api.canOpenOffline && (p == null || resumingDraft)) {
+          await api.saveListingDraft(scope, {
+            'submission_key': submission,
+            'fields': d,
+            if (savedListingId != null) 'listing_id': savedListingId,
+            'uploaded_image_count': uploadedImageCount,
+          });
+        }
       }
-      if (p == null && api.canOpenOffline) {
+      if ((p == null || resumingDraft) && api.canOpenOffline) {
         try {
           await api.removeListingDraft(scope);
         } catch (_) {
