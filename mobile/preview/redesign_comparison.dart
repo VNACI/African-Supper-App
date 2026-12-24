@@ -82,6 +82,12 @@ void main() {
       expect(tester.takeException(), isNull);
     }
 
+    Future<void> popPage() async {
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+      await navigator.maybePop();
+      await settle();
+    }
+
     Future<void> capture(String filename) async {
       await settle();
       final boundary = captureKey.currentContext!.findRenderObject()
@@ -113,8 +119,7 @@ void main() {
     await capture('chats');
     await tester.tap(find.text('Aminata · Demo').first);
     await capture('conversation');
-    await tester.pageBack();
-    await settle();
+    await popPage();
     await tester.tap(find.byType(NavigationDestination).at(1));
     await capture('community');
     final firstEcho = tester.getRect(find.byType(PostCard).first);
@@ -130,8 +135,7 @@ void main() {
         find.text('Handwoven market basket').evaluate().isNotEmpty) {
       await tester.tap(find.text('Handwoven market basket').first);
       await capture('product-details');
-      await tester.pageBack();
-      await settle();
+      await popPage();
     }
     if (!isBaseline && find.text('Sell something').evaluate().isNotEmpty) {
       await tester.tap(find.text('Sell something').first);
@@ -213,8 +217,7 @@ void main() {
         expect(detail['images'], hasLength(1));
         await capture('listing-uploaded');
       }
-      await tester.pageBack();
-      await settle();
+      await popPage();
     }
     await tester.tap(find.byType(NavigationDestination).at(3));
     await capture('groups');
@@ -243,8 +246,7 @@ void main() {
       if (find.text('Choose a group experience').evaluate().isNotEmpty) {
         await capture('group-discovery');
       }
-      await tester.pageBack();
-      await settle();
+      await popPage();
     }
     await tester.tap(find.byType(NavigationDestination).at(4));
     await capture('you');
