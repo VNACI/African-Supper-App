@@ -192,16 +192,24 @@ void main() {
         debugPrint('LISTING_SAVE_RESULT: ' +
             tester.widgetList<Text>(find.byType(Text)).map((item) => item.data).whereType<String>().join(' | '));
         await capture('listing-save-result');
-        final response = await api.request('marketplace/listings/?page=1');
+        // Widget tests run in a fake-async zone. Real HTTP I/O must run
+        // through tester.runAsync or the test clock can stall until its
+        // global timeout even though the API server is healthy.
+        final response = await tester.runAsync<dynamic>(
+          () => api.request('marketplace/listings/?page=1'),
+        );
+        expect(response, isNotNull);
         final resultRows = response is Map
             ? (response['results'] as List? ?? [])
             : response as List;
         final created = resultRows
             .map((item) => Map<String, dynamic>.from(item as Map))
             .firstWhere((item) => item['title'] == 'Preview image listing');
-        final detail = Map<String, dynamic>.from(
-          await api.request('marketplace/listings/${created['id']}/') as Map,
+        final detailResponse = await tester.runAsync<dynamic>(
+          () => api.request('marketplace/listings/${created['id']}/'),
         );
+        expect(detailResponse, isNotNull);
+        final detail = Map<String, dynamic>.from(detailResponse as Map);
         expect(detail['images'], hasLength(1));
         await capture('listing-uploaded');
       }
