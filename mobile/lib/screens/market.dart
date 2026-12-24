@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:mime/mime.dart';
 import 'package:uuid/uuid.dart';
 import '../api.dart';
 import '../compact_ui.dart';
@@ -252,6 +253,24 @@ class _ListingPhotoPicker extends StatelessWidget {
       );
 }
 
+String marketplaceImageMimeType(XFile file, Uint8List bytes) {
+  final detected = lookupMimeType(
+        null,
+        headerBytes: bytes.take(16).toList(),
+      ) ??
+      file.mimeType ??
+      lookupMimeType(file.name);
+  if (!const {
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+  }.contains(detected)) {
+    throw ApiException('Choose a JPEG, PNG, WebP or GIF image.');
+  }
+  return detected!;
+}
+
 Future<bool> listingForm(
   BuildContext c,
   SankofaApi api, [
@@ -437,11 +456,12 @@ Future<bool> listingForm(
         }
         for (final file in List<XFile>.of(photoSelection.value)) {
           try {
+            final bytes = await file.readAsBytes();
             await api.upload(
               'marketplace/listings/$listingId/images/',
-              await file.readAsBytes(),
+              bytes,
               file.name,
-              file.mimeType ?? 'image/jpeg',
+              marketplaceImageMimeType(file, bytes),
               field: 'image',
               responseTimeout: const Duration(seconds: 90),
               onProgress: (value) => photoProgress.value = value,
@@ -906,11 +926,12 @@ class _ListingState extends State<ListingPage> {
       maxWidth: 1600,
     );
     for (final file in files.take(8 - existing)) {
+      final bytes = await file.readAsBytes();
       await widget.api.upload(
         'marketplace/listings/${widget.id}/images/',
-        await file.readAsBytes(),
+        bytes,
         file.name,
-        file.mimeType ?? 'image/jpeg',
+        marketplaceImageMimeType(file, bytes),
         field: 'image',
         responseTimeout: const Duration(seconds: 90),
       );
@@ -1433,11 +1454,12 @@ class _BusinessState extends State<BusinessesPage> {
                               maxWidth: 1600,
                             );
                             if (file == null) return;
+                            final bytes = await file.readAsBytes();
                             await widget.api.upload(
                               'businesses/${b['id']}/media/',
-                              await file.readAsBytes(),
+                              bytes,
                               file.name,
-                              file.mimeType ?? 'image/jpeg',
+                              marketplaceImageMimeType(file, bytes),
                               fields: {'kind': 'logo'},
                             );
                             reload();
@@ -1453,11 +1475,12 @@ class _BusinessState extends State<BusinessesPage> {
                               maxWidth: 1600,
                             );
                             if (file == null) return;
+                            final bytes = await file.readAsBytes();
                             await widget.api.upload(
                               'businesses/${b['id']}/media/',
-                              await file.readAsBytes(),
+                              bytes,
                               file.name,
-                              file.mimeType ?? 'image/jpeg',
+                              marketplaceImageMimeType(file, bytes),
                               fields: {'kind': 'cover'},
                             );
                             reload();
