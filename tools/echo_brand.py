@@ -25,7 +25,11 @@ def render():
         for key, value in values.items():
             if not re.fullmatch(r"[a-z]\w*", key, re.ASCII):
                 raise ValueError(f"Invalid Dart identifier {key}")
-            lines.append(f"  static const {key} = {encode(value)};")
+            declaration = f"  static const {key} = {encode(value)};"
+            if len(declaration) > 80:
+                lines.extend([f"  static const {key} =", f"      {encode(value)};"])
+            else:
+                lines.append(declaration)
         lines.extend(["}", ""])
     return "\n".join(lines)
 
