@@ -72,8 +72,15 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 -cores 2 -netspeed edge -netdelay 300
           script: |
             set -eu
-            apktool=$(find "$ANDROID_HOME/build-tools" -name apksigner -print | sort -V | tail -1)
-            test -n "$apktool" && test -x "$apktool"
+            # The emulator action invokes its script with /usr/bin/sh and may
+            # not preserve ANDROID_HOME. Resolve the SDK root explicitly.
+            sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+            apktool=$(find "$sdk_root/build-tools" -name apksigner -print 2>/dev/null | sort -V | tail -1 || true)
+            if [ -z "$apktool" ] || [ ! -x "$apktool" ]; then
+              echo "apksigner not found under $sdk_root/build-tools"
+              find /usr/local/lib/android/sdk /opt/android-sdk "$HOME/Android/Sdk" -name apksigner -print 2>/dev/null || true
+              exit 1
+            fi
             expected_cert=c35609515411ed0a828732cf6c623e9dd6b71f429b1df3bda3662c07197ff2c2
             "$apktool" verify --verbose --print-certs app-release.apk > candidate-signature.txt
             grep -F "certificate SHA-256 digest: $expected_cert" candidate-signature.txt
@@ -88,7 +95,8 @@ jobs:
               "repos/$GITHUB_REPOSITORY/releases/assets/$previous_asset" > previous-echo.apk
             "$apktool" verify --verbose --print-certs previous-echo.apk > previous-signature.txt
             grep -F "certificate SHA-256 digest: $expected_cert" previous-signature.txt
-            aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -print | sort -V | tail -1)
+            aapt=$(find "$sdk_root/build-tools" -name aapt -print 2>/dev/null | sort -V | tail -1 || true)
+            test -n "$aapt" && test -x "$aapt"
             previous_badging=$("$aapt" dump badging previous-echo.apk)
             candidate_badging=$("$aapt" dump badging app-release.apk)
             printf '%s\n' "$previous_badging" | grep -F "package: name='org.sankofa.sankofa_connect'"
