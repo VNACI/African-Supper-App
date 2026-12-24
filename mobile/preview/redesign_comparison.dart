@@ -205,7 +205,8 @@ void main() {
         await settle();
       }
     }
-    if (find.text('Create group').evaluate().isNotEmpty) {
+    if (!isBaseline &&
+        find.text('Create group').evaluate().isNotEmpty) {
       await tester.tap(find.text('Create group').first);
       await settle();
       if (find.text('Choose a group experience').evaluate().isNotEmpty) {
