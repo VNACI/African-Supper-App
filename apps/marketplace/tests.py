@@ -345,7 +345,6 @@ class MarketplaceStorefrontTests(APITestCase):
         self.assertEqual(response.data["listing_type"], "service")
         self.assertEqual(response.data["category"], "Home Services")
 
-
     def test_listing_image_limit_and_edit_preserve_existing_media(self):
         listing = self.client.post(
             "/api/v1/marketplace/listings/",
