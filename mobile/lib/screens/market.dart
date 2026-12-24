@@ -1541,6 +1541,7 @@ class _MarketplaceAppealsState extends State<MarketplaceAppealsPage> {
             widget.appealId == null ? 'Marketplace appeals' : 'Appeal decision',
         fab: widget.appealId == null
             ? FloatingActionButton.extended(
+                heroTag: 'echo-market-appeal-fab',
                 label: const Text('Request review'),
                 icon: const Icon(Icons.rate_review_outlined),
                 onPressed: () async {
