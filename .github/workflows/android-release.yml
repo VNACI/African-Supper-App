@@ -152,9 +152,9 @@ jobs:
           apk=build/app/outputs/flutter-apk/app-release.apk
           aligned="$RUNNER_TEMP/sankofa-aligned.apk"
           "$tools/zipalign" -f -P 16 4 "$apk" "$aligned"
-          "$tools/apksigner" sign \\
-            --ks "$SANKOFA_KEYSTORE" --ks-key-alias sankofa-release \\
-            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEYSTORE_PASSWORD \\
+          "$tools/apksigner" sign \
+            --ks "$SANKOFA_KEYSTORE" --ks-key-alias sankofa-release \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEYSTORE_PASSWORD \
             --out "$apk" "$aligned"
           "$tools/zipalign" -c -P 16 4 "$apk"
           "$tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/sankofa-signature.txt"
@@ -227,8 +227,8 @@ jobs:
           test -s app-release.apk
           sha256sum --check SHA256SUMS
           tag="echo-android-${GITHUB_SHA:0:12}"
-          gh release create "$tag" app-release.apk SHA256SUMS signature.txt \\
-            --repo "$GITHUB_REPOSITORY" \\
-            --title "Echo Android build $GITHUB_RUN_NUMBER" \\
-            --notes "Signed Echo Android APK. This release was published only after Flutter analysis/tests, APK signature and checksum verification, and the slow-network Android emulator sign-in test passed. Download app-release.apk directly to install." \\
+          gh release create "$tag" app-release.apk SHA256SUMS signature.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Echo Android build $GITHUB_RUN_NUMBER" \
+            --notes "Signed Echo Android APK. This release was published only after Flutter analysis/tests, APK signature and checksum verification, and the slow-network Android emulator sign-in test passed. Download app-release.apk directly to install." \
             --latest
