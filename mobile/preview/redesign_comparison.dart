@@ -155,6 +155,8 @@ void main() {
         await tester.enterText(titleField, 'Preview image listing');
         await tester.ensureVisible(priceField);
         await tester.enterText(priceField, '125.00');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
         final visibility = find.byWidgetPredicate(
           (widget) =>
               widget is DropdownButtonFormField<String> &&
