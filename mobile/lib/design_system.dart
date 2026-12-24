@@ -72,8 +72,10 @@ abstract final class AppTheme {
     final scheme = ColorScheme.fromSeed(
       brightness: brightness,
       seedColor: const Color(EchoPalette.primary),
-      primary: dark ? const Color(0xffffb596) : const Color(EchoPalette.primary),
-      onPrimary: dark ? const Color(0xff381505) : const Color(EchoPalette.textPrimary),
+      primary:
+          dark ? const Color(0xffffb596) : const Color(EchoPalette.primary),
+      onPrimary:
+          dark ? const Color(0xff381505) : const Color(EchoPalette.textPrimary),
       primaryContainer:
           dark ? const Color(0xff653320) : const Color(0xfffbe3d8),
       onPrimaryContainer:
@@ -99,8 +101,9 @@ abstract final class AppTheme {
           dark ? const Color(0xff344239) : const Color(0xffeee8df),
       onSurface:
           dark ? const Color(0xfff1f3ed) : const Color(EchoPalette.textPrimary),
-      onSurfaceVariant:
-          dark ? const Color(0xffbecac0) : const Color(EchoPalette.textSecondary),
+      onSurfaceVariant: dark
+          ? const Color(0xffbecac0)
+          : const Color(EchoPalette.textSecondary),
       outline: dark ? const Color(0xff89998e) : const Color(0xff796e64),
       outlineVariant: dark ? const Color(0xff3c4b41) : const Color(0xffe3dcd3),
       error: dark ? const Color(0xffffb4ab) : const Color(EchoPalette.danger),
